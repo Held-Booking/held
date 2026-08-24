@@ -181,7 +181,7 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
   const planLive =
     "plan_expires_at" in (profile as object) ? planIsLive(expiresAt) : true;
 
-  let bankReady = !PAYSTACK_COUNTRIES.has(country);
+  let bankReady = false;
   if (PAYSTACK_COUNTRIES.has(country) && isServiceRoleConfigured()) {
     try {
       const admin = createAdminSupabase();

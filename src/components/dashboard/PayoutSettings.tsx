@@ -2,7 +2,13 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { disconnectGoogle, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
-import { COUNTRIES, PAYSTACK_COUNTRIES } from "@/lib/gateways";
+import {
+  COUNTRIES,
+  countryMeta,
+  NO_PAYOUT_MESSAGE,
+  PAYOUT_BANK_COUNTRIES,
+  PAYSTACK_COUNTRIES,
+} from "@/lib/gateways";
 import { PasswordSettings } from "@/components/dashboard/PasswordSettings";
 import type { Messages } from "@/lib/i18n";
 
@@ -54,6 +60,9 @@ export function PayoutSettings({
   slug: string;
 }) {
   const paystackCountry = PAYSTACK_COUNTRIES.has(country.toUpperCase());
+  const countryChoices = COUNTRIES.some((item) => item.id === country)
+    ? COUNTRIES
+    : [countryMeta(country), ...COUNTRIES];
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -241,7 +250,7 @@ export function PayoutSettings({
             defaultValue={country}
             className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void-2 px-3 text-base text-paper"
           >
-            {COUNTRIES.map((item) => (
+            {countryChoices.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label} · {item.currency}
               </option>
@@ -249,7 +258,7 @@ export function PayoutSettings({
           </select>
         </label>
         <p className="text-sm text-dim">
-          Deposits are live in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. More countries are opening. You can set your country now.
+          Deposits pay out to banks in {PAYOUT_BANK_COUNTRIES}. Clients can book from anywhere.
         </p>
         <button
           type="submit"
@@ -474,7 +483,7 @@ export function PayoutSettings({
         <div className="mt-8">
           <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">Payout bank</h2>
           <p className="mt-3 text-sm text-dim">
-            Bank payouts for this country are next. You can finish the rest of your page now.
+            {NO_PAYOUT_MESSAGE} Switch country above if you work in one of those places. You can finish the rest of this page now. This page cannot take a card deposit until then.
           </p>
         </div>
       )}

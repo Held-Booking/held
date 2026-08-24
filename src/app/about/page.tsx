@@ -31,6 +31,10 @@ const ABOUT_FAQS = [
     q: "Is Held a marketplace?",
     a: "No. Held is software you run. $12 a month. The deposit is yours. Held takes none of the job.",
   },
+  {
+    q: "Where can I take deposits?",
+    a: "Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.",
+  },
 ];
 
 export default function AboutPage() {
@@ -101,7 +105,7 @@ export default function AboutPage() {
               What Held is not
             </h2>
             <p className="mt-3">
-              Not a marketplace. Not an employer. Not a bank. Not a payment service provider. Client deposits go through a licensed processor for the professional’s country. Held does not hold that money as escrow and is not a party to the job.
+              Not a marketplace. Not an employer. Not a bank. Not a payment service provider. Client deposits go through Paystack to the professional’s bank. Held does not hold that money as escrow and is not a party to the job.
             </p>
           </section>
 
@@ -110,7 +114,7 @@ export default function AboutPage() {
               Where it works
             </h2>
             <p className="mt-3">
-              You can open a page from Africa or the United States. Africa deposits run on Paystack today. US and UK card deposits need Stripe, which is next. Read{" "}
+              Open a page in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Deposits run on Paystack to your bank. Clients can book from anywhere. Read{" "}
               <Link href="/how-it-works" className="text-signal">
                 How it works
               </Link>

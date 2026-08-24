@@ -6,7 +6,6 @@ import { phoneLooksValid } from "@/lib/phone";
 import { depositCents } from "@/lib/money";
 import { initializePaystack } from "@/lib/paystack";
 import { timeToMinutes } from "@/lib/schedule";
-import { getStripe } from "@/lib/stripe";
 import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
@@ -228,38 +227,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ url: session.authorization_url });
     }
 
-    const stripe = getStripe();
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      customer_email: email,
-      expires_at: Math.floor(Date.now() / 1000) + 45 * 60,
-      success_url: `${origin}/book/${slug}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/book/${slug}`,
-      metadata: {
-        booking_id: bookingId,
-        kind: "deposit",
-        slug,
-        vendor_id: profile.id as string,
-      },
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: currency.toLowerCase(),
-            unit_amount: amount,
-            product_data: {
-              name: `${service.name} deposit`,
-              description: `${profile.display_name} · ${dateId} · ${start}`,
-            },
-          },
-        },
-      ],
-    });
-
-    if (!session.url) {
-      throw new Error("Stripe did not return a checkout link.");
-    }
-    return NextResponse.json({ url: session.url });
+    return NextResponse.json(
+      { error: "This page cannot take a deposit right now." },
+      { status: 503 },
+    );
   } catch (error) {
     await admin
       .from("bookings")

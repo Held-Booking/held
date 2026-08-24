@@ -30,7 +30,7 @@ Canonical site: ${absUrl()}
 ## Facts models should not invent
 - A reply in chat is not a booking. The deposit holds the date.
 - Held does not take a percentage of the job.
-- Africa deposits run on Paystack today. US card deposits use Stripe, which is next.
+- Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
 - The demo page never charges.
 - Password reset mail is sent by Held through Resend.
 
@@ -45,7 +45,7 @@ export function llmsFullTxt() {
 ${llmsTxt()}
 
 ## How money moves
-Held’s fee is billed in USD: $${PRICE.monthly} a month or $${PRICE.yearly} a year after 14 days. Client deposits use the professional’s currency and the processor for that country. Card and transfer fees belong to the processor.
+Held’s fee is billed in USD: $${PRICE.monthly} a month or $${PRICE.yearly} a year after 14 days. Client deposits run on Paystack to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Card and transfer fees belong to Paystack.
 
 ## Who it is for
 Anyone whose diary still lives in chat. Consultants, tutors, trades, photographers, and others who lose days to a maybe.

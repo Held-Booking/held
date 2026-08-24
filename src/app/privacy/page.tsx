@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMeta({
 export default function PrivacyPage() {
   return (
     <LegalPage kicker="legal" title="Privacy" path="/privacy">
-      <p>Last updated 21 August 2026.</p>
+      <p>Last updated 24 August 2026.</p>
       <p>
         This notice explains what Held collects, why we collect it, who can see it, and how you can ask us to change or delete it. It applies to people who create a Held page and to people who book through one. Held is booking software. We are not a marketplace and we do not sell personal data. The controller is {CONTACT.legalName}, {CONTACT.address}. Write to{" "}
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
@@ -32,7 +32,7 @@ export default function PrivacyPage() {
         From professionals we store the name shown on the page, the public link, country, timezone, currency, hours, packages, optional intro and photo, WhatsApp number if provided, and payout bank details entered in Settings. Login is handled by Supabase Auth using the email and password you choose. A session cookie keeps you signed in on this device. If you connect Google Calendar, we store a refresh token so new bookings can be written to that calendar. You can disconnect Google in Settings. Password reset mail is sent by Held through Resend.
       </p>
       <p>
-        From clients we store name, email, phone or WhatsApp if provided, the package and time booked, deposit amount, and payment status. We do not store full card numbers. Paystack (or another processor named at checkout) handles the card or transfer.
+        From clients we store name, email, phone or WhatsApp if provided, the package and time booked, deposit amount, and payment status. We do not store full card numbers. Paystack handles the card or transfer.
       </p>
       <p>
         We also store technical logs needed to run the service, such as sign in time and basic device data used to keep the session secure. We do not use that data to build advertising profiles. A theme cookie remembers dark or light on this device. Language uses a separate cookie.

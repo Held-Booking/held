@@ -121,7 +121,7 @@ export function organizationNode() {
       "@type": "ContactPoint",
       email: CONTACT.email,
       contactType: "customer support",
-      areaServed: ["NG", "GH", "KE", "ZA", "CI", "US"],
+      areaServed: ["NG", "GH", "KE", "ZA", "CI"],
       availableLanguage: ["English", "French", "Spanish", "Portuguese", "German", "Arabic", "Chinese"],
     },
     knowsAbout: [
@@ -270,8 +270,8 @@ export const HOME_FAQS = [
     a: "The dashboard stays open. New deposits pause until Held is paid.",
   },
   {
-    q: "Does Held work in Africa and the US?",
-    a: "Yes. Open a page from either. Africa takes deposits on Paystack today. US card deposits use Stripe, which is next.",
+    q: "Where can I take deposits?",
+    a: "Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.",
   },
   {
     q: "Can I try it first?",

@@ -34,7 +34,7 @@ const FAQS = [
   },
   {
     q: "What if they no-show?",
-    a: "The deposit already landed with you, through the processor for your country. Held does not hold it as escrow.",
+    a: "The deposit already landed with you through Paystack. Held does not hold it as escrow.",
   },
 ];
 
@@ -97,7 +97,7 @@ export default async function HowItWorksPage() {
               <li>
                 <p className="font-medium text-paper">3. They pay to hold the date</p>
                 <p className="mt-1">
-                  Checkout is the lock. Card, transfer, or USSD where the processor allows it. Africa runs on Paystack today. US cards use Stripe, which is next.
+                  Checkout is the lock. Card, transfer, or USSD where Paystack allows it. Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
                 </p>
               </li>
               <li>

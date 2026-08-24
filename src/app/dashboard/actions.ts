@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import { requireVendor } from "@/lib/supabase/vendor";
-import { countryMeta, CURRENCIES, PAYSTACK_COUNTRIES } from "@/lib/gateways";
+import {
+  COUNTRIES,
+  countryMeta,
+  CURRENCIES,
+  NO_PAYOUT_MESSAGE,
+  PAYSTACK_COUNTRIES,
+} from "@/lib/gateways";
 import {
   disablePaystackSubscription,
   heldPlanCodes,
@@ -177,7 +183,12 @@ export async function saveHours(formData: FormData) {
 
 export async function savePayout(formData: FormData) {
   const { supabase, user, profile } = await requireVendor();
-  const country = String(formData.get("country") ?? "NG");
+  const country = String(formData.get("country") ?? "NG").toUpperCase();
+  const current = ((profile.country as string) || "NG").toUpperCase();
+  const offered = new Set<string>(COUNTRIES.map((item) => item.id));
+  if (!offered.has(country) && country !== current) {
+    return { error: `${NO_PAYOUT_MESSAGE} Pick one of those countries.` };
+  }
   const meta = countryMeta(country);
 
   const { error } = await supabase
@@ -256,7 +267,7 @@ export async function resolveBank(formData: FormData) {
   const { profile } = await requireVendor();
   const country = ((profile.country as string) || "NG").toUpperCase();
   if (!PAYSTACK_COUNTRIES.has(country)) {
-    return { error: "Bank payouts for this country come next.", name: null };
+    return { error: NO_PAYOUT_MESSAGE, name: null };
   }
 
   const bankCode = String(formData.get("bankCode") ?? "").trim();
@@ -280,7 +291,7 @@ export async function saveBank(formData: FormData) {
   const { supabase, user, profile } = await requireVendor();
   const country = ((profile.country as string) || "NG").toUpperCase();
   if (!PAYSTACK_COUNTRIES.has(country)) {
-    return { error: "Bank payouts for this country come next." };
+    return { error: NO_PAYOUT_MESSAGE };
   }
 
   const bankCode = String(formData.get("bankCode") ?? "").trim();

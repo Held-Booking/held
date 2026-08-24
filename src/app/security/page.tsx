@@ -20,7 +20,7 @@ export default function SecurityPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Payments</h2>
       <p>
-        Cards and transfers go through the processor named at checkout. Africa uses Paystack. US card deposits use Stripe, which is next. Held never sees the full card.
+        Cards and transfers go through Paystack. Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Held never sees the full card.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Accounts</h2>

@@ -27,7 +27,7 @@ const HELP_FAQS = [
   },
   {
     q: "Where do deposits go?",
-    a: "To the professional, through the payment processor for their country. Held takes none of the job.",
+    a: "To the professional’s bank, through Paystack, in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held takes none of the job.",
   },
   {
     q: "I cancelled. Where is the deposit?",
@@ -79,12 +79,12 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">The page will not take a deposit</h2>
       <p>
-        The professional needs a live Held plan, a bank on file in a country where checkout works, and at least one package and open hours. The demo never charges.
+        The professional needs a live Held plan, a payout bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire, and at least one package and open hours. The demo never charges.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Where do deposits go?</h2>
       <p>
-        To the professional, through the payment processor for their country. Held takes none of the job. $12 is Held’s fee, billed in USD, separate from the deposit. Card and transfer fees belong to the processor.
+        To the professional’s bank through Paystack, in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held takes none of the job. $12 is Held’s fee, billed in USD, separate from the deposit. Card and transfer fees belong to Paystack.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I cancelled. Where is the deposit?</h2>
@@ -94,7 +94,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Does Held take a cut?</h2>
       <p>
-        No. $12 a month or $99 a year is Held’s fee. The deposit is yours. Card and transfer fees belong to the processor.
+        No. $12 a month or $99 a year is Held’s fee. The deposit is yours. Card and transfer fees belong to Paystack.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Can I connect Google Calendar?</h2>
