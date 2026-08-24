@@ -5,6 +5,7 @@ import { resolveProvider } from "@/lib/gateways";
 import { phoneLooksValid } from "@/lib/phone";
 import { depositCents } from "@/lib/money";
 import { initializePaystack } from "@/lib/paystack";
+import { paystackBookingMetadata } from "@/lib/paystack-confirm";
 import { timeToMinutes } from "@/lib/schedule";
 import {
   isServiceRoleConfigured,
@@ -216,12 +217,12 @@ export async function POST(request: NextRequest) {
         currency,
         reference,
         callbackUrl: `${origin}/book/${slug}/success?reference=${reference}`,
-        metadata: {
-          booking_id: bookingId,
+        metadata: paystackBookingMetadata({
+          bookingId,
           kind: "deposit",
           slug,
-          vendor_id: profile.id as string,
-        },
+          vendorId: profile.id as string,
+        }),
         subaccount,
       });
       return NextResponse.json({ url: session.authorization_url });

@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     template: `%s · ${BRAND.name}`,
   },
   description:
-    "Held is booking software by Held Software Limited. One page on bookheld.app, a deposit, and the date is held. $12 a month. No cut of the job.",
+    "Held is booking software by Held Software Limited. One page on bookheld.app, a deposit, and the date is held. $12 a month. No cut of the job. Payouts in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   applicationName: BRAND.name,
   authors: [{ name: CONTACT.legalName, url: absUrl() }],
   creator: CONTACT.legalName,
@@ -62,6 +62,7 @@ export const metadata: Metadata = {
     "booking page with deposit",
     "appointment booking software",
     "WhatsApp booking",
+    "booking software Nigeria",
     "no commission booking",
   ],
   referrer: "origin-when-cross-origin",

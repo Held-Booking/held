@@ -7,9 +7,6 @@ const PRIVATE = [
   "/dashboard/",
   "/onboarding",
   "/auth/",
-  "/login",
-  "/signup",
-  "/forgot-password",
   "/book/*/manage/",
   "/book/*/success",
 ];

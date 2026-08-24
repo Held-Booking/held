@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PAYSTACK_COUNTRIES, resolveProvider } from "@/lib/gateways";
 import { initializePaystack } from "@/lib/paystack";
+import { paystackBookingMetadata } from "@/lib/paystack-confirm";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   isServiceRoleConfigured,
@@ -92,12 +93,12 @@ export async function POST(request: NextRequest) {
     currency,
     reference,
     callbackUrl: `${origin}/book/${slug}/success?reference=${reference}`,
-    metadata: {
-      booking_id: booking.id,
+    metadata: paystackBookingMetadata({
+      bookingId: booking.id as string,
       kind: "balance",
       slug,
-      vendor_id: profile.id,
-    },
+      vendorId: profile.id as string,
+    }),
     subaccount,
   });
 

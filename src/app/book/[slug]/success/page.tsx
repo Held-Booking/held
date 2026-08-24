@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ConfirmRefresh } from "@/components/booking/ConfirmRefresh";
 import { BookBar } from "@/components/booking/BookBar";
 import { PayRestButton } from "@/components/booking/PayRestButton";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
@@ -7,8 +8,10 @@ import { googleCalendarUrl, icsHref } from "@/lib/calendar";
 import { DEMO_SLUG } from "@/lib/constants";
 import { dict, fill } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { fulfillBalance, fulfillPayment } from "@/lib/payment-fulfill";
-import { verifyPaystack } from "@/lib/paystack";
+import {
+  confirmPaystackReference,
+  firstQuery,
+} from "@/lib/paystack-confirm";
 import { getStripe } from "@/lib/stripe";
 import { fulfillCheckoutSession } from "@/lib/stripe-fulfill";
 import {
@@ -35,10 +38,16 @@ export default async function BookSuccessPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ session_id?: string; reference?: string }>;
+  searchParams: Promise<{
+    session_id?: string | string[];
+    reference?: string | string[];
+    trxref?: string | string[];
+  }>;
 }) {
   const { slug } = await params;
-  const { session_id: sessionId, reference } = await searchParams;
+  const query = await searchParams;
+  const sessionId = firstQuery(query.session_id);
+  const reference = firstQuery(query.reference) || firstQuery(query.trxref);
   const lang = await getLang();
   const t = dict(lang);
 
@@ -49,34 +58,18 @@ export default async function BookSuccessPage({
   if (isServiceRoleConfigured()) {
     if (reference && isPaystackConfigured()) {
       try {
-        const tx = await verifyPaystack(reference);
-        if (tx.status === "success" && tx.metadata?.booking_id) {
-          bookingId = tx.metadata.booking_id;
-          const isBalance =
-            tx.metadata.kind === "balance" || reference.startsWith("heldbal_");
-          const result = isBalance
-            ? await fulfillBalance({
-                bookingId,
-                reference: tx.reference,
-                amountCents: tx.amount,
-                provider: "paystack",
-              })
-            : await fulfillPayment({
-                bookingId,
-                reference: tx.reference,
-                amountCents: tx.amount,
-                provider: "paystack",
-              });
-          if (result.ok) {
-            paid = true;
-            detail = t.success.holds;
-          } else {
-            detail = result.error ?? t.success.confirmFail;
-          }
-        } else {
+        const result = await confirmPaystackReference(reference);
+        if (result.ok) {
+          paid = true;
+          bookingId = result.bookingId;
+          detail = t.success.holds;
+        } else if (result.error === "processing") {
           detail = t.success.processing;
+        } else {
+          detail = result.error ?? t.success.confirmFail;
         }
-      } catch {
+      } catch (error) {
+        console.error("Paystack booking confirm failed", reference, error);
         detail = t.success.confirmFail;
       }
     } else if (sessionId && isStripeConfigured()) {
@@ -179,6 +172,7 @@ export default async function BookSuccessPage({
         <BookBar lang={lang} />
       )}
       <div className="pointer-events-none absolute h-48 w-48 rounded-full bg-signal/20 blur-3xl sm:h-64 sm:w-64" />
+      <ConfirmRefresh paid={paid} />
       <h1 className="relative font-display text-[clamp(2.4rem,12vw,6rem)] leading-[0.9] whitespace-pre-line">
         {paid ? t.success.booked : t.success.notLocked}
       </h1>

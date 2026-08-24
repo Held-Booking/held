@@ -128,6 +128,7 @@ export function organizationNode() {
       "booking software",
       "appointment booking page",
       "booking deposit",
+      "WhatsApp booking",
       "software as a service",
     ],
     ...(sameAs.length > 0 ? { sameAs } : {}),
@@ -142,7 +143,7 @@ export function websiteNode() {
     name: BRAND.name,
     alternateName: [...BRAND_ALIASES],
     description: BRAND.description,
-    inLanguage: "en",
+    inLanguage: ["en", "fr", "es", "pt", "de", "ar", "zh"],
     publisher: { "@id": `${absUrl()}/#org` },
   };
 }
@@ -160,7 +161,7 @@ export function softwareNode() {
     operatingSystem: "Web",
     description: BRAND.description,
     keywords:
-      "Held, Held Software Limited, bookheld, booking software, booking page, appointment deposit, WhatsApp booking",
+      "Held, Held Software Limited, bookheld, bookheld.app, booking software, booking page with deposit, WhatsApp booking, Nigeria",
     featureList: [
       "Public booking page",
       "Deposit at checkout",

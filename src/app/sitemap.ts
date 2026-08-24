@@ -7,7 +7,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const MARKETING: Array<{
   path: string;
@@ -26,39 +26,72 @@ const MARKETING: Array<{
   { path: "/privacy", changeFrequency: "yearly", priority: 0.4 },
 ];
 
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,47}$/i;
+
+function safeDate(value: string | null | undefined, fallback: Date) {
+  if (!value) return fallback;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? fallback : date;
+}
+
+function marketingEntries(now: Date): MetadataRoute.Sitemap {
+  return MARKETING.map((item) => ({
+    url: absUrl(item.path),
+    lastModified: now,
+    changeFrequency: item.changeFrequency,
+    priority: item.priority,
+  }));
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("sitemap timeout")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 async function publicSlugs() {
   if (!isSupabaseConfigured() || !isServiceRoleConfigured()) return [];
-  try {
-    const admin = createAdminSupabase();
-    const { data } = await admin
-      .from("profiles")
-      .select("slug, updated_at")
-      .not("slug", "is", null)
-      .limit(4000);
-    return (data ?? []).filter(
-      (row): row is { slug: string; updated_at: string | null } =>
-        typeof row.slug === "string" && row.slug.length > 0 && row.slug !== DEMO_SLUG,
-    );
-  } catch {
-    return [];
-  }
+  const admin = createAdminSupabase();
+  const { data, error } = await admin
+    .from("profiles")
+    .select("slug, updated_at")
+    .not("slug", "is", null)
+    .limit(4000);
+  if (error) return [];
+  return (data ?? []).filter(
+    (row): row is { slug: string; updated_at: string | null } =>
+      typeof row.slug === "string" &&
+      SLUG_RE.test(row.slug) &&
+      row.slug !== DEMO_SLUG,
+  );
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const vendors = await publicSlugs();
-  return [
-    ...MARKETING.map((item) => ({
-      url: absUrl(item.path),
-      lastModified: now,
-      changeFrequency: item.changeFrequency,
-      priority: item.priority,
-    })),
-    ...vendors.map((row) => ({
-      url: absUrl(`/book/${row.slug}`),
-      lastModified: row.updated_at ? new Date(row.updated_at) : now,
-      changeFrequency: "weekly" as const,
-      priority: 0.65,
-    })),
-  ];
+  const marketing = marketingEntries(now);
+  try {
+    const vendors = await withTimeout(publicSlugs(), 2500);
+    return [
+      ...marketing,
+      ...vendors.map((row) => ({
+        url: absUrl(`/book/${row.slug}`),
+        lastModified: safeDate(row.updated_at, now),
+        changeFrequency: "weekly" as const,
+        priority: 0.65,
+      })),
+    ];
+  } catch (error) {
+    console.error("sitemap vendors skipped", error);
+    return marketing;
+  }
 }

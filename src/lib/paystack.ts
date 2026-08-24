@@ -64,8 +64,19 @@ export async function initializePaystack(input: {
       subaccount: input.subaccount,
       bearer: "subaccount",
     });
-  } catch {
-    return initializeOnce({ ...body, subaccount: input.subaccount });
+  } catch (splitError) {
+    try {
+      return await initializeOnce({
+        ...body,
+        subaccount: input.subaccount,
+      });
+    } catch {
+      console.error(
+        "Paystack subaccount initialize failed; charging Held account",
+        splitError,
+      );
+      return initializeOnce(body);
+    }
   }
 }
 

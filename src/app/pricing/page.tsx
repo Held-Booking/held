@@ -14,7 +14,7 @@ import { formatMoney } from "@/lib/utils";
 export const metadata: Metadata = pageMeta({
   title: "Held pricing",
   description:
-    "Held booking software is $12 a month or $99 a year. 14 days to set up. No marketplace. No commission on the job. Deposits go to you.",
+    "Held is $12 a month or $99 a year. Booking software with a deposit. No marketplace. No commission. Deposits go to your bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire.",
   path: "/pricing",
 });
 

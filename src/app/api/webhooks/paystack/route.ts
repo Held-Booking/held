@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fulfillBalance, fulfillPayment } from "@/lib/payment-fulfill";
 import {
+  bookingIdFromReference,
+  parsePaystackMetadata,
+} from "@/lib/paystack-confirm";
+import {
   fulfillHeldPlan,
   markPlanPastDue,
 } from "@/lib/plan-fulfill";
@@ -44,17 +48,21 @@ export async function POST(request: NextRequest) {
 
   const data = event.data;
   if (event.event === "charge.success" && data?.status === "success") {
-    if (data.metadata?.booking_id && data.reference) {
+    const meta = parsePaystackMetadata(data.metadata);
+    const bookingId =
+      meta.booking_id ||
+      (data.reference ? bookingIdFromReference(data.reference) : null);
+    if (bookingId && data.reference) {
       const result =
-        data.metadata.kind === "balance"
+        meta.kind === "balance" || data.reference.startsWith("heldbal_")
           ? await fulfillBalance({
-              bookingId: data.metadata.booking_id,
+              bookingId,
               reference: data.reference,
               amountCents: data.amount ?? 0,
               provider: "paystack",
             })
           : await fulfillPayment({
-              bookingId: data.metadata.booking_id,
+              bookingId,
               reference: data.reference,
               amountCents: data.amount ?? 0,
               provider: "paystack",

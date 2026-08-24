@@ -12,7 +12,7 @@ import { absUrl, faqNode, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Held Software Limited",
   description:
-    "Held Software Limited makes Held, the booking software at bookheld.app. A deposit holds the date. Not a marketplace. Not a payment company.",
+    "Held Software Limited is the Nigerian company behind Held, the booking software at bookheld.app. A deposit holds the date. Not a marketplace. Not a payment company.",
   path: "/about",
 });
 

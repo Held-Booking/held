@@ -6,8 +6,8 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: "Security",
-  description:
-    "How Held handles payments, login, Google Calendar tokens, and account deletion. We do not store full card numbers.",
+    description:
+    "How Held handles Paystack deposits, login, Google Calendar tokens, and account deletion. We do not store full card numbers.",
   path: "/security",
 });
 

@@ -8,7 +8,7 @@ import { faqNode, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Held booking help",
   description:
-    "Help for Held Software Limited booking pages on bookheld.app. Deposits, passwords, and what happens if a client cancels.",
+    "Help for Held Software Limited booking pages on bookheld.app. Deposits, passwords, banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire, and what happens if a client cancels.",
   path: "/help",
 });
 

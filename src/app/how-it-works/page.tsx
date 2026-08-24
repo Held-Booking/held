@@ -15,7 +15,7 @@ import { faqNode, howToNode, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "How Held booking works",
   description:
-    "Held is booking software with a deposit. Share one link on bookheld.app. The client picks a time, pays, and the date is held. No marketplace cut.",
+    "How Held works: one booking page, a deposit, and the date is held. Share a bookheld.app link. No marketplace cut. For professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   path: "/how-it-works",
 });
 
