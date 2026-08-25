@@ -59,7 +59,7 @@ export default function AboutPage() {
           ],
         }}
       />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-16 pt-[calc(4.75rem+env(safe-area-inset-top))] text-center sm:px-6 sm:pt-28 lg:text-start">
+      <main className="held-shell held-below-nav mx-auto flex w-full max-w-2xl flex-1 flex-col rounded-[1.75rem] px-5 pb-16 text-center sm:rounded-[2.25rem] sm:px-10 lg:text-start">
         <Reveal>
           <Breadcrumbs items={[{ name: "Held Software Limited", path: "/about" }]} />
           <p className="mt-6 text-[10px] uppercase tracking-[0.32em] text-signal">
@@ -77,17 +77,20 @@ export default function AboutPage() {
               Who makes it
             </h2>
             <p className="mt-3">
-              {CONTACT.legalName} builds and operates Held. The product name is {BRAND.name}. The company is registered in Nigeria.
+              {CONTACT.legalName} builds and operates Held. The product name is {BRAND.name}. RC {CONTACT.rcNumber}. Registered in Nigeria.
             </p>
             <p className="mt-3">
               {CONTACT.address}
             </p>
             <p className="mt-3">
-              Write to{" "}
+              Support hours: {CONTACT.hours}. Write to{" "}
               <a href={`mailto:${CONTACT.email}`} className="text-signal">
                 {CONTACT.email}
               </a>
               . That inbox is for the product, not for a booking with a professional.
+            </p>
+            <p className="mt-3">
+              Anyone who sells a real hour. We start in Lagos, Ilorin, and Abuja. We grow by trade, then by city.
             </p>
           </section>
 

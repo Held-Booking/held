@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { signIn, signUp } from "@/app/auth/actions";
 import { BRAND, DEMO_SLUG } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Atmosphere } from "@/components/fx/Atmosphere";
+import { GoogleAuthHint, GoogleSignup } from "@/components/marketing/GoogleSignup";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -25,9 +26,14 @@ export function AuthForm({
   copy?: Messages["auth"];
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [googleFail, setGoogleFail] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [pending, startTransition] = useTransition();
   const ready = isSupabaseConfigured();
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("auth");
+    setGoogleFail(q === "google");
+  }, []);
   const title =
     mode === "signup"
       ? (copy?.getPage ?? "Get your page")
@@ -45,11 +51,11 @@ export function AuthForm({
   const altHref = mode === "signup" ? "/login" : "/signup";
 
   return (
-    <main className="relative flex min-h-dvh flex-1 flex-col items-center px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[calc(4.75rem+env(safe-area-inset-top))] sm:px-6">
+    <main className="relative flex min-h-dvh flex-1 flex-col items-center px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] held-below-nav sm:px-6">
       <Atmosphere />
       <SiteHeader lang={lang} labels={nav} />
       <div className="relative z-10 w-full max-w-md text-center lg:text-start">
-        <div className="overflow-hidden rounded-2xl border border-line bg-void-2/90 p-5 text-center backdrop-blur-xl sm:rounded-3xl sm:p-8 lg:text-start">
+        <div className="held-card overflow-hidden rounded-[1.75rem] p-6 text-center sm:rounded-[2rem] sm:p-8 lg:text-start">
           <p className="font-display text-sm text-signal md:hidden">
             {BRAND.name}.
           </p>
@@ -70,14 +76,38 @@ export function AuthForm({
             </p>
           ) : null}
 
+          {googleFail ? (
+            <div className="mt-6">
+              <GoogleAuthHint
+                copy={
+                  copy?.googleFail ??
+                  "Google did not finish. Enable Google in Supabase Authentication, Providers. In Google Cloud, add this exact redirect URI. Until that is saved, use email."
+                }
+              />
+            </div>
+          ) : null}
+
           {error ? (
             <p className="mt-6 rounded-xl border border-line bg-void px-4 py-3 text-sm text-paper">
               {error}
             </p>
           ) : null}
 
+          {ready ? (
+            <div className="mt-6">
+              <GoogleSignup
+                label={copy?.google ?? "Continue with Google"}
+                next={mode === "login" ? "/login" : "/signup"}
+                className="h-12 min-h-12 w-full rounded-full sm:h-12 sm:min-h-12 sm:rounded-full"
+              />
+              <p className="mt-4 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-dim">
+                {copy?.or ?? "or"}
+              </p>
+            </div>
+          ) : null}
+
           <form
-            className="mt-6 space-y-4 text-start sm:mt-8"
+            className="mt-4 space-y-4 text-start sm:mt-6"
             action={(formData) => {
               setError(null);
               startTransition(async () => {

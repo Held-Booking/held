@@ -1,6 +1,7 @@
 import { sendMail } from "@/lib/mail";
 import { formatMoney } from "@/lib/utils";
 import { whatsappUrl } from "@/lib/whatsapp";
+import { sendWhatsAppNotice } from "@/lib/whatsapp-cloud";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isResendConfigured } from "@/lib/supabase/config";
 import { formatWhen } from "@/lib/when";
@@ -74,7 +75,25 @@ export async function notifyBooking(bookingId: string) {
     country,
   );
 
-  if (!isResendConfigured()) return;
+  const waJobs: Array<Promise<unknown>> = [
+    sendWhatsAppNotice({
+      to: studio.whatsapp as string | null,
+      country,
+      kind: "booking",
+      text: `Held: ${clientName} paid ${amount} for ${packageName ?? "a booking"} on ${when}.`,
+    }),
+    sendWhatsAppNotice({
+      to: claimed.customer_phone as string | null,
+      country,
+      kind: "booking",
+      text: `Hi ${clientName}, your ${packageName ?? "booking"} with ${studioName} is held for ${when}. Deposit ${amount} is in.`,
+    }),
+  ];
+
+  if (!isResendConfigured()) {
+    await Promise.allSettled(waJobs);
+    return;
+  }
 
   let vendorEmail: string | undefined;
   try {
@@ -131,5 +150,5 @@ export async function notifyBooking(bookingId: string) {
     );
   }
 
-  await Promise.allSettled(jobs);
+  await Promise.allSettled([...waJobs, ...jobs]);
 }

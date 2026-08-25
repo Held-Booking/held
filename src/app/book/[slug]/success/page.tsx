@@ -165,7 +165,7 @@ export default async function BookSuccessPage({
   }
 
   return (
-    <main className="relative flex min-h-dvh flex-1 flex-col items-center justify-center overflow-x-clip bg-void px-4 pb-16 pt-[calc(4rem+env(safe-area-inset-top))] text-center">
+    <main className="relative flex min-h-dvh flex-1 flex-col items-center justify-center overflow-x-clip bg-void px-4 pb-16 held-below-nav text-center">
       {slug === DEMO_SLUG ? (
         <SiteHeader lang={lang} labels={t.nav} />
       ) : (

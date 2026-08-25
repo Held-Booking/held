@@ -9,7 +9,6 @@ function fromAddress() {
 function mailFooter() {
   return [
     "",
-    "—",
     CONTACT.legalName,
     CONTACT.address,
     CONTACT.email,

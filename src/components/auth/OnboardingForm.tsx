@@ -21,14 +21,16 @@ export function OnboardingForm({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [host, setHost] = useState("held.app");
+  const [timezone, setTimezone] = useState("Africa/Lagos");
   const slug = useMemo(() => slugify(name) || "yourname", [name]);
 
   useEffect(() => {
     setHost(window.location.host);
+    setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lagos");
   }, []);
 
   return (
-    <main className="relative min-h-dvh bg-void px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[calc(4.75rem+env(safe-area-inset-top))]">
+    <main className="relative min-h-dvh bg-void px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] held-below-nav">
       <SiteHeader lang={lang} labels={nav} />
       <div className="mx-auto w-full max-w-md text-center lg:text-start">
         <p className="text-[10px] uppercase tracking-[0.28em] text-signal">
@@ -71,6 +73,7 @@ export function OnboardingForm({
             />
           </label>
           <input type="hidden" name="slug" value={slugify(name)} />
+          <input type="hidden" name="timezone" value={timezone} />
           <p className="rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
             <span className="text-dim">{copy?.yourLink ?? "Your link "}</span>
             <span className="text-signal">{host}/book/{slug}</span>

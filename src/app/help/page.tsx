@@ -97,9 +97,19 @@ export default function HelpPage() {
         No. $12 a month or $99 a year is Held’s fee. The deposit is yours. Card and transfer fees belong to Paystack.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Can I connect Google Calendar?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I paid but it is not locked</h2>
       <p>
-        Yes. Open Settings after you have a page. Connect Google there. New paid bookings can land on that calendar.
+        Stay on the success page and refresh once. Paystack sometimes confirms a few seconds after the bank says paid. If it still says not locked, write to {CONTACT.email} from the email you used at checkout, with the payment reference. Do not send a second payment until we reply.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Bank not verifying</h2>
+      <p>
+        Use the same name on the Held page as on the bank account. Nigeria accounts need a matching NUBAN. If Paystack rejects the bank, wait for the error on Settings, fix the number, and save again. Write to {CONTACT.email} if it still fails after one correct save.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Google Calendar</h2>
+      <p>
+        Open Settings after you have a page. Connect Google there. New paid bookings can land on that calendar. If connect fails, use the same Google account you added as a test user while Google is in Testing.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Who is Held?</h2>
@@ -121,7 +131,7 @@ export default function HelpPage() {
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
           {CONTACT.email}
         </a>
-        . {CONTACT.legalName}, {CONTACT.address}. Use the email on your Held account if you run a page.
+        . {CONTACT.legalName}, RC {CONTACT.rcNumber}, {CONTACT.address}. Support: {CONTACT.hours}. Use the email on your Held account if you run a page.
       </p>
     </LegalPage>
   );

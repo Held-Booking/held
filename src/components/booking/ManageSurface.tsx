@@ -131,7 +131,7 @@ export function ManageSurface({
   }
 
   return (
-    <main className="relative min-h-dvh bg-void px-4 pb-16 pt-[calc(4rem+env(safe-area-inset-top))] text-center">
+    <main className="relative min-h-dvh bg-void px-4 pb-16 held-below-nav text-center">
       <BookBar lang={lang} />
       <div className="mx-auto w-full max-w-md">
         <h1 className="font-display text-3xl sm:text-4xl">{copy.title}</h1>

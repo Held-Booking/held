@@ -39,7 +39,7 @@ export function DashboardNav({
             href={link.href}
             className={cn(
               "shrink-0 rounded-full px-2.5 py-2 text-xs lg:px-3 lg:py-2.5 lg:text-sm",
-              on ? "bg-void text-signal" : "text-dim hover:bg-void hover:text-signal",
+              on ? "bg-paper text-void" : "text-dim hover:bg-void hover:text-paper",
             )}
           >
             {link.label}

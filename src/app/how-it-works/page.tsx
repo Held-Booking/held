@@ -33,7 +33,7 @@ const FAQS = [
     a: "Yes. After they pay, they can open WhatsApp. Chat is for the job. Checkout is for the date.",
   },
   {
-    q: "What if they no-show?",
+    q: "What if they do not show?",
     a: "The deposit already landed with you through Paystack. Held does not hold it as escrow.",
   },
 ];
@@ -48,7 +48,7 @@ export default async function HowItWorksPage() {
           "@graph": [howToNode(), faqNode(FAQS)],
         }}
       />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-16 pt-[calc(4.75rem+env(safe-area-inset-top))] text-center sm:px-6 sm:pt-28 lg:text-start">
+      <main className="held-shell held-below-nav mx-auto flex w-full max-w-2xl flex-1 flex-col rounded-[1.75rem] px-5 pb-16 text-center sm:rounded-[2.25rem] sm:px-10 lg:text-start">
         <Reveal>
           <Breadcrumbs items={[{ name: "How it works", path: "/how-it-works" }]} />
           <p className="mt-6 text-[10px] uppercase tracking-[0.32em] text-signal">
@@ -107,6 +107,14 @@ export default async function HowItWorksPage() {
                 </p>
               </li>
             </ol>
+          </section>
+          <section>
+            <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+              Who we start with
+            </h2>
+            <p className="mt-3">
+              Anyone who sells a real hour. Public coverage starts in Lagos, Ilorin, and Abuja. We add a trade, then a city. We do not add the US to look bigger.
+            </p>
           </section>
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">

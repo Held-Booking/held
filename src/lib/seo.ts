@@ -87,7 +87,7 @@ export function safeJsonLd(data: unknown) {
 export function organizationNode() {
   const id = `${absUrl()}/#org`;
   const sameAs = [
-    process.env.NEXT_PUBLIC_GOOGLE_BUSINESS_URL?.trim(),
+    process.env.NEXT_PUBLIC_GOOGLE_BUSINESS_URL?.trim() || CONTACT.mapsUrl,
     SOCIAL.linkedin,
     SOCIAL.instagram,
     SOCIAL.youtube,
@@ -100,6 +100,13 @@ export function organizationNode() {
     alternateName: [BRAND.name, ...BRAND_ALIASES.filter((n) => n !== CONTACT.legalName)],
     url: absUrl(),
     email: CONTACT.email,
+    taxID: CONTACT.tin,
+    identifier: {
+      "@type": "PropertyValue",
+      name: "RC",
+      value: CONTACT.rcNumber,
+    },
+    openingHours: "Mo-Sa 09:00-18:00",
     slogan: BRAND.tagline,
     description: BRAND.description,
     brand: { "@type": "Brand", name: BRAND.name, alternateName: [...BRAND_ALIASES] },

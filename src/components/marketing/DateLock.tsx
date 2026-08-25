@@ -4,46 +4,65 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { DEMO_NAME, DEMO_SLUG, DEMO_TIMEZONE } from "@/lib/constants";
 import { depositAmount } from "@/lib/money";
-import { upcomingOpenDays } from "@/lib/schedule";
-import { instantFromZoned } from "@/lib/timezone";
+import { WEEKDAYS, upcomingOpenDays } from "@/lib/schedule";
+import { weekdayOfDate } from "@/lib/timezone";
 import { cn, formatMoney } from "@/lib/utils";
 
-const PACKS = [
-  { service: "Session", price: 1800 },
-  { service: "Consult", price: 950 },
-  { service: "Visit", price: 620 },
+const MONTHS = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
 ] as const;
 
-function lockSlots() {
-  const days = upcomingOpenDays([6, 0], 6, new Date(), DEMO_TIMEZONE);
-  return days.map((day, i) => {
-    const noon = instantFromZoned(day.id, 12 * 60, DEMO_TIMEZONE);
+const PACKS = [
+  { service: "Session", price: 15000 },
+  { service: "Consult", price: 8000 },
+  { service: "Visit", price: 25000 },
+] as const;
+
+function lockSlots(ids: string[]) {
+  return ids.map((id, i) => {
+    const dayNum = Number(id.slice(8, 10));
+    const monthNum = Number(id.slice(5, 7));
+    const weekday = weekdayOfDate(id, DEMO_TIMEZONE);
+    const dow = WEEKDAYS.find((item) => item.id === weekday)?.label.toUpperCase() ?? "";
     return {
-      id: day.id,
-      dow: noon
-        .toLocaleDateString("en-US", { timeZone: DEMO_TIMEZONE, weekday: "short" })
-        .toUpperCase(),
-      day: noon.toLocaleDateString("en-US", { timeZone: DEMO_TIMEZONE, day: "2-digit" }),
-      mon: noon
-        .toLocaleDateString("en-US", { timeZone: DEMO_TIMEZONE, month: "short" })
-        .toUpperCase(),
+      id,
+      dow,
+      day: String(dayNum).padStart(2, "0"),
+      mon: MONTHS[monthNum - 1] ?? "",
       ...PACKS[i % PACKS.length],
     };
   });
 }
 
 export function DateLock({
+  days,
   openLabel = "Open",
   packageLabel = "Package",
   dueLabel = "Due now",
   hint = "Select a date. See it held.",
+  compact = false,
 }: {
+  days?: string[];
   openLabel?: string;
   packageLabel?: string;
   dueLabel?: string;
   hint?: string;
+  compact?: boolean;
 }) {
-  const slots = useMemo(() => lockSlots(), []);
+  const ids =
+    days ?? upcomingOpenDays([6, 0], 6, new Date(), DEMO_TIMEZONE).map((day) => day.id);
+  const slots = useMemo(() => lockSlots(ids), [ids]);
   const [held, setHeld] = useState(slots[0]?.id ?? "");
   const slot = useMemo(
     () => slots.find((s) => s.id === held) ?? slots[0],
@@ -53,16 +72,11 @@ export function DateLock({
   const deposit = depositAmount(slot.price, 30);
 
   return (
-    <div className="relative mx-auto w-full max-w-lg overflow-hidden sm:overflow-visible">
-      <div className="absolute inset-0 rounded-[1.5rem] bg-signal/10 blur-2xl sm:-inset-6 sm:rounded-[2.5rem] sm:blur-3xl" />
+    <div className="relative mx-auto w-full max-w-lg">
       <motion.div
-        layout
-        className="relative overflow-hidden rounded-[1.25rem] border border-line bg-void-2/90 shadow-[0_24px_80px_-32px_rgba(126,180,255,0.35)] backdrop-blur-xl sm:rounded-[1.5rem]"
+        className="held-card relative overflow-hidden rounded-[1.25rem] sm:rounded-[1.75rem]"
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-20 overflow-hidden sm:block">
-          <div className="scan absolute inset-x-0 h-14" />
-        </div>
-        <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-3 sm:px-5 sm:py-3.5">
+        <div className={cn("flex items-center justify-between gap-3 border-b border-line", compact ? "px-3 py-2 sm:px-4 sm:py-2.5" : "px-4 py-3.5 sm:px-5 sm:py-4")}>
           <div className="min-w-0">
             <p className="truncate text-[10px] font-medium uppercase tracking-[0.18em] text-signal">
               {DEMO_NAME}
@@ -80,7 +94,7 @@ export function DateLock({
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 p-3 sm:p-4">
+        <div className={cn("grid grid-cols-3 gap-1.5 sm:gap-2", compact ? "p-2.5 sm:p-3" : "p-3 sm:p-4")}>
           {slots.map((s) => {
             const active = s.id === held;
             return (
@@ -89,16 +103,17 @@ export function DateLock({
                 type="button"
                 onClick={() => setHeld(s.id)}
                 className={cn(
-                  "min-h-[3.6rem] rounded-xl border px-2 py-2 text-center transition-all duration-300 sm:min-h-20 sm:rounded-2xl sm:px-3 sm:py-3",
+                  "rounded-xl border px-2 py-2 text-center transition-all duration-300 sm:rounded-2xl sm:px-3 sm:py-3",
+                  compact ? "min-h-[2.85rem] sm:min-h-[3.1rem]" : "min-h-[3.6rem] sm:min-h-20",
                   active
-                    ? "border-signal bg-signal text-void shadow-[0_0_20px_rgba(126,180,255,0.3)]"
-                    : "border-line bg-void/70 text-paper",
+                    ? "border-paper bg-paper text-void shadow-[0_10px_24px_rgba(11,29,54,0.16)]"
+                    : "border-line bg-void text-paper hover:border-paper/30",
                 )}
               >
                 <span className="block text-[9px] tracking-widest opacity-70 sm:text-[10px]">
                   {s.dow}
                 </span>
-                <span className="mt-0.5 block font-display text-lg leading-none sm:text-2xl">
+                <span className={cn("mt-0.5 block font-sans text-lg font-medium leading-none", compact ? "sm:text-xl" : "sm:text-2xl")}>
                   {s.day}
                 </span>
                 <span className="mt-0.5 block text-[9px] tracking-widest opacity-70 sm:text-[10px]">
@@ -109,14 +124,17 @@ export function DateLock({
           })}
         </div>
 
-        <div className="px-3 pb-4 sm:px-5 sm:pb-5">
+        <div className={cn(compact ? "px-2.5 pb-2.5 sm:px-4 sm:pb-3" : "px-3 pb-4 sm:px-5 sm:pb-5")}>
           <AnimatePresence mode="wait">
             <motion.div
               key={slot.id}
-              initial={{ opacity: 0, y: 8 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              className="rounded-xl border border-line bg-void p-3.5 sm:rounded-2xl sm:p-4"
+              className={cn(
+                "rounded-xl border border-line bg-void sm:rounded-2xl",
+                compact ? "p-3" : "p-3.5 sm:p-4",
+              )}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -125,11 +143,14 @@ export function DateLock({
                     {slot.service}
                   </p>
                 </div>
-                <p className="shrink-0 font-display text-xl text-paper sm:text-2xl">
-                  {formatMoney(slot.price, "USD")}
+                <p className="shrink-0 font-sans text-lg font-medium text-paper sm:text-xl">
+                  {formatMoney(slot.price, "NGN")}
                 </p>
               </div>
-              <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2.5 text-void sm:mt-4 sm:px-4 sm:py-3">
+              <div className={cn(
+                "flex items-center justify-between gap-3 rounded-xl bg-paper text-void",
+                compact ? "mt-2.5 px-3 py-2" : "mt-3 px-3 py-2.5 sm:mt-4 sm:px-4 sm:py-3",
+              )}>
                 <span className="text-[10px] font-medium uppercase tracking-[0.14em] sm:text-xs sm:tracking-[0.16em]">
                   {dueLabel}
                 </span>
@@ -137,16 +158,18 @@ export function DateLock({
                   key={deposit}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="font-display text-xl leading-none sm:text-2xl"
+                  className="font-sans text-lg font-medium leading-none sm:text-xl"
                 >
-                  {formatMoney(deposit, "USD")}
+                  {formatMoney(deposit, "NGN")}
                 </motion.span>
               </div>
             </motion.div>
           </AnimatePresence>
-          <p className="mt-2.5 text-center text-xs text-dim sm:mt-3 sm:text-sm">
-            {hint}
-          </p>
+          {compact ? null : (
+            <p className="mt-2.5 text-center text-xs text-dim sm:mt-3 sm:text-sm">
+              {hint}
+            </p>
+          )}
         </div>
       </motion.div>
     </div>

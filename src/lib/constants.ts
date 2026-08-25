@@ -26,8 +26,16 @@ export const CONTACT = {
   email: "hello@bookheld.app",
   whatsapp: "",
   legalName: "Held Software Limited",
-  address: "No. 10, Bolakale Street, Ilorin West, Ilorin, Kwara, Nigeria",
+  rcNumber: "9797907",
+  tin: "2622301984695",
+  address: "No. 10 Bolakale Street, Ilorin West, Ilorin, Kwara, Nigeria",
+  hours: "Mon to Sat, 9:00 to 18:00 WAT",
+  mapsUrl: "https://share.google/YJKKFkQVEiQ4aYy02",
 } as const;
+
+export function heldWhatsappNumber() {
+  return (process.env.NEXT_PUBLIC_HELD_WHATSAPP ?? CONTACT.whatsapp).trim();
+}
 
 /** Held’s three public profiles. Paste live URLs when the accounts exist. */
 export const SOCIAL = {

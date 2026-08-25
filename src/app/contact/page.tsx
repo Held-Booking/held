@@ -36,6 +36,9 @@ export default function ContactPage() {
         </a>
         . Use the email on your Held account so we can find the right page. Do not send client card numbers.
       </p>
+      <p>
+        Support hours: {CONTACT.hours}. Email is backup in Nigeria. WhatsApp is the door we answer first once a Held Business number is live.
+      </p>
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">If you booked someone</h2>
       <p>
         Write to the professional you booked. Use the WhatsApp link on their page or the message that came after you paid. Held is not a party to that job and cannot change their hours, prices, or work.

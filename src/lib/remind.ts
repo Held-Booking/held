@@ -4,12 +4,9 @@ import { isResendConfigured } from "@/lib/supabase/config";
 import { formatMoney } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 import { whatsappUrl } from "@/lib/whatsapp";
+import { sendWhatsAppNotice } from "@/lib/whatsapp-cloud";
 
 export async function sendUpcomingReminders() {
-  if (!isResendConfigured()) {
-    return { sent: 0, skipped: "Resend is not configured." };
-  }
-
   const admin = createAdminSupabase();
   const from = new Date(Date.now() + 20 * 60 * 60 * 1000).toISOString();
   const to = new Date(Date.now() + 28 * 60 * 60 * 1000).toISOString();
@@ -51,8 +48,21 @@ export async function sendUpcomingReminders() {
       (studio.country as string) || "NG",
     );
 
-    const jobs: Array<Promise<unknown>> = [];
-    if (row.customer_email) {
+    const jobs: Array<Promise<unknown>> = [
+      sendWhatsAppNotice({
+        to: row.customer_phone as string | null,
+        country: (studio.country as string) || "NG",
+        kind: "reminder",
+        text: `Hi ${clientName}, reminder: ${packageName ?? "your booking"} with ${studioName} is ${when}. The deposit already holds the date.`,
+      }),
+      sendWhatsAppNotice({
+        to: studio.whatsapp as string | null,
+        country: (studio.country as string) || "NG",
+        kind: "reminder",
+        text: `Held reminder: ${clientName} is booked for ${when} (${packageName ?? "package"}).`,
+      }),
+    ];
+    if (isResendConfigured() && row.customer_email) {
       jobs.push(
         sendMail({
           to: row.customer_email as string,
@@ -75,7 +85,7 @@ export async function sendUpcomingReminders() {
       const { data: vendorUser } = await admin.auth.admin.getUserById(
         row.vendor_id as string,
       );
-      if (vendorUser.user?.email) {
+      if (isResendConfigured() && vendorUser.user?.email) {
         jobs.push(
           sendMail({
             to: vendorUser.user.email,

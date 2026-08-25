@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Syne } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { Newsreader } from "next/font/google";
 import { BRAND, CONTACT } from "@/lib/constants";
 import { isRtl } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { getTheme } from "@/lib/theme-server";
 import { THEME_COLORS } from "@/lib/theme";
 import { AuthLinkCatch } from "@/components/auth/AuthLinkCatch";
 import { FaviconSpread } from "@/components/brand/FaviconSpread";
@@ -17,26 +17,20 @@ import {
 } from "@/lib/seo";
 import "./globals.css";
 
-const sans = Plus_Jakarta_Sans({
-  variable: "--font-sans-en",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const display = Syne({
+const display = Newsreader({
   variable: "--font-display-en",
   subsets: ["latin"],
-  weight: ["700", "800"],
+  weight: ["500", "600"],
 });
 
+
 export async function generateViewport(): Promise<Viewport> {
-  const theme = await getTheme();
   return {
     width: "device-width",
     initialScale: 1,
     viewportFit: "cover",
-    colorScheme: theme,
-    themeColor: THEME_COLORS[theme],
+    colorScheme: "light",
+    themeColor: THEME_COLORS.light,
   };
 }
 
@@ -95,7 +89,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: BRAND.name,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
   icons: {
     icon: [
@@ -128,13 +122,12 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const lang = await getLang();
-  const theme = await getTheme();
   return (
     <html
       lang={lang}
       dir={isRtl(lang) ? "rtl" : "ltr"}
-      className={`${sans.variable} ${display.variable} h-full overflow-x-clip antialiased${theme === "light" ? " light" : ""}`}
-      style={{ colorScheme: theme }}
+      className={`${GeistSans.variable} ${display.variable} light h-full overflow-x-clip antialiased`}
+      style={{ colorScheme: "light" }}
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -153,7 +146,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
         <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon.png" />
       </head>
-      <body className="flex min-h-dvh flex-col overflow-x-clip bg-void font-sans text-paper">
+      <body className={`${GeistSans.className} flex min-h-dvh flex-col overflow-x-clip bg-void font-sans text-paper`}>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-paper focus:px-4 focus:py-2 focus:text-void"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { chatToBookCopy, firstReplyCopy } from "@/lib/copy-draft";
+import { bioCopy, chatToBookCopy, firstReplyCopy, statusCopy } from "@/lib/copy-draft";
 
 export function CopyDraft({
   name,
@@ -14,6 +14,8 @@ export function CopyDraft({
   const items = [
     { id: "hold", label: "When they ask if you are free", text: firstReplyCopy({ name, pageUrl }) },
     { id: "page", label: "When you send the page first", text: chatToBookCopy({ name, pageUrl }) },
+    { id: "status", label: "WhatsApp status", text: statusCopy({ name, pageUrl }) },
+    { id: "bio", label: "WhatsApp bio", text: bioCopy({ pageUrl }) },
   ];
 
   return (

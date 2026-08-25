@@ -5,7 +5,7 @@ const variants = {
   paper: "bg-paper text-void hover:opacity-90",
   ghost:
     "border border-line text-paper hover:border-signal hover:text-signal",
-  signal: "bg-signal text-void hover:brightness-110",
+  signal: "bg-signal text-white hover:brightness-110",
 } as const;
 
 type Props = {
@@ -25,7 +25,7 @@ export function ButtonLink({
     <Link
       href={href}
       className={cn(
-        "inline-flex min-h-12 items-center justify-center rounded-full px-5 text-sm font-medium tracking-tight transition-[color,background-color,border-color,opacity,transform,filter] duration-150 active:scale-[0.98] active:opacity-80",
+        "inline-flex min-h-12 items-center justify-center rounded-[16px] px-5 text-sm font-medium tracking-tight transition-[color,background-color,border-color,opacity,transform,filter] duration-150 active:scale-[0.98] active:opacity-80",
         variants[variant],
         className,
       )}

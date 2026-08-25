@@ -12,6 +12,7 @@ import {
 } from "@/lib/supabase/config";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { dbErrorMessage } from "@/lib/supabase/errors";
+import { detectCountry, starterPriceCents } from "@/lib/region";
 import { isValidSlug, slugify } from "@/lib/slug";
 
 type AuthResult = { error: string | null; confirm?: boolean };
@@ -223,13 +224,20 @@ export async function completeOnboarding(formData: FormData) {
 
   if (taken) return { error: "That link is taken." };
 
+  const headerStore = await headers();
+  const detected = detectCountry({
+    timezone: String(formData.get("timezone") ?? ""),
+    headerCountry:
+      headerStore.get("x-vercel-ip-country") || headerStore.get("cf-ipcountry"),
+  });
+
   const { error } = await supabase.from("profiles").upsert({
     id: user.id,
     display_name: displayName,
     slug,
-    country: "NG",
-    currency: "NGN",
-    timezone: "Africa/Lagos",
+    country: detected.id,
+    currency: detected.currency,
+    timezone: detected.timezone,
     plan_status: "trialing",
     plan_expires_at: new Date(Date.now() + 14 * 86_400_000).toISOString(),
     onboarded_at: new Date().toISOString(),
@@ -244,7 +252,7 @@ export async function completeOnboarding(formData: FormData) {
       vendor_id: user.id,
       name: "Session",
       duration_min: 60,
-      price_cents: 1_500_000,
+      price_cents: starterPriceCents(detected.currency),
       deposit_percent: 30,
       active: true,
     });

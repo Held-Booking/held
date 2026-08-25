@@ -3,8 +3,7 @@ import { headers } from "next/headers";
 export function originFromHeaders(h: Headers, fallback?: string) {
   const host = (h.get("x-forwarded-host") || h.get("host") || "")
     .split(",")[0]
-    .trim()
-    .split(":")[0];
+    .trim();
   if (!host) {
     return (
       fallback?.replace(/\/$/, "") ||

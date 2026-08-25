@@ -29,7 +29,7 @@ export default async function PricingPage() {
   return (
     <SiteChrome>
       <JsonLd data={faqNode(faqs)} />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-8 pt-[calc(4.75rem+env(safe-area-inset-top))] text-center sm:px-6 sm:pt-28 lg:text-start">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-8 held-below-nav text-center sm:px-6 lg:text-start">
         <Reveal>
           <Breadcrumbs items={[{ name: "Pricing", path: "/pricing" }]} />
           <h1 className="mt-6 flex items-baseline justify-center gap-1.5 font-display leading-none lg:justify-start">
@@ -46,7 +46,7 @@ export default async function PricingPage() {
 
         <Reveal
           delay={0.08}
-          className="mt-8 rounded-2xl border border-line bg-void-2 p-5 sm:mt-10 sm:rounded-3xl sm:p-10"
+          className="held-card mt-8 rounded-[1.75rem] p-5 sm:mt-10 sm:rounded-[2rem] sm:p-10"
         >
           <ul className="space-y-3 text-base text-paper sm:space-y-4 sm:text-lg">
             <li>{t.pricing.page}</li>

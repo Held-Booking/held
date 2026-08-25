@@ -9,6 +9,7 @@ const PRIVATE = [
   "/auth/",
   "/book/*/manage/",
   "/book/*/success",
+  "/certificate",
 ];
 
 export default function robots(): MetadataRoute.Robots {

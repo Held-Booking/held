@@ -33,6 +33,7 @@ export function LanguageSwitcher({
         value={current}
         disabled={pending}
         title={LOCALE_LABELS[current]}
+        suppressHydrationWarning
         onChange={(event) => {
           const lang = event.target.value;
           const formData = new FormData();
@@ -43,7 +44,7 @@ export function LanguageSwitcher({
           });
         }}
         className={cn(
-          "min-h-9 min-w-[3.25rem] appearance-none rounded-full border border-line bg-void px-2.5 text-center text-[11px] font-semibold tracking-[0.14em] text-paper",
+          "min-h-9 min-w-[3.25rem] appearance-none rounded-[12px] border-0 bg-transparent px-2.5 text-center text-[11px] font-semibold tracking-[0.14em] text-paper",
           pending && "opacity-50",
         )}
       >

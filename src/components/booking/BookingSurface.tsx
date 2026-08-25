@@ -27,7 +27,9 @@ export function BookingSurface({
   const [day, setDay] = useState(page.days[0]?.id ?? "");
   const [slot, setSlot] = useState("");
   const [slots, setSlots] = useState<TimeSlot[]>([]);
-  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsLoading, setSlotsLoading] = useState(
+    Boolean(page.packages[0] && page.days[0]),
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -125,7 +127,7 @@ export function BookingSurface({
 
       <div
         className={cn(
-          "relative z-10 mx-auto max-w-lg px-4 pt-[calc(4.75rem+env(safe-area-inset-top))] sm:px-6",
+          "relative z-10 mx-auto max-w-lg px-4 held-below-nav sm:px-6",
           page.isDemo
             ? "pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-16"
             : "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-20",
@@ -172,7 +174,7 @@ export function BookingSurface({
                     className={cn(
                       "flex min-h-16 flex-col items-center gap-2 rounded-[1.25rem] border px-4 py-3.5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start",
                       on
-                        ? "border-signal bg-signal text-void shadow-[0_0_24px_rgba(126,180,255,0.28)]"
+                        ? "border-signal bg-[#e8f1ff] text-paper shadow-[0_8px_24px_rgba(11,99,246,0.12)]"
                         : "border-line bg-void-2/80",
                     )}
                   >
@@ -181,7 +183,7 @@ export function BookingSurface({
                       <span
                         className={cn(
                           "mt-0.5 block text-sm",
-                          on ? "text-void/70" : "text-dim",
+                          on ? "text-dim" : "text-dim",
                         )}
                       >
                         {item.detail}
@@ -219,7 +221,9 @@ export function BookingSurface({
                     onClick={() => setDay(item.id)}
                     className={cn(
                       "min-h-14 shrink-0 rounded-2xl border px-4 text-sm font-medium",
-                      on ? "border-signal bg-signal text-void" : "border-line bg-void-2/80",
+                      on
+                        ? "border-signal bg-signal text-white"
+                        : "border-line bg-void-2",
                     )}
                   >
                     {item.label}
@@ -257,7 +261,9 @@ export function BookingSurface({
                     onClick={() => setSlot(item.start)}
                     className={cn(
                       "min-h-12 rounded-2xl border px-1 text-sm font-medium",
-                      on ? "border-signal bg-signal text-void" : "border-line bg-void-2/80",
+                      on
+                        ? "border-signal bg-signal text-white"
+                        : "border-line bg-void-2",
                     )}
                   >
                     {item.label}
@@ -275,14 +281,14 @@ export function BookingSurface({
           <p className="mt-2 text-base font-medium">{copy.payReserve}</p>
           {selected && day && slot ? (
             <div className="mt-4 space-y-3 text-start">
-              <div className="rounded-[1.35rem] bg-paper p-5 text-center text-void">
-                <p className="text-sm text-void/70">
+              <div className="held-card rounded-[1.35rem] p-5 text-center">
+                <p className="text-sm text-dim">
                   {selected.name} · {dayLabel} · {slotLabel}
                 </p>
                 <p className="mt-2 font-display text-4xl leading-none">
                   {formatMoney(deposit, page.currency)}
                 </p>
-                <p className="mt-3 text-sm text-void/70">
+                <p className="mt-3 text-sm text-dim">
                   {fill(copy.percentNow, {
                     percent: selected.depositPercent,
                     name: page.name,
@@ -294,7 +300,7 @@ export function BookingSurface({
                     : ` ${copy.paidFull}`}
                 </p>
                 {selected.location ? (
-                  <p className="mt-2 text-sm text-void/70">{selected.location}</p>
+                  <p className="mt-2 text-sm text-dim">{selected.location}</p>
                 ) : null}
               </div>
               {page.paymentsOn ? (
@@ -374,7 +380,7 @@ export function BookingSurface({
             type="button"
             onClick={pay}
             disabled={paying}
-            className="flex min-h-12 w-full items-center justify-center rounded-full bg-signal text-sm font-medium text-void disabled:opacity-40 md:min-h-14 md:text-base"
+            className="flex min-h-12 w-full items-center justify-center rounded-full bg-signal text-sm font-medium text-white disabled:opacity-40 md:min-h-14 md:text-base"
           >
             {paying
               ? copy.opening

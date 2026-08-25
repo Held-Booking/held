@@ -22,3 +22,11 @@ export function chatToBookCopy(input: { name: string; pageUrl: string }) {
     input.pageUrl,
   ].join("\n");
 }
+
+export function statusCopy(input: { name: string; pageUrl: string }) {
+  return `Book ${input.name}. Pay to hold the date.\n${input.pageUrl}`;
+}
+
+export function bioCopy(input: { pageUrl: string }) {
+  return `Book here: ${input.pageUrl}`;
+}

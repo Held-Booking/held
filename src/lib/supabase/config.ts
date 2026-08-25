@@ -4,6 +4,11 @@ export function isSupabaseConfigured() {
   return url.startsWith("https://") && key.length > 20;
 }
 
+export function supabaseGoogleCallbackUri() {
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
+  return url.startsWith("https://") ? `${url}/auth/v1/callback` : "";
+}
+
 export function isServiceRoleConfigured() {
   return (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").length > 20;
 }
@@ -24,6 +29,12 @@ export function isPaystackConfigured() {
 
 export function isResendConfigured() {
   return (process.env.RESEND_API_KEY ?? "").startsWith("re_");
+}
+
+export function isWhatsAppCloudConfigured() {
+  const token = (process.env.WHATSAPP_ACCESS_TOKEN ?? "").trim();
+  const phoneId = (process.env.WHATSAPP_PHONE_NUMBER_ID ?? "").trim();
+  return token.length > 20 && phoneId.length > 5;
 }
 
 export function isGoogleConfigured() {

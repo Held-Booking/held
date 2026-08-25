@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { BRAND } from "@/lib/constants";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
 import { SetupNotice } from "@/components/dashboard/SetupNotice";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { BrandWordmark } from "@/components/brand/BrandWordmark";
+import { WeekMark } from "@/components/brand/WeekMark";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { getTheme } from "@/lib/theme-server";
 import { NOINDEX } from "@/lib/seo";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
@@ -24,10 +23,9 @@ export default async function DashboardLayout({
 }) {
   if (!isSupabaseConfigured()) {
     const lang = await getLang();
-    const theme = await getTheme();
     const t = dict(lang);
     return (
-      <Shell lang={lang} theme={theme} labels={t.dash}>
+      <Shell lang={lang} labels={t.dash}>
         <SetupNotice
           title="Keys missing"
           body="Held needs a .env.local file with your Supabase URL and anon key. The URL must start with https://"
@@ -50,10 +48,9 @@ export default async function DashboardLayout({
 
   if (isMissingSchema(error?.message)) {
     const lang = await getLang();
-    const theme = await getTheme();
     const t = dict(lang);
     return (
-      <Shell lang={lang} theme={theme} labels={t.dash}>
+      <Shell lang={lang} labels={t.dash}>
         <SetupNotice
           title="Tables missing"
           body="The SQL has to run inside your Supabase project. sqliteonline.com is a different database, so those tables never existed here."
@@ -65,10 +62,9 @@ export default async function DashboardLayout({
   if (!profile?.slug) redirect("/onboarding");
 
   const lang = await getLang();
-  const theme = await getTheme();
   const t = dict(lang);
   return (
-    <Shell lang={lang} theme={theme} labels={t.dash}>
+    <Shell lang={lang} labels={t.dash}>
       {children}
     </Shell>
   );
@@ -77,12 +73,10 @@ export default async function DashboardLayout({
 function Shell({
   children,
   lang = "en",
-  theme = "dark",
   labels,
 }: {
   children: React.ReactNode;
   lang?: import("@/lib/i18n").Locale;
-  theme?: import("@/lib/theme").Theme;
   labels?: {
     today: string;
     bookings: string;
@@ -106,22 +100,18 @@ function Shell({
     <div className="flex min-h-dvh flex-1 flex-col overflow-x-clip bg-void lg:flex-row">
       <aside className="border-b border-line bg-void-2 px-3 py-3 text-center lg:w-56 lg:border-b-0 lg:border-r lg:px-5 lg:py-5 lg:text-start">
         <div className="flex items-center justify-between gap-2 lg:block">
-          <Link href="/" className="font-display text-xl">
-            {BRAND.name}
-            <span className="text-signal">.</span>
+          <Link href="/" className="inline-flex items-center gap-2">
+            <BrandWordmark className="text-[1.2rem]" />
+            <WeekMark className="h-[18px] w-[4.4rem]" />
           </Link>
           <div className="flex items-center gap-1 lg:hidden">
-            <ThemeToggle current={theme} className="h-11 w-11 bg-void" />
             <LanguageSwitcher current={lang} />
             <SignOutButton label={nav.logout} compact />
           </div>
         </div>
         <DashboardNav labels={nav} />
         <div className="mt-3 hidden lg:block">
-          <div className="flex items-center gap-2">
-            <ThemeToggle current={theme} className="h-11 w-11 bg-void" />
-            <LanguageSwitcher current={lang} />
-          </div>
+          <LanguageSwitcher current={lang} />
           <SignOutButton label={nav.logout} />
         </div>
       </aside>

@@ -11,8 +11,10 @@ Held is booking software for professionals who still take clients in chat. A pub
 Also known as: Held Software Limited, BookHeld, bookheld, bookheld.app.
 
 Company: ${CONTACT.legalName}
+RC: ${CONTACT.rcNumber}
 Address: ${CONTACT.address}
 Email: ${CONTACT.email}
+Hours: ${CONTACT.hours}
 Canonical site: ${absUrl()}
 
 ## Product

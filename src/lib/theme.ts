@@ -3,8 +3,8 @@ export const THEMES = ["dark", "light"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export const THEME_COLORS = {
-  dark: "#07080a",
-  light: "#f4f5f7",
+  dark: "#f6f7f9",
+  light: "#f6f7f9",
 } as const;
 
 export function isTheme(value: string | undefined | null): value is Theme {
