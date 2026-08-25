@@ -99,7 +99,7 @@ const en = {
     ctaLead: "From the first link to a held date",
     whoTitle: "Who this is for",
     whoBody:
-      "Anyone who sells a real hour. We start in Lagos, Ilorin, and Abuja. Coverage grows by trade, then by city.",
+      "Anyone who sells a real hour.",
     moneyTitle: "How money moves",
     moneyBody:
       "The client pays a deposit to you through Paystack. Held takes none of the job. $12 a month is Held’s fee, billed in USD, separate from the deposit.",
@@ -199,7 +199,7 @@ const en = {
     google: "Continue with Google",
     or: "or",
     googleFail:
-      "Google did not finish. Enable Google in Supabase Authentication, Providers. In Google Cloud, add this exact redirect URI. Until that is saved, use email.",
+      "Google did not finish. Open Held on www.bookheld.app. Add both URIs below, then try again. Email still works.",
     holdOn: "Hold on...",
     agree: "By creating a page you agree to",
     terms: "Terms",
@@ -452,7 +452,7 @@ const fr: typeof en = {
     google: "Continuer avec Google",
     or: "ou",
     googleFail:
-      "Google n’a pas abouti. Activez Google dans Supabase Authentication, Providers. Dans Google Cloud, ajoutez cette URI de redirection exacte. En attendant, utilisez l’e-mail.",
+      "Google n’a pas abouti. Ouvrez Held sur www.bookheld.app. Ajoutez les deux URI ci-dessous, puis réessayez. L’e-mail fonctionne toujours.",
     holdOn: "Un instant...",
     agree: "En créant une page, vous acceptez les",
     terms: "Conditions",
@@ -705,7 +705,7 @@ const es: typeof en = {
     google: "Continuar con Google",
     or: "o",
     googleFail:
-      "Google no terminó. Activa Google en Supabase Authentication, Providers. En Google Cloud, añade esta URI de redirección exacta. Hasta entonces, usa el correo.",
+      "Google no terminó. Abre Held en www.bookheld.app. Añade las dos URI de abajo y vuelve a intentarlo. El correo sigue funcionando.",
     holdOn: "Un momento...",
     agree: "Al crear una página aceptas los",
     terms: "Términos",
@@ -958,7 +958,7 @@ const pt: typeof en = {
     google: "Continuar com o Google",
     or: "ou",
     googleFail:
-      "O Google não concluiu. Ative o Google em Supabase Authentication, Providers. No Google Cloud, adicione este URI de redirecionamento exato. Até lá, use o e-mail.",
+      "O Google não concluiu. Abra o Held em www.bookheld.app. Adicione os dois URI abaixo e tente de novo. O e-mail continua a funcionar.",
     holdOn: "Um momento...",
     agree: "Ao criar uma página aceita os",
     terms: "Termos",
@@ -1211,7 +1211,7 @@ const de: typeof en = {
     google: "Mit Google fortfahren",
     or: "oder",
     googleFail:
-      "Google ist nicht durchgelaufen. Aktivieren Sie Google unter Supabase Authentication, Providers. In Google Cloud muss diese Redirect URI genau stehen. Bis dahin E-mail nutzen.",
+      "Google ist nicht durchgelaufen. Öffnen Sie Held unter www.bookheld.app. Beide URIs unten eintragen, dann erneut versuchen. E-Mail funktioniert weiter.",
     holdOn: "Einen Moment...",
     agree: "Mit dem Anlegen akzeptieren Sie die",
     terms: "Bedingungen",
@@ -1464,7 +1464,7 @@ const ar: typeof en = {
     google: "المتابعة عبر غوغل",
     or: "أو",
     googleFail:
-      "لم يكتمل غوغل. فعّل Google في Supabase Authentication ثم Providers. في Google Cloud أضف عنوان إعادة التوجيه هذا حرفيا. إلى أن يُحفظ، استخدم البريد.",
+      "لم يكتمل غوغل. افتح Held على www.bookheld.app. أضف العنوانين أدناه ثم أعد المحاولة. البريد ما زال يعمل.",
     holdOn: "لحظة...",
     agree: "بإنشاء صفحة توافق على",
     terms: "الشروط",
@@ -1717,7 +1717,7 @@ const zh: typeof en = {
     google: "使用 Google 继续",
     or: "或",
     googleFail:
-      "Google 未完成。请在 Supabase Authentication → Providers 启用 Google。在 Google Cloud 添加这条精确的重定向 URI。完成前请用邮箱。",
+      "Google 未完成。请在 www.bookheld.app 打开 Held。添加下方两条 URI 后再试。邮箱仍可用。",
     holdOn: "请稍候...",
     agree: "创建页面即表示同意",
     terms: "条款",

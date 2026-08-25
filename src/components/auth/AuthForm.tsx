@@ -81,7 +81,7 @@ export function AuthForm({
               <GoogleAuthHint
                 copy={
                   copy?.googleFail ??
-                  "Google did not finish. Enable Google in Supabase Authentication, Providers. In Google Cloud, add this exact redirect URI. Until that is saved, use email."
+                  "Google did not finish. Open Held on www.bookheld.app. Add both URIs below, then try again. Email still works."
                 }
               />
             </div>

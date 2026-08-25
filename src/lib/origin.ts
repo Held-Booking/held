@@ -17,6 +17,10 @@ export function originFromHeaders(h: Headers, fallback?: string) {
   )
     .split(",")[0]
     .trim();
+  const name = host.split(":")[0];
+  if (name === "bookheld.app") {
+    return "https://www.bookheld.app";
+  }
   return `${proto}://${host}`;
 }
 

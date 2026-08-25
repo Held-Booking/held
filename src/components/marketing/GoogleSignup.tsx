@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { googleSignInRedirectTo } from "@/lib/auth-origin";
 import { isSupabaseConfigured, supabaseGoogleCallbackUri } from "@/lib/supabase/config";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -32,22 +33,21 @@ export function GoogleSignup({
       } catch {
         // Private mode can block storage. The callback still routes by profile.
       }
-      const dest = `${window.location.origin}/auth/callback`;
+      const dest = googleSignInRedirectTo();
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: dest,
-          skipBrowserRedirect: true,
           queryParams: { prompt: "select_account" },
         },
       });
       if (error || !data.url) {
-        window.location.assign(`${next}?auth=google`);
+        window.location.assign(`${next}?auth=google&why=oauth`);
         return;
       }
       window.location.assign(data.url);
     } catch {
-      window.location.assign(`${next}?auth=google`);
+      window.location.assign(`${next}?auth=google&why=oauth`);
     }
   }
 
@@ -68,18 +68,25 @@ export function GoogleSignup({
 }
 
 export function GoogleAuthHint({ copy }: { copy: string }) {
-  const callback = supabaseGoogleCallbackUri();
+  const googleCloud = supabaseGoogleCallbackUri();
   return (
     <p className="rounded-xl border border-line bg-void px-4 py-3 text-sm text-paper">
       {copy}
-      {callback ? (
-        <>
-          {" "}
-          <span className="mt-2 block break-all font-mono text-[11px] text-dim">
-            {callback}
-          </span>
-        </>
+      {googleCloud ? (
+        <span className="mt-2 block text-[11px] text-dim">
+          Google Cloud Authorized redirect URI
+          <span className="mt-1 block break-all font-mono">{googleCloud}</span>
+        </span>
       ) : null}
+      <span className="mt-2 block text-[11px] text-dim">
+        Supabase Authentication → URL Configuration → Redirect URLs
+        <span className="mt-1 block break-all font-mono">
+          https://www.bookheld.app/auth/callback
+        </span>
+        <span className="mt-1 block break-all font-mono">
+          http://localhost:3000/auth/callback
+        </span>
+      </span>
     </p>
   );
 }

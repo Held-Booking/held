@@ -41,10 +41,11 @@ export default function AuthCallbackPage() {
         // Private mode can block storage. The profile slug still routes us.
       }
       const recovery = type === "recovery";
-      const fail = recovery ? "/forgot-password" : "/login?auth=google";
+      const fail = (why: string) =>
+        recovery ? "/forgot-password" : `/login?auth=google&why=${why}`;
 
       if (oauthError) {
-        window.location.replace(fail);
+        window.location.replace(fail("oauth"));
         return;
       }
 
@@ -58,7 +59,7 @@ export default function AuthCallbackPage() {
           } = await supabase.auth.getSession();
           if (!session) {
             console.error("Google sign-in exchange failed", error.message);
-            window.location.replace(fail);
+            window.location.replace(fail("exchange"));
             return;
           }
         }
@@ -74,7 +75,7 @@ export default function AuthCallbackPage() {
           token_hash: tokenHash,
         });
         if (error) {
-          window.location.replace(fail);
+          window.location.replace(fail("otp"));
           return;
         }
       } else {
@@ -86,9 +87,12 @@ export default function AuthCallbackPage() {
             refresh_token: refresh,
           });
           if (error) {
-            window.location.replace(fail);
+            window.location.replace(fail("session"));
             return;
           }
+        } else {
+          window.location.replace(fail("empty"));
+          return;
         }
       }
 
@@ -96,7 +100,7 @@ export default function AuthCallbackPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        window.location.replace(fail);
+        window.location.replace(fail("session"));
         return;
       }
 
@@ -123,7 +127,7 @@ export default function AuthCallbackPage() {
 
     void finish().catch(() => {
       if (!cancelled) setNote("Sign-in did not finish. Sending you back.");
-      window.location.replace("/login?auth=google");
+      window.location.replace("/login?auth=google&why=crash");
     });
 
     return () => {

@@ -24,6 +24,18 @@ const nextConfig: NextConfig = {
         destination: "/how-it-works",
         permanent: true,
       },
+      {
+        source: "/",
+        has: [{ type: "host", value: "bookheld.app" }],
+        destination: "https://www.bookheld.app/",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "bookheld.app" }],
+        destination: "https://www.bookheld.app/:path*",
+        permanent: true,
+      },
     ];
   },
 };
