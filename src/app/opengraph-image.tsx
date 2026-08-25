@@ -15,32 +15,36 @@ export default function Image() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#07080a",
-          color: "#f3f4f6",
+          background: "#fcfbf8",
+          color: "#071a31",
           padding: 72,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-              <div
-                key={i}
-                style={{
-                  width: i === 3 ? 22 : 14,
-                  height: i === 3 ? 22 : 14,
-                  borderRadius: 999,
-                  background: i === 3 ? "#7eb4ff" : "#7a808a",
-                }}
-              />
-            ))}
-          </div>
+        <div
+          style={{
+            display: "flex",
+            fontSize: 22,
+            fontWeight: 600,
+            letterSpacing: 4,
+            textTransform: "uppercase",
+            color: "#0b63f6",
+          }}
+        >
+          bookheld.app
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", fontSize: 92, fontWeight: 800, letterSpacing: -3 }}>
+          <div
+            style={{
+              display: "flex",
+              fontSize: 92,
+              fontWeight: 800,
+              letterSpacing: -4,
+            }}
+          >
             {BRAND.name}
-            <span style={{ color: "#7eb4ff" }}>.</span>
+            <span style={{ color: "#0b63f6" }}>.</span>
           </div>
-          <div style={{ marginTop: 18, fontSize: 36, color: "#c5c8d0" }}>
+          <div style={{ marginTop: 18, fontSize: 34, color: "#5f6d77" }}>
             {BRAND.tagline}
           </div>
         </div>

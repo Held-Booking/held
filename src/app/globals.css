@@ -74,7 +74,7 @@ body {
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "ss01" on, "cv11" on;
   overflow-x: clip;
-  -webkit-tap-highlight-color: color-mix(in srgb, var(--signal) 34%, transparent);
+  -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 
@@ -153,6 +153,131 @@ html[lang="zh"] .font-display {
   box-shadow:
     0 1px 2px rgba(7, 26, 49, 0.04),
     0 18px 40px -24px rgba(7, 26, 49, 0.18);
+}
+
+.tools-stage {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: calc(5 * var(--tools-card) + 4 * var(--tools-seam));
+  margin-inline: auto;
+  padding-block: 1.75rem;
+  margin-block: -0.5rem;
+  --tools-seam: 2.25rem;
+  --tools-card: 3.45rem;
+}
+
+@media (min-width: 640px) {
+  .tools-stage {
+    --tools-seam: 2.75rem;
+    --tools-card: 3.65rem;
+  }
+}
+
+.tools-rail {
+  display: flex;
+  align-items: center;
+  gap: var(--tools-seam);
+  width: max-content;
+}
+
+.tools-slide {
+  position: relative;
+  z-index: 0;
+  flex: 0 0 var(--tools-card);
+  width: var(--tools-card);
+  height: var(--tools-card);
+}
+
+.tools-slide:hover,
+.tools-slide:focus-within {
+  z-index: 3;
+}
+
+.tools-hit {
+  position: relative;
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  transform: scale(1) translateY(0);
+  transform-origin: center center;
+  transition: transform 0.7s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.tools-hit:hover,
+.tools-hit:focus-visible {
+  z-index: 2;
+  outline: none;
+  transform: scale(1.22) translateY(-0.18rem);
+}
+
+.tools-blob {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.95rem;
+  background: var(--void);
+  border: 0;
+  box-shadow: none;
+  transition:
+    transform 0.7s cubic-bezier(0.22, 1.4, 0.36, 1),
+    background 0.7s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.tools-hit:hover .tools-blob,
+.tools-hit:focus-visible .tools-blob {
+  background: color-mix(in srgb, var(--void) 88%, var(--mist) 12%);
+}
+
+.tools-logo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 2.55rem;
+  width: 2.55rem;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.7s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.tools-hit:hover .tools-logo,
+.tools-hit:focus-visible .tools-logo {
+  transform: scale(1.06);
+}
+
+.tools-logo img,
+.tools-logo svg {
+  display: block;
+  height: 100%;
+  width: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.tools-logo img[src*="paystack-mark"] {
+  transform: scale(0.9);
+}
+
+.tools-logo img[src*="calendar-mark"] {
+  transform: scale(1.1);
+}
+
+.tools-logo img[src*="gmail-mark"],
+.tools-logo img[src*="google-cloud-mark"] {
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tools-hit,
+  .tools-hit:hover,
+  .tools-hit:focus-visible,
+  .tools-blob,
+  .tools-logo {
+    transition: none;
+    transform: none;
+  }
 }
 
 .ink-panel,
@@ -299,7 +424,7 @@ input[type="submit"],
 input[type="button"],
 input[type="reset"],
 ::file-selector-button {
-  -webkit-tap-highlight-color: color-mix(in srgb, var(--signal) 34%, transparent);
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:not(:disabled),
