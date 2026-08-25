@@ -1,7 +1,15 @@
+"use client";
+
 import { CalendarGlyph, LinkShareIcon } from "@/components/brand/ProductIcons";
 import { PaystackMark } from "@/components/brand/ToolMarks";
 import type { Messages } from "@/lib/i18n";
-import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+const HOLD_MS = 15_000;
+const MOTION_S = 2.6;
+const WASH = ["works-wash-a", "works-wash-b", "works-wash-c"];
 
 export function WorksMarquee({
   copy,
@@ -15,6 +23,54 @@ export function WorksMarquee({
     <CalendarGlyph key="time" size={20} />,
     <PaystackMark key="pay" size={22} />,
   ];
+  const reduce = useReducedMotion() === true;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [snap, setSnap] = useState(false);
+  const [stepPx, setStepPx] = useState(0);
+  const loop = !reduce && steps.length > 1;
+  const slides = loop ? [...steps, steps[0]] : steps;
+  const shown = active % steps.length;
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const measure = () => {
+      const slide = stage.querySelector<HTMLElement>(".works-slide");
+      const rail = stage.querySelector<HTMLElement>(".works-rail");
+      if (!slide || !rail) return;
+      const gap = Number.parseFloat(getComputedStyle(rail).columnGap || getComputedStyle(rail).gap) || 0;
+      setStepPx(slide.getBoundingClientRect().width + gap);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [slides.length]);
+
+  useEffect(() => {
+    if (reduce || paused || steps.length < 2) return;
+    if (loop && active === steps.length) {
+      const id = window.setTimeout(() => {
+        setSnap(true);
+        setActive(0);
+      }, MOTION_S * 1000);
+      return () => window.clearTimeout(id);
+    }
+    const id = window.setTimeout(() => {
+      setActive((index) => (loop ? index + 1 : (index + 1) % steps.length));
+    }, HOLD_MS);
+    return () => window.clearTimeout(id);
+  }, [active, loop, paused, reduce, steps.length]);
+
+  useEffect(() => {
+    if (!snap) return;
+    const id = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => setSnap(false));
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [snap]);
 
   return (
     <section
@@ -33,22 +89,80 @@ export function WorksMarquee({
             {copy.ifTheyBook}
           </p>
         </div>
-        <ul className="mt-8 grid gap-3 sm:mt-10 sm:gap-4 md:grid-cols-3">
-          {steps.map((step, i) => (
-            <li
-              key={step.t}
-              className="held-card rounded-[1.5rem] px-5 py-6 text-start sm:px-6 sm:py-7"
+
+        <div
+          className="relative mt-8 sm:mt-10"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
+        >
+          <div ref={stageRef} className="works-stage">
+            <motion.ul
+              className="works-rail"
+              animate={{ x: stepPx ? -active * stepPx : 0 }}
+              transition={
+                reduce || snap
+                  ? { duration: 0 }
+                  : { duration: MOTION_S, ease: [0.33, 0.04, 0.18, 1] }
+              }
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-paper shadow-[0_1px_2px_rgba(7,26,49,0.08)] ring-1 ring-line">
-                {icons[i]}
-              </span>
-              <h3 className="mt-4 text-lg font-semibold tracking-tight sm:text-xl">
-                {step.t}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-dim">{step.d}</p>
-            </li>
-          ))}
-        </ul>
+              {slides.map((step, i) => {
+                const source = i % steps.length;
+                const on = source === shown;
+                const hold = i < slides.length - 1;
+                return (
+                  <li key={`${step.t}-${i}`} className="works-slide">
+                    <article
+                      className={cn(
+                        "held-card relative h-full rounded-[1.5rem] px-5 py-6 text-start sm:px-6 sm:py-7",
+                        on ? "z-[1] opacity-100" : "opacity-[0.55]",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "pointer-events-none absolute inset-0 rounded-[1.5rem]",
+                          WASH[source],
+                        )}
+                      />
+                      <header className="relative flex min-h-11 items-center gap-3">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-paper shadow-[0_1px_2px_rgba(7,26,49,0.08)] ring-1 ring-line">
+                          {icons[source]}
+                        </span>
+                        <h3 className="min-w-0 text-lg font-semibold tracking-tight sm:text-xl">
+                          {step.t}
+                        </h3>
+                      </header>
+                      {hold ? (
+                        <span className="works-hold" aria-hidden>
+                          <span />
+                        </span>
+                      ) : null}
+                      <p className="relative mt-3 text-sm leading-relaxed text-dim">
+                        {step.d}
+                      </p>
+                    </article>
+                  </li>
+                );
+              })}
+            </motion.ul>
+          </div>
+          <div className="mt-6 flex justify-center gap-2">
+            {steps.map((step, i) => (
+              <button
+                key={step.t}
+                type="button"
+                aria-label={step.t}
+                aria-current={i === shown ? "true" : undefined}
+                onClick={() => setActive(i)}
+                className={cn(
+                  "h-1.5 rounded-full",
+                  i === shown ? "w-7 bg-paper" : "w-1.5 bg-line",
+                )}
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

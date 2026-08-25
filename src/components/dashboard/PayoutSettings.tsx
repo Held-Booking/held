@@ -35,6 +35,7 @@ export function PayoutSettings({
   googleRedirectUri = "https://bookheld.app/api/google/callback",
   appUrl = "https://bookheld.app",
   connectGoogle = "Connect Google",
+  googleSyncNote = null,
   passwordCopy,
 }: {
   country: string;
@@ -54,6 +55,7 @@ export function PayoutSettings({
   googleRedirectUri?: string;
   appUrl?: string;
   connectGoogle?: string;
+  googleSyncNote?: string | null;
   passwordCopy?: Messages["auth"];
   email: string;
   displayName: string;
@@ -494,6 +496,11 @@ export function PayoutSettings({
         <p className="mt-3 text-sm text-dim">
           {googleOn ? googleOnCopy : googleOffCopy}
         </p>
+        {googleOn && googleSyncNote ? (
+          <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm text-paper">
+            {googleSyncNote}
+          </p>
+        ) : null}
         {googleHint ? (
           <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
             {googleHint}

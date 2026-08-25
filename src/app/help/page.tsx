@@ -131,7 +131,7 @@ export default function HelpPage() {
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
           {CONTACT.email}
         </a>
-        . {CONTACT.legalName}, RC {CONTACT.rcNumber}, {CONTACT.address}. Support: {CONTACT.hours}. Use the email on your Held account if you run a page.
+        . {CONTACT.legalName}, RC {CONTACT.rcNumber}, {CONTACT.addressShort}. Support: {CONTACT.hours}. Use the email on your Held account if you run a page.
       </p>
     </LegalPage>
   );

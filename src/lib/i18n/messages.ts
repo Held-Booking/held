@@ -70,24 +70,24 @@ const en = {
     featCutQ: "No cut of the job",
     featCutA: "$12 a month. The deposit is theirs. Held takes none of the job.",
     tradeKicker: "By category",
-    tradePhoto: "Creative work",
-    tradeBeauty: "Care and beauty",
-    tradeTutor: "Lessons and coaching",
-    tradeTech: "Tech",
-    tradeBarber: "Work in person",
-    tradeFit: "Any other work",
+    tradePhoto: "Photography and studios",
+    tradeBeauty: "Salons and treatments",
+    tradeTutor: "Tuition and coaching",
+    tradeTech: "Design, code, and counsel",
+    tradeBarber: "Shops and house calls",
+    tradeFit: "Any billed hour",
     tradePhotoD:
-      "When the work is judged by the frame, the date should be held before the camera comes out. A public page, a chosen hour, and a deposit that keeps the booking.",
+      "The day is sold before the kit leaves the bag. Clients book the shoot on the page. The deposit holds it.",
     tradeBeautyD:
-      "Salons, barbers, and care rooms lose the hour when a seat is promised and not paid. Held takes the booking, and the deposit, before they arrive.",
+      "A chair promised in chat is still empty. Held takes the hour, and the deposit, before they sit down.",
     tradeTutorD:
-      "Tutors, coaches, and trainers sell an hour of attention. The lesson is booked on the page. The deposit holds the seat.",
+      "Attention is the inventory. The lesson is booked on the page. The deposit keeps the seat.",
     tradeTechD:
-      "Developers, designers, analysts, and writers who sell time by the hour. The client books the slot. The deposit confirms it.",
+      "Hours sold by the clock, from a desk or a call. The client picks the slot. The deposit confirms it.",
     tradeBarberD:
-      "Home visits, shops, and studios: work that happens in a real place, with a person present. The hour is held before anyone travels.",
+      "If someone has to be there, the hour is held before anyone travels.",
     tradeFitD:
-      "If none of these names describe the work, Held still does. Anyone who sells time can take a booking and hold it with a deposit.",
+      "If the work does not wear a label, Held still fits. Anyone who sells time can take a booking and hold it with a deposit.",
     connectKicker: "Connect Held with the tools you already use",
     connectPaystack: "Paystack",
     connectPaystackD: "Deposits land in your bank.",
@@ -262,6 +262,11 @@ const en = {
     google: "Google Calendar",
     googleOn: "New bookings land on your Google Calendar.",
     googleOff: "Connect Google to put bookings on your calendar.",
+    googleWait:
+      "Connected. The next paid booking will be written to this calendar. The demo page never writes events.",
+    googleWrote: "The last paid booking was written to Google Calendar.",
+    googleMiss:
+      "Calendar is connected, but the last paid booking was not written. Disconnect, connect again, then take a real deposit.",
     connectGoogle: "Connect Google",
     currency: "Currency",
     currencyHint: "Defaults to your country. Checkout charges this currency.",
@@ -318,24 +323,24 @@ const fr: typeof en = {
     featCutQ: "Aucune part du travail",
     featCutA: "12 $ par mois. L’acompte est à eux. Held ne prend rien sur le travail.",
     tradeKicker: "Par catégorie",
-    tradePhoto: "Travail créatif",
-    tradeBeauty: "Soin et beauté",
+    tradePhoto: "Photographie et studios",
+    tradeBeauty: "Salons et soins",
     tradeTutor: "Cours et coaching",
-    tradeTech: "Tech",
-    tradeBarber: "Travail en personne",
-    tradeFit: "Tout autre travail",
+    tradeTech: "Design, code et conseil",
+    tradeBarber: "Ateliers et visites",
+    tradeFit: "Toute heure facturée",
     tradePhotoD:
-      "Quand le travail se juge à l’image, la date doit être tenue avant que l’appareil sorte. Une page publique, une heure choisie, et un acompte qui tient la réservation.",
+      "Le jour se vend avant que le matériel quitte le sac. Le client réserve la séance sur la page. L’acompte la tient.",
     tradeBeautyD:
-      "Les salons, les barbiers et les salles de soin perdent l’heure quand le siège est promis et n’est pas payé. Held prend la réservation, et l’acompte, avant qu’ils n’arrivent.",
+      "Un fauteuil promis en chat reste vide. Held prend l’heure, et l’acompte, avant qu’ils ne s’assoient.",
     tradeTutorD:
-      "Tuteurs, coachs et formateurs vendent une heure d’attention. La leçon se réserve sur la page. L’acompte tient la place.",
+      "L’attention est l’inventaire. La leçon se réserve sur la page. L’acompte tient la place.",
     tradeTechD:
-      "Développeurs, designers, analystes et rédacteurs qui vendent le temps à l’heure. Le client réserve le créneau. L’acompte le confirme.",
+      "Des heures vendues à l’horloge, depuis un bureau ou un appel. Le client choisit le créneau. L’acompte le confirme.",
     tradeBarberD:
-      "Visites à domicile, ateliers et studios : un travail en un lieu réel, avec une personne présente. L’heure est tenue avant que quiconque se déplace.",
+      "Si quelqu’un doit être là, l’heure est tenue avant que quiconque se déplace.",
     tradeFitD:
-      "Si aucun de ces noms ne décrit le travail, Held convient tout de même. Quiconque vend son temps peut prendre une réservation et la tenir avec un acompte.",
+      "Si le travail ne porte aucun nom, Held convient tout de même. Quiconque vend son temps peut prendre une réservation et la tenir avec un acompte.",
     connectKicker: "Reliez Held aux outils que vous utilisez déjà",
     connectPaystack: "Paystack",
     connectPaystackD: "Les acomptes arrivent sur votre banque.",
@@ -510,6 +515,11 @@ const fr: typeof en = {
     google: "Google Agenda",
     googleOn: "Les nouvelles réservations vont sur Google Agenda.",
     googleOff: "Connectez Google pour y placer les réservations.",
+    googleWait:
+      "Connecté. La prochaine réservation payée sera écrite dans cet agenda. La démo n’écrit jamais d’événement.",
+    googleWrote: "La dernière réservation payée a été écrite dans Google Agenda.",
+    googleMiss:
+      "L’agenda est connecté, mais la dernière réservation payée n’y figure pas. Déconnectez, reconnectez, puis prenez un vrai acompte.",
     connectGoogle: "Connecter Google",
     currency: "Devise",
     currencyHint: "Par défaut, celle de votre pays. Le paiement utilise cette devise.",
@@ -566,24 +576,24 @@ const es: typeof en = {
     featCutQ: "Sin comisión del trabajo",
     featCutA: "12 $ al mes. El depósito es suyo. Held no se queda con nada del trabajo.",
     tradeKicker: "Por categoría",
-    tradePhoto: "Trabajo creativo",
-    tradeBeauty: "Cuidado y belleza",
+    tradePhoto: "Fotografía y estudios",
+    tradeBeauty: "Salones y tratamientos",
     tradeTutor: "Clases y coaching",
-    tradeTech: "Tech",
-    tradeBarber: "Trabajo en persona",
-    tradeFit: "Cualquier otro trabajo",
+    tradeTech: "Diseño, código y consejo",
+    tradeBarber: "Locales y visitas",
+    tradeFit: "Cualquier hora facturada",
     tradePhotoD:
-      "Cuando el trabajo se juzga por la imagen, la fecha debe quedar sujeta antes de que salga la cámara. Una página pública, una hora elegida y un depósito que sostiene la reserva.",
+      "El día se vende antes de que salga el equipo. El cliente reserva la sesión en la página. El depósito la sostiene.",
     tradeBeautyD:
-      "Salones, barberos y salas de cuidado pierden la hora cuando el asiento se promete y no se paga. Held toma la reserva, y el depósito, antes de que lleguen.",
+      "Una silla prometida en el chat sigue vacía. Held toma la hora, y el depósito, antes de que se sienten.",
     tradeTutorD:
-      "Tutores, coaches y formadores venden una hora de atención. La clase se reserva en la página. El depósito sostiene el lugar.",
+      "La atención es el inventario. La clase se reserva en la página. El depósito guarda el asiento.",
     tradeTechD:
-      "Desarrolladores, diseñadores, analistas y redactores que venden el tiempo por hora. El cliente reserva el hueco. El depósito lo confirma.",
+      "Horas vendidas al reloj, desde un escritorio o una llamada. El cliente elige el hueco. El depósito lo confirma.",
     tradeBarberD:
-      "Visitas a casa, locales y estudios: trabajo que ocurre en un lugar real, con una persona presente. La hora queda sujeta antes de que nadie viaje.",
+      "Si alguien tiene que estar ahí, la hora queda retenida antes de que nadie viaje.",
     tradeFitD:
-      "Si ninguno de esos nombres describe el trabajo, Held sigue sirviendo. Quien vende su tiempo puede tomar una reserva y sujetarla con un depósito.",
+      "Si el trabajo no lleva etiqueta, Held igual sirve. Quien vende su tiempo puede tomar una reserva y sostenerla con un depósito.",
     connectKicker: "Conecta Held con las herramientas que ya usas",
     connectPaystack: "Paystack",
     connectPaystackD: "Los depósitos llegan a tu banco.",
@@ -758,6 +768,11 @@ const es: typeof en = {
     google: "Google Calendar",
     googleOn: "Las nuevas reservas van a Google Calendar.",
     googleOff: "Conecta Google para poner las reservas en el calendario.",
+    googleWait:
+      "Conectado. La próxima reserva pagada se escribirá en este calendario. La demo nunca escribe eventos.",
+    googleWrote: "La última reserva pagada se escribió en Google Calendar.",
+    googleMiss:
+      "El calendario está conectado, pero la última reserva pagada no se escribió. Desconecta, vuelve a conectar y toma un depósito real.",
     connectGoogle: "Conectar Google",
     currency: "Moneda",
     currencyHint: "Por defecto, la de tu país. El cobro usa esta moneda.",
@@ -814,24 +829,24 @@ const pt: typeof en = {
     featCutQ: "Nada do trabalho",
     featCutA: "12 $ por mês. O depósito é deles. A Held não fica com nada do trabalho.",
     tradeKicker: "Por categoria",
-    tradePhoto: "Trabalho criativo",
-    tradeBeauty: "Cuidado e beleza",
+    tradePhoto: "Estúdios e sessões",
+    tradeBeauty: "Salões e tratamentos",
     tradeTutor: "Aulas e coaching",
-    tradeTech: "Tech",
-    tradeBarber: "Trabalho ao vivo",
-    tradeFit: "Qualquer outro trabalho",
+    tradeTech: "Design, código e conselho",
+    tradeBarber: "Lojas e visitas",
+    tradeFit: "Qualquer hora faturada",
     tradePhotoD:
-      "Quando o trabalho se julga pela imagem, a data deve ficar presa antes de a câmara sair. Uma página pública, uma hora escolhida e um depósito que segura a reserva.",
+      "O dia vende-se antes de o equipamento sair da mala. O cliente reserva a sessão na página. O depósito segura-a.",
     tradeBeautyD:
-      "Salões, barbeiros e salas de cuidado perdem a hora quando o lugar é prometido e não é pago. A Held toma a reserva, e o depósito, antes de chegarem.",
+      "Uma cadeira prometida no chat continua vazia. A Held toma a hora, e o depósito, antes de se sentarem.",
     tradeTutorD:
-      "Tutores, coaches e formadores vendem uma hora de atenção. A aula reserva-se na página. O depósito segura o lugar.",
+      "A atenção é o inventário. A aula reserva-se na página. O depósito segura o lugar.",
     tradeTechD:
-      "Programadores, designers, analistas e redatores que vendem tempo à hora. O cliente reserva o horário. O depósito confirma.",
+      "Horas vendidas ao relógio, de uma secretária ou de uma chamada. O cliente escolhe o horário. O depósito confirma.",
     tradeBarberD:
-      "Visitas a casa, lojas e estúdios: trabalho que acontece num sítio real, com uma pessoa presente. A hora fica presa antes de alguém se deslocar.",
+      "Se alguém tem de estar lá, a hora fica presa antes de alguém se deslocar.",
     tradeFitD:
-      "Se nenhum desses nomes descreve o trabalho, a Held serve na mesma. Quem vende o tempo pode tomar uma reserva e prendê-la com um depósito.",
+      "Se o trabalho não usa etiqueta, a Held serve na mesma. Quem vende o tempo pode tomar uma reserva e prendê-la com um depósito.",
     connectKicker: "Ligue a Held às ferramentas que já usa",
     connectPaystack: "Paystack",
     connectPaystackD: "Os depósitos chegam ao seu banco.",
@@ -1006,6 +1021,11 @@ const pt: typeof en = {
     google: "Google Calendar",
     googleOn: "Novas reservas vão para o Google Calendar.",
     googleOff: "Ligue o Google para pôr as reservas no calendário.",
+    googleWait:
+      "Ligado. A próxima reserva paga será escrita neste calendário. A demo nunca escreve eventos.",
+    googleWrote: "A última reserva paga foi escrita no Google Calendar.",
+    googleMiss:
+      "O calendário está ligado, mas a última reserva paga não foi escrita. Desligue, ligue de novo e tome um depósito real.",
     connectGoogle: "Ligar o Google",
     currency: "Moeda",
     currencyHint: "Por defeito, a do seu país. O pagamento usa esta moeda.",
@@ -1062,24 +1082,24 @@ const de: typeof en = {
     featCutQ: "Kein Anteil am Auftrag",
     featCutA: "12 $ im Monat. Die Anzahlung gehört ihnen. Held nimmt nichts vom Auftrag.",
     tradeKicker: "Nach Kategorie",
-    tradePhoto: "Kreative Arbeit",
-    tradeBeauty: "Pflege und Beauty",
+    tradePhoto: "Fotografie und Studios",
+    tradeBeauty: "Salons und Behandlungen",
     tradeTutor: "Unterricht und Coaching",
-    tradeTech: "Tech",
-    tradeBarber: "Arbeit vor Ort",
-    tradeFit: "Jede andere Arbeit",
+    tradeTech: "Design, Code und Rat",
+    tradeBarber: "Läden und Hausbesuche",
+    tradeFit: "Jede berechnete Stunde",
     tradePhotoD:
-      "Wenn die Arbeit nach dem Bild beurteilt wird, sollte das Datum stehen, bevor die Kamera kommt. Eine öffentliche Seite, eine gewählte Stunde und eine Anzahlung, die die Buchung hält.",
+      "Der Tag ist verkauft, bevor das Kit die Tasche verlässt. Kunden buchen die Session auf der Seite. Die Anzahlung hält sie.",
     tradeBeautyD:
-      "Salons, Barbiere und Pflegeräume verlieren die Stunde, wenn der Platz versprochen und nicht bezahlt ist. Held nimmt die Buchung, und die Anzahlung, bevor sie kommen.",
+      "Ein Stuhl im Chat bleibt leer. Held nimmt die Stunde, und die Anzahlung, bevor sie sich setzen.",
     tradeTutorD:
-      "Tutoren, Coaches und Trainer verkaufen eine Stunde Aufmerksamkeit. Die Stunde wird auf der Seite gebucht. Die Anzahlung hält den Platz.",
+      "Aufmerksamkeit ist der Bestand. Die Stunde wird auf der Seite gebucht. Die Anzahlung hält den Platz.",
     tradeTechD:
-      "Entwickler, Designer, Analysten und Texter, die Zeit nach Stunde verkaufen. Der Kunde bucht den Slot. Die Anzahlung bestätigt ihn.",
+      "Stunden nach der Uhr, vom Schreibtisch oder vom Anruf. Der Kunde wählt den Slot. Die Anzahlung bestätigt ihn.",
     tradeBarberD:
-      "Hausbesuche, Läden und Studios: Arbeit an einem echten Ort, mit einem Menschen vor Ort. Die Stunde steht, bevor jemand fährt.",
+      "Wenn jemand da sein muss, steht die Stunde, bevor jemand fährt.",
     tradeFitD:
-      "Wenn keiner dieser Namen die Arbeit beschreibt, passt Held trotzdem. Wer Zeit verkauft, kann eine Buchung nehmen und sie mit einer Anzahlung halten.",
+      "Wenn die Arbeit kein Etikett trägt, passt Held trotzdem. Wer Zeit verkauft, kann eine Buchung nehmen und sie mit einer Anzahlung halten.",
     connectKicker: "Verbinden Sie Held mit den Tools, die Sie schon nutzen",
     connectPaystack: "Paystack",
     connectPaystackD: "Anzahlungen landen auf Ihrem Konto.",
@@ -1254,6 +1274,11 @@ const de: typeof en = {
     google: "Google Kalender",
     googleOn: "Neue Buchungen landen in Google Kalender.",
     googleOff: "Google verbinden, um Buchungen einzutragen.",
+    googleWait:
+      "Verbunden. Die nächste bezahlte Buchung wird in diesen Kalender geschrieben. Die Demo schreibt keine Termine.",
+    googleWrote: "Die letzte bezahlte Buchung steht in Google Kalender.",
+    googleMiss:
+      "Der Kalender ist verbunden, aber die letzte bezahlte Buchung fehlt. Trennen, neu verbinden, dann eine echte Anzahlung nehmen.",
     connectGoogle: "Google verbinden",
     currency: "Währung",
     currencyHint: "Standard ist Ihr Land. Die Zahlung nutzt diese Währung.",
@@ -1310,24 +1335,24 @@ const ar: typeof en = {
     featCutQ: "لا نسبة من العمل",
     featCutA: "12 دولارا شهريا. العربون لهم. Held لا يأخذ من العمل.",
     tradeKicker: "حسب الفئة",
-    tradePhoto: "عمل إبداعي",
-    tradeBeauty: "عناية وتجميل",
+    tradePhoto: "تصوير واستوديوهات",
+    tradeBeauty: "صالونات وعلاجات",
     tradeTutor: "دروس وتدريب",
-    tradeTech: "تقنية",
-    tradeBarber: "عمل حضوري",
-    tradeFit: "أي عمل آخر",
+    tradeTech: "تصميم وبرمجة واستشارة",
+    tradeBarber: "محلات وزيارات",
+    tradeFit: "أي ساعة تُحسب",
     tradePhotoD:
-      "حين يُحكم على العمل بالصورة، ينبغي أن يُمسك الموعد قبل أن تخرج الكاميرا. صفحة عامة، وساعة مختارة، وعربون يمسك الحجز.",
+      "يُباع اليوم قبل أن يخرج الجهاز من الحقيبة. يحجز العميل الجلسة على الصفحة. والعربون يمسكها.",
     tradeBeautyD:
-      "الصالونات والحلاقون وغرف العناية يخسرون الساعة حين يُوعد بالمقعد ولا يُدفع. Held يأخذ الحجز والعربون قبل أن يصلوا.",
+      "كرسي وُعد به في الدردشة يبقى فارغا. Held يأخذ الساعة والعربون قبل أن يجلسوا.",
     tradeTutorD:
-      "المعلمون والمدربون يبيعون ساعة انتباه. يُحجز الدرس على الصفحة. والعربون يمسك المقعد.",
+      "الانتباه هو المخزون. يُحجز الدرس على الصفحة. والعربون يمسك المقعد.",
     tradeTechD:
-      "المطورون والمصممون والمحللون والكتاب الذين يبيعون الوقت بالساعة. يحجز العميل الفترة. والعربون يؤكدها.",
+      "ساعات تُباع بالساعة، من مكتب أو مكالمة. يختار العميل الفترة. والعربون يؤكدها.",
     tradeBarberD:
-      "زيارات منزلية ومحلات واستوديوهات: عمل يحدث في مكان حقيقي، مع شخص حاضر. تُمسك الساعة قبل أن يتحرك أحد.",
+      "إن وجب أن يكون أحد هناك، تُمسك الساعة قبل أن يتحرك أحد.",
     tradeFitD:
-      "إن لم يصف أي من هذه الأسماء العمل، فإن Held يناسبك. من يبيع وقته يستطيع أخذ حجز ومسكه بعربون.",
+      "إن لم يلبس العمل وصفا، فإن Held يناسبك. من يبيع وقته يستطيع أخذ حجز ومسكه بعربون.",
     connectKicker: "اربط Held بالأدوات التي تستخدمها",
     connectPaystack: "Paystack",
     connectPaystackD: "العربون يصل إلى بنكك.",
@@ -1502,6 +1527,11 @@ const ar: typeof en = {
     google: "تقويم غوغل",
     googleOn: "الحجوزات الجديدة تذهب إلى تقويم غوغل.",
     googleOff: "اربط غوغل لوضع الحجوزات في التقويم.",
+    googleWait:
+      "متصل. الحجز المدفوع التالي سيُكتب في هذا التقويم. صفحة التجربة لا تكتب أحداثا.",
+    googleWrote: "كُتب آخر حجز مدفوع في تقويم غوغل.",
+    googleMiss:
+      "التقويم متصل، لكن آخر حجز مدفوع لم يُكتب. افصل ثم اربط من جديد، ثم خذ عربونا حقيقيا.",
     connectGoogle: "ربط غوغل",
     currency: "العملة",
     currencyHint: "الافتراضي بلدك. الدفع يستخدم هذه العملة.",
@@ -1558,24 +1588,24 @@ const zh: typeof en = {
     featCutQ: "不抽成",
     featCutA: "每月 12 美元。定金归他们。Held 不抽成。",
     tradeKicker: "按类别",
-    tradePhoto: "创意工作",
-    tradeBeauty: "护理与美妆",
+    tradePhoto: "摄影与工作室",
+    tradeBeauty: "沙龙与护理",
     tradeTutor: "课程与教练",
-    tradeTech: "技术",
-    tradeBarber: "当面工作",
-    tradeFit: "其他工作",
+    tradeTech: "设计、代码与顾问",
+    tradeBarber: "到店与上门",
+    tradeFit: "任何计费小时",
     tradePhotoD:
-      "当作品靠画面说话，档期应在相机拿出之前锁定。公开页面、选定时段、一笔定金保住预约。",
+      "器材还没出包，这一天已经卖掉。客户在页面上预约拍摄。定金锁住它。",
     tradeBeautyD:
-      "沙龙、理发和护理位，座位承诺却未付款就会丢掉那一小时。Held 在他们到达前收下预约和定金。",
+      "聊天里答应的座位仍是空的。Held 在他们坐下前收下这一小时和定金。",
     tradeTutorD:
-      "家教、教练和培训卖的是一小时注意力。课在页面上预约。定金锁住名额。",
+      "注意力就是库存。课在页面上预约。定金锁住名额。",
     tradeTechD:
-      "按小时卖时间的开发、设计、分析和写作者。客户预约时段。定金确认它。",
+      "按钟点卖的时间，从书桌或通话。客户选时段。定金确认它。",
     tradeBarberD:
-      "上门、店铺和工作室：发生在真实地点、有人在场的工作。出行之前，这一小时已经锁定。",
+      "只要必须有人在场，出行之前这一小时已经锁定。",
     tradeFitD:
-      "如果这些名字都不贴切，Held 仍然适用。谁卖时间，谁就可以接预约，并用定金锁住它。",
+      "如果工作套不上标签，Held 仍然适用。谁卖时间，谁就可以接预约，并用定金锁住它。",
     connectKicker: "把 Held 接到你已在用的工具",
     connectPaystack: "Paystack",
     connectPaystackD: "定金打入你的银行。",
@@ -1750,6 +1780,9 @@ const zh: typeof en = {
     google: "Google 日历",
     googleOn: "新预约会写入 Google 日历。",
     googleOff: "连接 Google，把预约放到日历。",
+    googleWait: "已连接。下一笔已付定金的预约会写入此日历。演示页不会写入事件。",
+    googleWrote: "上一笔已付定金的预约已写入 Google 日历。",
+    googleMiss: "日历已连接，但上一笔已付定金的预约没有写入。断开后重新连接，再收一笔真实定金。",
     connectGoogle: "连接 Google",
     currency: "货币",
     currencyHint: "默认跟随你的国家。结账使用此货币。",

@@ -80,7 +80,7 @@ export default function AboutPage() {
               {CONTACT.legalName} builds and operates Held. The product name is {BRAND.name}. RC {CONTACT.rcNumber}. Registered in Nigeria.
             </p>
             <p className="mt-3">
-              {CONTACT.address}
+              {CONTACT.addressShort}
             </p>
             <p className="mt-3">
               Support hours: {CONTACT.hours}. Write to{" "}

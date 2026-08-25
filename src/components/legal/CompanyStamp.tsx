@@ -8,7 +8,7 @@ export function CompanyStamp({ className = "" }: { className?: string }) {
   const parts = [
     { key: "name", node: <span className="text-paper">{CONTACT.legalName}</span> },
     { key: "rc", node: <span>RC {CONTACT.rcNumber}</span> },
-    { key: "addr", node: <span>{CONTACT.address}</span> },
+    { key: "addr", node: <span>{CONTACT.addressShort}</span> },
     {
       key: "email",
       node: (

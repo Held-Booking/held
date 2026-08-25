@@ -110,6 +110,9 @@ export async function upsertGoogleEvent(input: {
     description: input.description ?? "",
     start: { dateTime: input.start, timeZone },
     end: { dateTime: input.end, timeZone },
+    status: "confirmed",
+    transparency: "opaque",
+    reminders: { useDefault: true },
   };
   const url = input.eventId
     ? `${CAL}/calendars/${calendarId}/events/${encodeURIComponent(input.eventId)}`

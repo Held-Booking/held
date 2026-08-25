@@ -18,7 +18,7 @@ export default function TermsPage() {
         These terms are the agreement between you and {CONTACT.legalName} (“Held”) when you create a page, book a page, or otherwise use the service. Held is booking software. You get a public page. Clients pick a package, a time, and pay a deposit to hold it. Held is not a marketplace, not an employer, and not a party to the job between the professional and the client.
       </p>
       <p>
-        {CONTACT.legalName}, {CONTACT.address}.{" "}
+        {CONTACT.legalName}, {CONTACT.addressShort}.{" "}
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
           {CONTACT.email}
         </a>

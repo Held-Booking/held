@@ -12,7 +12,6 @@ import {
   UserGlyph,
 } from "@/components/brand/ProductIcons";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
-import { WeekMark } from "@/components/brand/WeekMark";
 import { DEMO_SLUG } from "@/lib/constants";
 import type { Locale } from "@/lib/i18n";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -83,10 +82,9 @@ export function SiteHeader({
             <Link
               href="/"
               suppressHydrationWarning
-              className="relative z-10 flex h-11 shrink-0 items-center gap-1.5 rounded-full px-1.5 text-paper sm:h-12 sm:gap-2 sm:px-2"
+              className="relative z-10 flex h-11 shrink-0 items-center rounded-full px-1.5 text-paper sm:h-12 sm:px-2"
             >
-              <BrandWordmark className="text-[1.15rem] sm:text-[1.4rem]" />
-              <WeekMark className="h-[18px] w-[4.4rem] sm:h-[22px] sm:w-[5.4rem]" />
+              <BrandWordmark className="text-[1.35rem] sm:text-[1.7rem]" />
             </Link>
 
             <nav className="ml-1 hidden items-center gap-0.5 lg:flex">

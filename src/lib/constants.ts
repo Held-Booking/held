@@ -29,6 +29,7 @@ export const CONTACT = {
   rcNumber: "9797907",
   tin: "2622301984695",
   address: "No. 10 Bolakale Street, Ilorin West, Ilorin, Kwara, Nigeria",
+  addressShort: "Ilorin, Kwara Nigeria",
   hours: "Mon to Sat, 9:00 to 18:00 WAT",
   mapsUrl: "https://share.google/YJKKFkQVEiQ4aYy02",
 } as const;

@@ -55,7 +55,7 @@ export default function SecurityPage() {
       <p>
         {CONTACT.legalName}
         <br />
-        {CONTACT.address}
+        {CONTACT.addressShort}
         <br />
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
           {CONTACT.email}

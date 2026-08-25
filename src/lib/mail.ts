@@ -10,7 +10,7 @@ function mailFooter() {
   return [
     "",
     CONTACT.legalName,
-    CONTACT.address,
+    CONTACT.addressShort,
     CONTACT.email,
     "https://bookheld.app",
   ].join("\n");

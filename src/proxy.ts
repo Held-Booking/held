@@ -3,6 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (path === "/auth/callback" || path === "/auth/reset") {
+    return NextResponse.next();
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.next();
   }
@@ -34,7 +39,6 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
   const gated = path.startsWith("/dashboard") || path.startsWith("/onboarding");
 
   if (!user && gated) {
@@ -56,7 +60,6 @@ export const config = {
     "/onboarding",
     "/login",
     "/signup",
-    "/auth/callback",
     "/auth/reset",
     "/auth/update-password",
     "/api/google/:path*",

@@ -9,10 +9,12 @@ export function GoogleSignup({
   label,
   className,
   next = "/signup",
+  after = "/onboarding",
 }: {
   label: string;
   className?: string;
   next?: "/signup" | "/login";
+  after?: "/onboarding" | "/dashboard";
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -25,12 +27,18 @@ export function GoogleSignup({
     setBusy(true);
     try {
       const supabase = createBrowserSupabase();
+      try {
+        sessionStorage.setItem("held_auth_next", after);
+      } catch {
+        // Private mode can block storage. The callback still routes by profile.
+      }
+      const dest = `${window.location.origin}/auth/callback`;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: dest,
           skipBrowserRedirect: true,
-          queryParams: { prompt: "select_account", access_type: "offline" },
+          queryParams: { prompt: "select_account" },
         },
       });
       if (error || !data.url) {

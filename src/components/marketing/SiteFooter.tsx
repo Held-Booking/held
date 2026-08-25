@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CompanyStamp } from "@/components/legal/CompanyStamp";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
-import { WeekMark } from "@/components/brand/WeekMark";
 import { BRAND, DEMO_SLUG, SOCIAL_PROFILES } from "@/lib/constants";
 import type { Locale } from "@/lib/i18n";
 
@@ -69,10 +68,9 @@ export function SiteFooter({
           <div className="max-w-sm">
             <Link
               href="/"
-              className="inline-flex items-center justify-center gap-2 text-paper lg:justify-start"
+              className="inline-flex items-center justify-center text-paper lg:justify-start"
             >
-              <BrandWordmark className="text-[1.2rem] sm:text-[1.35rem]" />
-              <WeekMark className="h-[18px] w-[4.4rem]" />
+              <BrandWordmark className="text-[1.45rem] sm:text-[1.7rem]" />
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-dim">{labels.line}</p>
             {socials.length > 0 ? (

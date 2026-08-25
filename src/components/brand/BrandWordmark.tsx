@@ -11,7 +11,7 @@ export function BrandWordmark({
   return (
     <span
       className={cn(
-        "font-display font-semibold tracking-[-0.05em] text-paper",
+        "font-mark text-paper",
         className,
       )}
     >

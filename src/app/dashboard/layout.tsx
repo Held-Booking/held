@@ -4,7 +4,6 @@ import { DashboardNav } from "@/components/dashboard/DashboardNav";
 import { SetupNotice } from "@/components/dashboard/SetupNotice";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
-import { WeekMark } from "@/components/brand/WeekMark";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { NOINDEX } from "@/lib/seo";
@@ -100,9 +99,8 @@ function Shell({
     <div className="flex min-h-dvh flex-1 flex-col overflow-x-clip bg-void lg:flex-row">
       <aside className="border-b border-line bg-void-2 px-3 py-3 text-center lg:w-56 lg:border-b-0 lg:border-r lg:px-5 lg:py-5 lg:text-start">
         <div className="flex items-center justify-between gap-2 lg:block">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <BrandWordmark className="text-[1.2rem]" />
-            <WeekMark className="h-[18px] w-[4.4rem]" />
+          <Link href="/" className="inline-flex items-center">
+            <BrandWordmark className="text-[1.45rem]" />
           </Link>
           <div className="flex items-center gap-1 lg:hidden">
             <LanguageSwitcher current={lang} />

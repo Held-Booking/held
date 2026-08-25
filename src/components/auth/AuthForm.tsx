@@ -98,6 +98,7 @@ export function AuthForm({
               <GoogleSignup
                 label={copy?.google ?? "Continue with Google"}
                 next={mode === "login" ? "/login" : "/signup"}
+                after={mode === "login" ? "/dashboard" : "/onboarding"}
                 className="h-12 min-h-12 w-full rounded-full sm:h-12 sm:min-h-12 sm:rounded-full"
               />
               <p className="mt-4 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-dim">

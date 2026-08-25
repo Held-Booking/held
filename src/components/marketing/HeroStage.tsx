@@ -110,6 +110,7 @@ export function HeroStage({
             <div className="mx-auto mt-4 flex w-full max-w-sm flex-col gap-2.5 sm:mt-5 sm:max-w-xl sm:flex-row sm:items-center sm:justify-center sm:gap-3 lg:mt-3.5">
               <GoogleSignup
                 label={copy.google}
+                after="/onboarding"
                 className="h-11 min-h-11 w-full whitespace-nowrap sm:h-12 sm:min-h-12 sm:w-auto sm:min-w-[13.5rem] lg:h-11 lg:min-h-11"
               />
               <Link

@@ -12,7 +12,7 @@ Also known as: Held Software Limited, BookHeld, bookheld, bookheld.app.
 
 Company: ${CONTACT.legalName}
 RC: ${CONTACT.rcNumber}
-Address: ${CONTACT.address}
+Address: ${CONTACT.addressShort}
 Email: ${CONTACT.email}
 Hours: ${CONTACT.hours}
 Canonical site: ${absUrl()}
