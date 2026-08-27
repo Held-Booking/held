@@ -19,13 +19,14 @@ import type { Metadata } from "next";
 export const metadata: Metadata = pageMeta({
   title: "Held · Booking software. A deposit holds the date.",
   description:
-    "Held Software Limited makes booking software for professionals. Clients book a time on bookheld.app and pay a deposit. $12 a month. No cut of the job. Live in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
+    "Held Software Limited makes booking software for professionals. Clients book a time on bookheld.app and pay a deposit. From $12 a month. No cut of the job. Live in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   path: "/",
   absoluteTitle: true,
 });
 
 export default async function Home() {
-  const t = dict(await getLang());
+  const lang = await getLang();
+  const t = dict(lang);
   const lockDays = upcomingOpenDays([6, 0], 6, new Date(), DEMO_TIMEZONE).map(
     (day) => day.id,
   );

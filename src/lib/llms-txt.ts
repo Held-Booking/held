@@ -4,7 +4,7 @@ import { absUrl } from "@/lib/seo";
 export function llmsTxt() {
   return `# ${BRAND.name}
 
-> ${BRAND.description} ${BRAND.tagline} $${PRICE.monthly}/month or $${PRICE.yearly}/year. $0 commission on the job.
+> ${BRAND.description} ${BRAND.tagline} Starter $${PRICE.monthly}/month or $${PRICE.yearly}/year. Growth $${PRICE.growthMonthly}/month or $${PRICE.growthYearly}/year. $0 commission on the job.
 
 Held is booking software for professionals who still take clients in chat. A public page takes the booking. A deposit holds the date. Held is not a marketplace and not a party to the job.
 
@@ -21,7 +21,7 @@ Canonical site: ${absUrl()}
 - [Home](${absUrl()}/): What Held is and who it is for
 - [How it works](${absUrl("/how-it-works")}): Steps from link to held date
 - [About](${absUrl("/about")}): Held Software Limited. Booking software, not a payment company
-- [Pricing](${absUrl("/pricing")}): $${PRICE.monthly}/month or $${PRICE.yearly}/year, 14 day trial, no cut of the job
+- [Pricing](${absUrl("/pricing")}): Starter $${PRICE.monthly}/month or $${PRICE.yearly}/year, Growth $${PRICE.growthMonthly}/month or $${PRICE.growthYearly}/year, 14 day trial, no cut of the job
 - [Demo](${absUrl("/book/kade")}): A sample booking page. It cannot take a real deposit
 - [Help](${absUrl("/help")}): Short answers for professionals and clients
 - [Contact](${absUrl("/contact")}): ${CONTACT.email}
@@ -35,6 +35,10 @@ Canonical site: ${absUrl()}
 - Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
 - The demo page never charges.
 - Password reset mail is sent by Held through Resend.
+- Clients open [Your bookings](${absUrl("/me")}) with the email used at checkout. Held emails a link. That is not a professional account.
+- Held may email a reminder before the date, a balance note if a rest is due, and a book-again note after a visit.
+- A package marked as a video call can get a Google Meet or Zoom join link after the deposit is paid, if that account is connected. Held is not Zoom and not Google.
+- Apple Calendar can be connected with an Apple ID and an app password from appleid.apple.com. Held is not Apple.
 
 ## Optional
 - [Full brief](${absUrl("/llms-full.txt")})
@@ -47,7 +51,7 @@ export function llmsFullTxt() {
 ${llmsTxt()}
 
 ## How money moves
-Held’s fee is billed in USD: $${PRICE.monthly} a month or $${PRICE.yearly} a year after 14 days. Client deposits run on Paystack to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Card and transfer fees belong to Paystack.
+Held’s fee is billed in USD. Starter is $${PRICE.monthly} a month or $${PRICE.yearly} a year. Growth is $${PRICE.growthMonthly} a month or $${PRICE.growthYearly} a year, after 14 days. Client deposits run on Paystack to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Card and transfer fees belong to Paystack.
 
 ## Who it is for
 Anyone whose diary still lives in chat. Consultants, tutors, trades, photographers, and others who lose days to a maybe.
@@ -56,6 +60,12 @@ Anyone whose diary still lives in chat. Consultants, tutors, trades, photographe
 Name, optional photo, packages, prices, open times, and a deposit at checkout. It does not show bank numbers or login details.
 
 ## Google Calendar
-Optional. If connected, new paid bookings can be written to the professional’s Google Calendar.
+Optional. If connected, new paid bookings can be written to the professional’s Google Calendar. A Google Meet package can also get a join link on that event.
+
+## Apple Calendar
+Optional. Apple has no calendar login like Google. If the professional connects with an Apple ID and an app password from appleid.apple.com, new paid bookings can be written to that calendar over CalDAV. Held is not Apple. Clients still get a calendar file after they pay.
+
+## Zoom
+Optional. If connected, a Zoom package can get a join link when the deposit is paid. Held is not Zoom and not Google.
 `;
 }

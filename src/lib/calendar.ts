@@ -11,6 +11,7 @@ export function googleCalendarUrl(input: {
   start: Date;
   end: Date;
   details?: string;
+  location?: string;
 }) {
   const params = new URLSearchParams({
     action: "TEMPLATE",
@@ -18,14 +19,17 @@ export function googleCalendarUrl(input: {
     dates: `${stamp(input.start)}/${stamp(input.end)}`,
   });
   if (input.details) params.set("details", input.details);
+  if (input.location) params.set("location", input.location);
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-export function icsHref(input: {
+export function icsCalendar(input: {
+  uid: string;
   title: string;
   start: Date;
   end: Date;
   details?: string;
+  location?: string;
 }) {
   const lines = [
     "BEGIN:VCALENDAR",
@@ -33,13 +37,29 @@ export function icsHref(input: {
     "PRODID:-//Held//Booking//EN",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
-    `UID:${stamp(input.start)}-held@held`,
+    `UID:${icsEscape(input.uid)}`,
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(input.start)}`,
     `DTEND:${stamp(input.end)}`,
     `SUMMARY:${icsEscape(input.title)}`,
   ];
   if (input.details) lines.push(`DESCRIPTION:${icsEscape(input.details)}`);
+  if (input.location) lines.push(`LOCATION:${icsEscape(input.location)}`);
   lines.push("END:VEVENT", "END:VCALENDAR");
-  return `data:text/calendar;charset=utf-8,${encodeURIComponent(lines.join("\r\n"))}`;
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+export function icsHref(input: {
+  title: string;
+  start: Date;
+  end: Date;
+  details?: string;
+  location?: string;
+}) {
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(
+    icsCalendar({
+      ...input,
+      uid: `${stamp(input.start)}-held@held`,
+    }),
+  )}`;
 }

@@ -60,6 +60,23 @@ export default async function BookPage({
           areaServed: page.country,
         }}
       />
+      {page.storefront.faqs.length > 0 ? (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "@id": absUrl(`/book/${page.slug}#faq`),
+            mainEntity: page.storefront.faqs.map((item) => ({
+              "@type": "Question",
+              name: item.q,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: item.a,
+              },
+            })),
+          }}
+        />
+      ) : null}
       <BookingSurface
         page={page}
         lang={lang}

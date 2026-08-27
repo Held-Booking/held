@@ -9,6 +9,8 @@ const PRIVATE = [
   "/auth/",
   "/book/*/manage/",
   "/book/*/success",
+  "/me",
+  "/me/",
   "/certificate",
 ];
 

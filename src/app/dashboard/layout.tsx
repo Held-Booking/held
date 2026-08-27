@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import { SignOutButton } from "@/components/auth/SignOutButton";
-import { DashboardNav } from "@/components/dashboard/DashboardNav";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { SetupNotice } from "@/components/dashboard/SetupNotice";
-import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
-import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { NOINDEX } from "@/lib/seo";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
 import { createServerSupabase } from "@/lib/supabase/server";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { robots: NOINDEX };
@@ -24,12 +20,12 @@ export default async function DashboardLayout({
     const lang = await getLang();
     const t = dict(lang);
     return (
-      <Shell lang={lang} labels={t.dash}>
+      <DashboardShell lang={lang} labels={shellLabels(t.dash)}>
         <SetupNotice
           title="Keys missing"
           body="Held needs a .env.local file with your Supabase URL and anon key. The URL must start with https://"
         />
-      </Shell>
+      </DashboardShell>
     );
   }
 
@@ -49,12 +45,12 @@ export default async function DashboardLayout({
     const lang = await getLang();
     const t = dict(lang);
     return (
-      <Shell lang={lang} labels={t.dash}>
+      <DashboardShell lang={lang} labels={shellLabels(t.dash)}>
         <SetupNotice
           title="Tables missing"
           body="The SQL has to run inside your Supabase project. sqliteonline.com is a different database, so those tables never existed here."
         />
-      </Shell>
+      </DashboardShell>
     );
   }
 
@@ -63,61 +59,34 @@ export default async function DashboardLayout({
   const lang = await getLang();
   const t = dict(lang);
   return (
-    <Shell lang={lang} labels={t.dash}>
+    <DashboardShell lang={lang} labels={shellLabels(t.dash)}>
       {children}
-    </Shell>
+    </DashboardShell>
   );
 }
 
-function Shell({
-  children,
-  lang = "en",
-  labels,
-}: {
-  children: React.ReactNode;
-  lang?: import("@/lib/i18n").Locale;
-  labels?: {
-    today: string;
-    bookings: string;
-    packages: string;
-    hours: string;
-    billing: string;
-    settings: string;
-    logout: string;
-  };
+function shellLabels(dash: {
+  today: string;
+  bookings: string;
+  packages: string;
+  storefront: string;
+  hours: string;
+  billing: string;
+  settings: string;
+  logout: string;
+  menu: string;
+  close: string;
 }) {
-  const nav = labels ?? {
-    today: "Home",
-    bookings: "Bookings",
-    packages: "Packages",
-    hours: "Hours",
-    billing: "Billing",
-    settings: "Settings",
-    logout: "Log out",
+  return {
+    today: dash.today,
+    bookings: dash.bookings,
+    packages: dash.packages,
+    storefront: dash.storefront,
+    hours: dash.hours,
+    billing: dash.billing,
+    settings: dash.settings,
+    logout: dash.logout,
+    menu: dash.menu,
+    close: dash.close,
   };
-  return (
-    <div className="flex min-h-dvh flex-1 flex-col overflow-x-clip bg-void lg:flex-row">
-      <aside className="border-b border-line bg-void-2 px-3 py-3 text-center lg:w-56 lg:border-b-0 lg:border-r lg:px-5 lg:py-5 lg:text-start">
-        <div className="flex items-center justify-between gap-2 lg:block">
-          <Link href="/" className="inline-flex items-center">
-            <BrandWordmark className="text-[1.45rem]" />
-          </Link>
-          <div className="flex items-center gap-1 lg:hidden">
-            <LanguageSwitcher current={lang} />
-            <SignOutButton label={nav.logout} compact />
-          </div>
-        </div>
-        <DashboardNav labels={nav} />
-        <div className="mt-3 hidden lg:block">
-          <LanguageSwitcher current={lang} />
-          <SignOutButton label={nav.logout} />
-        </div>
-      </aside>
-      <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mx-auto w-full max-w-xl text-center lg:mx-0 lg:text-start [&_form]:text-start [&_label]:text-start">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
 }

@@ -76,7 +76,7 @@ export function ReviewAsk({
           <input
             name="city"
             maxLength={60}
-            placeholder="Ilorin"
+            placeholder="Accra"
             className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-3 text-base text-paper"
           />
         </label>

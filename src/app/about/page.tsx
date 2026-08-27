@@ -29,7 +29,7 @@ const ABOUT_FAQS = [
   },
   {
     q: "Is Held a marketplace?",
-    a: "No. Held is software you run. $12 a month. The deposit is yours. Held takes none of the job.",
+    a: "No. Held is software you run. From $12 a month. The deposit is yours. Held takes none of the job.",
   },
   {
     q: "Where can I take deposits?",
@@ -90,7 +90,7 @@ export default function AboutPage() {
               . That inbox is for the product, not for a booking with a professional.
             </p>
             <p className="mt-3">
-              Anyone who sells a real hour. We start in Lagos, Ilorin, and Abuja. We grow by trade, then by city.
+              Anyone who sells a real hour. Held is for professionals across Africa. We grow by trade, then by city.
             </p>
           </section>
 
@@ -99,7 +99,7 @@ export default function AboutPage() {
               What Held is
             </h2>
             <p className="mt-3">
-              Software as a service. You get a public booking page, packages, hours, and checkout for a deposit. Held’s fee is {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, billed in USD. Held takes none of the job.
+              Software as a service. You get a public booking page, packages, hours, and checkout for a deposit. Held’s fee is Starter at {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, or Growth at {formatMoney(PRICE.growthMonthly)} a month or {formatMoney(PRICE.growthYearly)} a year, billed in USD. Held takes none of the job.
             </p>
           </section>
 

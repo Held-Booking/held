@@ -21,8 +21,9 @@ type PaystackEvent = {
       booking_id?: string;
       kind?: string;
       vendor_id?: string;
-      interval?: string;
-    };
+        interval?: string;
+        tier?: string;
+      };
     customer?: { customer_code?: string };
     subscription_code?: string;
     next_payment_date?: string;
@@ -75,6 +76,7 @@ export async function POST(request: NextRequest) {
         vendorId: data.metadata?.vendor_id,
         customerCode: data.customer?.customer_code,
         interval: data.metadata?.interval,
+        tier: data.metadata?.tier,
         amountCents: data.amount ?? 0,
         nextPaymentDate: data.next_payment_date,
       });

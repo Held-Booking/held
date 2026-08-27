@@ -3,13 +3,17 @@ import { sendMail } from "@/lib/mail";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isResendConfigured } from "@/lib/supabase/config";
 import {
+  disablePaystackSubscription,
   findPaystackSubscription,
   verifyPaystack,
 } from "@/lib/paystack";
 import {
   isPlanInterval,
+  isPlanTier,
+  planFromAmount,
   planPeriodEnd,
   type PlanInterval,
+  type PlanTier,
 } from "@/lib/plan";
 
 function refresh() {
@@ -22,13 +26,22 @@ function intervalFromCharge(input: {
   amountCents: number;
 }): PlanInterval {
   if (isPlanInterval(input.interval ?? "")) return input.interval as PlanInterval;
-  return input.amountCents >= 5000 ? "yearly" : "monthly";
+  return planFromAmount(input.amountCents).interval;
+}
+
+function tierFromCharge(input: {
+  tier?: string;
+  amountCents: number;
+}): PlanTier {
+  if (isPlanTier(input.tier ?? "")) return input.tier as PlanTier;
+  return planFromAmount(input.amountCents).tier;
 }
 
 export async function fulfillHeldPlan(input: {
   vendorId?: string | null;
   customerCode?: string | null;
   interval?: string;
+  tier?: string;
   amountCents: number;
   nextPaymentDate?: string | null;
 }) {
@@ -47,9 +60,16 @@ export async function fulfillHeldPlan(input: {
   if (!vendorId) return { ok: true as const };
 
   const interval = intervalFromCharge(input);
+  const tier = tierFromCharge(input);
   const expiresAt = input.nextPaymentDate
     ? new Date(input.nextPaymentDate)
     : planPeriodEnd(interval);
+
+  const { data: current } = await admin
+    .from("profiles")
+    .select("paystack_subscription_code, paystack_email_token")
+    .eq("id", vendorId)
+    .maybeSingle();
 
   const sub = input.customerCode
     ? await findPaystackSubscription(input.customerCode).catch(() => null)
@@ -58,6 +78,7 @@ export async function fulfillHeldPlan(input: {
   const patch: Record<string, unknown> = {
     plan_status: "active",
     plan_interval: interval,
+    plan_tier: tier,
     plan_expires_at: expiresAt.toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -66,8 +87,25 @@ export async function fulfillHeldPlan(input: {
   if (sub?.email_token) patch.paystack_email_token = sub.email_token;
 
   const { error } = await admin.from("profiles").update(patch).eq("id", vendorId);
+  if (error && /plan_tier/i.test(error.message)) {
+    delete patch.plan_tier;
+    const retry = await admin.from("profiles").update(patch).eq("id", vendorId);
+    if (retry.error) return { ok: false as const, error: retry.error.message };
+  } else if (error) {
+    return { ok: false as const, error: error.message };
+  }
 
-  if (error) return { ok: false as const, error: error.message };
+  const oldCode = current?.paystack_subscription_code as string | null | undefined;
+  const oldToken = current?.paystack_email_token as string | null | undefined;
+  if (
+    oldCode &&
+    oldToken &&
+    sub?.subscription_code &&
+    oldCode !== sub.subscription_code
+  ) {
+    await disablePaystackSubscription(oldCode, oldToken).catch(() => null);
+  }
+
   try {
     await askHeldReview(vendorId);
   } catch {
@@ -95,6 +133,7 @@ export async function fulfillHeldPlanReference(reference: string) {
     vendorId: tx.metadata?.vendor_id,
     customerCode: tx.customer?.customer_code,
     interval: tx.metadata?.interval,
+    tier: tx.metadata?.tier,
     amountCents: tx.amount,
   });
 }

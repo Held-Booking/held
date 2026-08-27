@@ -1,0 +1,130 @@
+import { NextRequest, NextResponse } from "next/server";
+import { paystackCheckoutUrl, studioSubaccount } from "@/lib/checkout-paystack";
+import { resolveProvider } from "@/lib/gateways";
+import { holdIsLive } from "@/lib/hold";
+import { planIsLive } from "@/lib/plan";
+import { pendingHoldGroup } from "@/lib/series";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+import {
+  isServiceRoleConfigured,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config";
+
+export async function POST(request: NextRequest) {
+  if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
+    return NextResponse.json({ error: "Payments are not on yet." }, { status: 503 });
+  }
+
+  let body: { bookingId?: string; holdToken?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Bad request." }, { status: 400 });
+  }
+
+  const bookingId = String(body.bookingId ?? "").trim();
+  const holdToken = String(body.holdToken ?? "").trim();
+  if (!bookingId || !holdToken) {
+    return NextResponse.json({ error: "This hold is missing." }, { status: 400 });
+  }
+
+  const admin = createAdminSupabase();
+  const { data: booking } = await admin
+    .from("bookings")
+    .select(
+      "id, vendor_id, status, deposit_cents, customer_email, hold_until, hold_token, created_at",
+    )
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (!booking || booking.hold_token !== holdToken) {
+    return NextResponse.json({ error: "This hold is not valid." }, { status: 404 });
+  }
+  if (booking.status !== "pending") {
+    return NextResponse.json({ error: "This hold is no longer open." }, { status: 409 });
+  }
+  if (!holdIsLive(booking.hold_until as string | null, booking.created_at as string)) {
+    const token = booking.hold_token as string | null;
+    if (token) {
+      await admin
+        .from("bookings")
+        .update({ status: "cancelled" })
+        .eq("hold_token", token)
+        .eq("status", "pending");
+    } else {
+      await admin
+        .from("bookings")
+        .update({ status: "cancelled" })
+        .eq("id", bookingId)
+        .eq("status", "pending");
+    }
+    return NextResponse.json(
+      { error: "This hold ended. Pick the time again." },
+      { status: 410 },
+    );
+  }
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("id, slug, country, currency, plan_expires_at")
+    .eq("id", booking.vendor_id)
+    .maybeSingle();
+
+  if (!profile?.slug) {
+    return NextResponse.json({ error: "Page not found." }, { status: 404 });
+  }
+  if (!planIsLive((profile as { plan_expires_at?: string | null }).plan_expires_at)) {
+    return NextResponse.json(
+      { error: "This page is paused. The professional needs to renew Held." },
+      { status: 403 },
+    );
+  }
+
+  const country = ((profile.country as string) || "NG").toUpperCase();
+  const currency = ((profile.currency as string) || "NGN").toUpperCase();
+  if (resolveProvider(country) !== "paystack") {
+    return NextResponse.json(
+      { error: "This page cannot take a deposit right now." },
+      { status: 503 },
+    );
+  }
+
+  const subaccount = await studioSubaccount(admin, profile.id as string);
+  if (!subaccount) {
+    return NextResponse.json(
+      { error: "This page is not taking deposits until a bank is on file." },
+      { status: 403 },
+    );
+  }
+
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || request.nextUrl.origin;
+
+  const group = await pendingHoldGroup(
+    admin,
+    bookingId,
+    booking.hold_token as string | null,
+  );
+  const amount = group.reduce(
+    (sum, row) => sum + Number((row as { deposit_cents?: number }).deposit_cents ?? 0),
+    0,
+  );
+
+  try {
+    const url = await paystackCheckoutUrl({
+      origin,
+      slug: profile.slug as string,
+      bookingId,
+      vendorId: profile.id as string,
+      email: (booking.customer_email as string) || "",
+      amount,
+      currency,
+      subaccount,
+    });
+    return NextResponse.json({ url });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Could not start checkout.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

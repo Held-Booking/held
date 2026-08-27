@@ -1,8 +1,17 @@
 import { cache } from "react";
 import { DEMO_NAME, DEMO_SLUG, DEMO_TIMEZONE } from "@/lib/constants";
 import { PAYSTACK_COUNTRIES, paymentsReady } from "@/lib/gateways";
-import { planIsLive } from "@/lib/plan";
+import { parseIntakeFields, type IntakeField } from "@/lib/intake";
+import { parseMeetingKind, type MeetingKind } from "@/lib/meeting-kind";
+import {
+  isRepeating,
+  parseRepeatCount,
+  parseRepeatKind,
+  type RepeatKind,
+} from "@/lib/series-kind";
+import { planHasGrowth, planIsLive } from "@/lib/plan";
 import { formatDuration, upcomingOpenDays } from "@/lib/schedule";
+import { type Storefront } from "@/lib/storefront";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   isServiceRoleConfigured,
@@ -19,6 +28,18 @@ export type VendorPagePackage = {
   depositPercent: number;
   note: string;
   location: string;
+  sessionCount: number;
+  categoryId: string | null;
+  intake: IntakeField[];
+  meetingKind: MeetingKind | null;
+  repeatKind: RepeatKind | null;
+  repeatCount: number;
+};
+
+export type VendorPageCategory = {
+  id: string;
+  name: string;
+  icon: string;
 };
 
 export type VendorPageDay = {
@@ -32,6 +53,7 @@ export type VendorPage = {
   blurb: string;
   photo: string | null;
   packages: VendorPagePackage[];
+  categories: VendorPageCategory[];
   days: VendorPageDay[];
   timezone: string;
   currency: string;
@@ -40,6 +62,9 @@ export type VendorPage = {
   paymentsOn: boolean;
   bankReady: boolean;
   planLive: boolean;
+  growth: boolean;
+  showHeldMark: boolean;
+  storefront: Storefront;
 };
 
 const DEMO_PACKAGES: VendorPagePackage[] = [
@@ -52,6 +77,20 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     depositPercent: 30,
     note: "",
     location: "",
+    sessionCount: 1,
+    categoryId: null,
+    intake: [
+      {
+        id: "cover",
+        label: "What are we covering?",
+        type: "text",
+        required: false,
+        options: [],
+      },
+    ],
+    meetingKind: null,
+    repeatKind: null,
+    repeatCount: 1,
   },
   {
     id: "half",
@@ -62,6 +101,28 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     depositPercent: 30,
     note: "",
     location: "",
+    sessionCount: 1,
+    categoryId: null,
+    intake: [],
+    meetingKind: "meet",
+    repeatKind: null,
+    repeatCount: 1,
+  },
+  {
+    id: "week",
+    name: "Weekly set",
+    detail: "1 hour",
+    durationMin: 60,
+    price: 12000,
+    depositPercent: 30,
+    note: "Same time each week",
+    location: "",
+    sessionCount: 1,
+    categoryId: null,
+    intake: [],
+    meetingKind: null,
+    repeatKind: "weekly",
+    repeatCount: 4,
   },
   {
     id: "film",
@@ -72,6 +133,20 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     depositPercent: 40,
     note: "",
     location: "Your address",
+    sessionCount: 1,
+    categoryId: null,
+    intake: [
+      {
+        id: "addr",
+        label: "Your address",
+        type: "textarea",
+        required: true,
+        options: [],
+      },
+    ],
+    meetingKind: null,
+    repeatKind: null,
+    repeatCount: 1,
   },
 ];
 
@@ -90,6 +165,7 @@ export function demoVendorPage(): VendorPage {
       "Weekend tutoring in Lagos. Pick a slot. Pay a deposit. The date is yours.",
     photo: null,
     packages: DEMO_PACKAGES,
+    categories: [],
     days: upcomingOpenDays([6, 0], 14, new Date(), DEMO_TIMEZONE),
     timezone: DEMO_TIMEZONE,
     currency: "NGN",
@@ -98,6 +174,35 @@ export function demoVendorPage(): VendorPage {
     paymentsOn: false,
     bankReady: false,
     planLive: true,
+    growth: true,
+    showHeldMark: true,
+    storefront: {
+      heroLine: "Math and English for WAEC",
+      about:
+        "Saturday and Sunday mornings in Lagos. Small groups. The deposit holds the seat.",
+      quotes: [
+        {
+          quote: "She showed up ready. My daughter stopped skipping Saturday.",
+          attribution: "Funke",
+          detail: "WAEC English",
+        },
+        {
+          quote: "The slot is the slot. I stopped chasing him on WhatsApp.",
+          attribution: "Tunde",
+          detail: "Parent",
+        },
+      ],
+      faqs: [
+        {
+          q: "Where do you teach?",
+          a: "A quiet room in Ikeja. The address is on the booking mail.",
+        },
+        {
+          q: "Can I move the day?",
+          a: "Yes, from the link in your mail, while the slot is still confirmed.",
+        },
+      ],
+    },
   };
 }
 
@@ -109,57 +214,77 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
   }
 
   const supabase = await createServerSupabase();
-  let { data: profile } = await supabase
-    .from("profiles")
-    .select("id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at")
-    .eq("slug", slug)
-    .maybeSingle();
-
-  if (!profile?.slug) {
-    const retry = await supabase
-      .from("profiles")
-      .select("id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at")
-      .eq("slug", slug)
-      .maybeSingle();
-    profile = retry.data as typeof profile;
-  }
-
-  if (!profile?.slug) {
-    const retry = await supabase
-      .from("profiles")
-      .select("id, display_name, slug, timezone, country, currency, bio, logo_url")
-      .eq("slug", slug)
-      .maybeSingle();
-    profile = retry.data as typeof profile;
+  const profileSelects = [
+    "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body",
+    "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, hero_line, about_body",
+    "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, hero_line, about_body",
+    "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at",
+    "id, display_name, slug, timezone, country, currency, bio, logo_url",
+  ];
+  let profile: Record<string, unknown> | null = null;
+  for (const select of profileSelects) {
+    const result = await supabase.from("profiles").select(select).eq("slug", slug).maybeSingle();
+    if (result.error || !result.data) continue;
+    const row = result.data as unknown as Record<string, unknown>;
+    if (!row.slug) continue;
+    profile = row;
+    break;
   }
 
   if (!profile?.slug) {
     return isDemoSlug ? demoVendorPage() : null;
   }
 
-  const [{ data: services }, { data: hours }] = await Promise.all([
-    supabase
+  const selects = [
+    "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
+    "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind",
+    "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields",
+    "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id",
+    "id, name, duration_min, price_cents, deposit_percent, note, location, session_count",
+    "id, name, duration_min, price_cents, deposit_percent, note, location",
+    "id, name, duration_min, price_cents, deposit_percent, note",
+  ];
+  let serviceRows: Array<Record<string, unknown>> = [];
+  for (const select of selects) {
+    const result = await supabase
       .from("services")
-      .select("id, name, duration_min, price_cents, deposit_percent, note, location")
+      .select(select)
       .eq("vendor_id", profile.id)
       .eq("active", true)
-      .order("created_at", { ascending: true })
-      .then(async (first) => {
-        if (!first.error) return first;
-        return supabase
-          .from("services")
-          .select("id, name, duration_min, price_cents, deposit_percent, note")
-          .eq("vendor_id", profile.id)
-          .eq("active", true)
-          .order("created_at", { ascending: true });
-      }),
+      .order("created_at", { ascending: true });
+    if (!result.error) {
+      serviceRows = (result.data ?? []) as unknown as Array<Record<string, unknown>>;
+      break;
+    }
+  }
+
+  const [{ data: hours }, categoryResult, quoteResult, faqResult] = await Promise.all([
+    supabase.from("availability").select("weekday").eq("vendor_id", profile.id),
     supabase
-      .from("availability")
-      .select("weekday")
-      .eq("vendor_id", profile.id),
+      .from("service_categories")
+      .select("id, name, icon, sort_order")
+      .eq("vendor_id", profile.id)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("page_testimonials")
+      .select("quote, attribution, detail")
+      .eq("vendor_id", profile.id)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("page_faqs")
+      .select("question, answer")
+      .eq("vendor_id", profile.id)
+      .order("sort_order", { ascending: true }),
   ]);
 
-  const serviceRows = services ?? [];
+  const categories: VendorPageCategory[] = (categoryResult.data ?? []).map(
+    (row) => ({
+      id: row.id as string,
+      name: row.name as string,
+      icon: (row.icon as string) || "",
+    }),
+  );
+
   const packages: VendorPagePackage[] = serviceRows.map((row) => ({
     id: row.id as string,
     name: row.name as string,
@@ -168,7 +293,20 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
     price: (row.price_cents as number) / 100,
     depositPercent: row.deposit_percent as number,
     note: (row.note as string) || "",
-    location: ((row as { location?: string | null }).location as string) || "",
+    location: (row.location as string) || "",
+    sessionCount: Math.max(
+      1,
+      Number((row.session_count as number | null | undefined) ?? 1) || 1,
+    ),
+    categoryId: (row.category_id as string | null | undefined) ?? null,
+    intake: parseIntakeFields(row.intake_fields),
+    meetingKind: parseMeetingKind(row.meeting_kind),
+    repeatKind: parseRepeatKind(row.repeat_kind),
+    repeatCount: (() => {
+      const count = parseRepeatCount(row.repeat_count);
+      const kind = parseRepeatKind(row.repeat_kind);
+      return isRepeating(kind, count) ? count : 1;
+    })(),
   }));
 
   const weekdays = [
@@ -180,6 +318,11 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
   const expiresAt = (profile as { plan_expires_at?: string | null }).plan_expires_at;
   const planLive =
     "plan_expires_at" in (profile as object) ? planIsLive(expiresAt) : true;
+  const growth = planHasGrowth({
+    plan_status: (profile as { plan_status?: string | null }).plan_status,
+    plan_expires_at: expiresAt,
+    plan_tier: (profile as { plan_tier?: string | null }).plan_tier,
+  });
 
   let bankReady = false;
   if (PAYSTACK_COUNTRIES.has(country) && isServiceRoleConfigured()) {
@@ -197,12 +340,13 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
   }
 
   return {
-    slug: profile.slug,
+    slug: profile.slug as string,
     name: profile.display_name as string,
     blurb:
       ((profile.bio as string) || "").trim() || "Pay a deposit. Keep the slot.",
     photo: ((profile as { logo_url?: string | null }).logo_url as string) || null,
     packages,
+    categories,
     days: upcomingOpenDays(weekdays, 14, new Date(), timezone),
     timezone,
     currency,
@@ -212,5 +356,20 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
       isServiceRoleConfigured() && paymentsReady(country) && bankReady && planLive,
     bankReady,
     planLive,
+    growth,
+    showHeldMark: !growth,
+    storefront: {
+      heroLine: ((profile.hero_line as string) || "").trim(),
+      about: ((profile.about_body as string) || "").trim(),
+      quotes: (quoteResult.data ?? []).map((row) => ({
+        quote: (row.quote as string) || "",
+        attribution: (row.attribution as string) || "",
+        detail: (row.detail as string) || "",
+      })),
+      faqs: (faqResult.data ?? []).map((row) => ({
+        q: (row.question as string) || "",
+        a: (row.answer as string) || "",
+      })),
+    },
   };
 });

@@ -91,6 +91,17 @@ function googleErrorMessage(json: unknown, status: number) {
   return `Google Calendar ${status}`;
 }
 
+function meetUrlFromEvent(json: {
+  hangoutLink?: string;
+  conferenceData?: { entryPoints?: Array<{ entryPointType?: string; uri?: string }> };
+}) {
+  if (json.hangoutLink) return json.hangoutLink;
+  const video = json.conferenceData?.entryPoints?.find(
+    (item) => item.entryPointType === "video" && item.uri,
+  );
+  return video?.uri ?? null;
+}
+
 export async function upsertGoogleEvent(input: {
   refreshToken: string;
   calendarId?: string | null;
@@ -100,12 +111,14 @@ export async function upsertGoogleEvent(input: {
   end: string;
   timeZone?: string | null;
   description?: string;
-}) {
+  location?: string | null;
+  conference?: boolean;
+}): Promise<{ id: string; hangoutLink: string | null } | null> {
   if (!isGoogleConfigured()) return null;
   const token = await accessToken(input.refreshToken);
   const calendarId = encodeURIComponent(input.calendarId || "primary");
   const timeZone = input.timeZone || "UTC";
-  const body = {
+  const body: Record<string, unknown> = {
     summary: input.title,
     description: input.description ?? "",
     start: { dateTime: input.start, timeZone },
@@ -114,9 +127,22 @@ export async function upsertGoogleEvent(input: {
     transparency: "opaque",
     reminders: { useDefault: true },
   };
-  const url = input.eventId
+  if (input.location) body.location = input.location;
+  if (input.conference) {
+    body.conferenceData = {
+      createRequest: {
+        requestId: (input.eventId || `${input.title}-${input.start}`)
+          .replace(/[^a-zA-Z0-9]/g, "")
+          .slice(0, 32)
+          .padEnd(8, "0"),
+        conferenceSolutionKey: { type: "hangoutsMeet" },
+      },
+    };
+  }
+  const path = input.eventId
     ? `${CAL}/calendars/${calendarId}/events/${encodeURIComponent(input.eventId)}`
     : `${CAL}/calendars/${calendarId}/events`;
+  const url = `${path}?conferenceDataVersion=1`;
   const res = await fetch(url, {
     method: input.eventId ? "PATCH" : "POST",
     headers: {
@@ -125,14 +151,20 @@ export async function upsertGoogleEvent(input: {
     },
     body: JSON.stringify(body),
   });
-  const json = (await res.json()) as { id?: string };
+  const json = (await res.json()) as {
+    id?: string;
+    hangoutLink?: string;
+    conferenceData?: { entryPoints?: Array<{ entryPointType?: string; uri?: string }> };
+  };
   if (!res.ok) {
     if (input.eventId && (res.status === 404 || res.status === 410)) {
       return upsertGoogleEvent({ ...input, eventId: null });
     }
     throw new Error(googleErrorMessage(json, res.status));
   }
-  return json.id ?? input.eventId ?? null;
+  const id = json.id ?? input.eventId ?? "";
+  if (!id) return null;
+  return { id, hangoutLink: meetUrlFromEvent(json) };
 }
 
 export async function deleteGoogleEvent(input: {

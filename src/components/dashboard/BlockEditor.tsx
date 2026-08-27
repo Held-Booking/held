@@ -90,7 +90,7 @@ export function BlockEditor({
             className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper"
           />
         </label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
           <label className="text-xs text-dim">
             From
             <select

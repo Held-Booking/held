@@ -24,6 +24,7 @@ import { formatMoney } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 import { whatsappUrl } from "@/lib/whatsapp";
 
+import { loadVendorPage } from "@/lib/vendor-page";
 import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -50,6 +51,7 @@ export default async function BookSuccessPage({
   const reference = firstQuery(query.reference) || firstQuery(query.trxref);
   const lang = await getLang();
   const t = dict(lang);
+  const page = await loadVendorPage(slug);
 
   let paid = false;
   let detail = t.success.notYet;
@@ -103,18 +105,31 @@ export default async function BookSuccessPage({
     restPaid: boolean;
     location: string;
     token: string | null;
+    meetingUrl: string;
+    seriesDates: string[];
   } | null = null;
 
   if (paid && bookingId && isServiceRoleConfigured()) {
     try {
       const admin = createAdminSupabase();
-      const { data: booking } = await admin
+      const full = await admin
         .from("bookings")
         .select(
-          "customer_name, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, vendor_id, services(name, price_cents, location)",
+          "customer_name, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, meeting_url, series_id, vendor_id, services(name, price_cents, location)",
         )
         .eq("id", bookingId)
         .maybeSingle();
+      const booking = full.error
+        ? (
+            await admin
+              .from("bookings")
+              .select(
+                "customer_name, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, vendor_id, services(name, price_cents, location)",
+              )
+              .eq("id", bookingId)
+              .maybeSingle()
+          ).data
+        : full.data;
       if (booking?.vendor_id) {
         const { data: studio } = await admin
           .from("profiles")
@@ -133,6 +148,19 @@ export default async function BookSuccessPage({
         const price = (pack?.price_cents ?? 0) / 100;
         const rest = Math.max(0, price - deposit);
         const token = (booking.manage_token as string) || null;
+        const meetingUrl = ((booking as { meeting_url?: string | null }).meeting_url as string | null) || "";
+        const seriesId = ((booking as { series_id?: string | null }).series_id as string | null) || "";
+        let seriesDates: string[] = [];
+        if (seriesId) {
+          const { data: members } = await admin
+            .from("bookings")
+            .select("starts_at, status")
+            .eq("series_id", seriesId)
+            .order("starts_at", { ascending: true });
+          seriesDates = (members ?? [])
+            .filter((row) => row.status !== "cancelled")
+            .map((row) => formatWhen(row.starts_at as string, timezone));
+        }
         receipt = {
           vendor: (studio?.display_name as string) || "Held",
           packageName: pack?.name ?? "Package",
@@ -143,13 +171,16 @@ export default async function BookSuccessPage({
           restPaid: Boolean(booking.balance_paid_at),
           location: (pack?.location as string) || "",
           token,
+          meetingUrl,
+          seriesDates,
         };
         if (token) manageUrl = `/book/${slug}/manage/${token}`;
         const cal = {
           title: `${receipt.packageName} with ${receipt.vendor}`,
           start: new Date(booking.starts_at as string),
           end: new Date(booking.ends_at as string),
-          details: `Deposit ${receipt.deposit}${receipt.rest ? `. ${receipt.rest} due at the booking.` : ""}`,
+          details: `Deposit ${receipt.deposit}${receipt.rest ? `. ${receipt.rest} due at the booking.` : ""}${meetingUrl ? `. Join ${meetingUrl}` : ""}`,
+          location: meetingUrl || receipt.location || undefined,
         };
         calendarUrl = googleCalendarUrl(cal);
         calendarFile = icsHref(cal);
@@ -169,7 +200,11 @@ export default async function BookSuccessPage({
       {slug === DEMO_SLUG ? (
         <SiteHeader lang={lang} labels={t.nav} />
       ) : (
-        <BookBar lang={lang} />
+        <BookBar
+          lang={lang}
+          mark={page?.showHeldMark ?? true}
+          yours={page?.growth ? t.portal.yours : undefined}
+        />
       )}
       <div className="pointer-events-none absolute h-48 w-48 rounded-full bg-signal/20 blur-3xl sm:h-64 sm:w-64" />
       <ConfirmRefresh paid={paid} />
@@ -199,9 +234,29 @@ export default async function BookSuccessPage({
           {receipt.location ? (
             <p className="mt-2 text-sm text-dim">{receipt.location}</p>
           ) : null}
+          {receipt.seriesDates.length > 1 ? (
+            <div className="mt-3 text-sm text-dim">
+              <p className="font-medium text-paper">{t.success.series}</p>
+              <ul className="mt-1 space-y-1">
+                {receipt.seriesDates.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : null}
       <div className="relative mt-8 flex w-full max-w-xs flex-col gap-3">
+        {receipt?.meetingUrl ? (
+          <a
+            href={receipt.meetingUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-h-12 items-center justify-center rounded-full bg-paper px-6 text-sm font-medium text-void"
+          >
+            {t.success.join}
+          </a>
+        ) : null}
         {chatUrl ? (
           <a
             href={chatUrl}
@@ -237,6 +292,14 @@ export default async function BookSuccessPage({
             className="flex min-h-12 items-center justify-center rounded-full border border-line px-6 text-sm hover:border-signal hover:text-signal"
           >
             {t.success.manage}
+          </Link>
+        ) : null}
+        {page?.growth ? (
+          <Link
+            href="/me"
+            className="flex min-h-12 items-center justify-center rounded-full border border-line px-6 text-sm hover:border-signal hover:text-signal"
+          >
+            {t.portal.yours}
           </Link>
         ) : null}
         {receipt && receipt.restAmount > 0 && !receipt.restPaid && receipt.token ? (

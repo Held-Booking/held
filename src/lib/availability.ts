@@ -20,7 +20,12 @@ export async function listVendorSlots(
   timezone: string,
   dateId: string,
   durationMin: number,
-  rules?: { leadMin?: number; bufferMin?: number; exceptBookingId?: string },
+  rules?: {
+    leadMin?: number;
+    bufferMin?: number;
+    exceptBookingId?: string;
+    extraWindows?: Array<{ startsAt: string; endsAt: string }>;
+  },
 ): Promise<TimeSlot[]> {
   const weekday = weekdayOfDate(dateId, timezone);
   const { data: hoursData } = await supabase
@@ -45,6 +50,16 @@ export async function listVendorSlots(
     startsAt: row.starts_at,
     endsAt: row.ends_at,
   }));
+
+  if (rules?.extraWindows?.length) {
+    windows = [
+      ...windows,
+      ...rules.extraWindows.map((row) => ({
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+      })),
+    ];
+  }
 
   if (rules?.exceptBookingId) {
     const { data: except } = await supabase

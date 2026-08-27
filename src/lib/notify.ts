@@ -1,4 +1,8 @@
+import { parseStoredIntake } from "@/lib/intake";
 import { sendMail } from "@/lib/mail";
+import { meetingMailLines } from "@/lib/meeting-kind";
+import { createPortalToken } from "@/lib/portal";
+import { planHasGrowth } from "@/lib/plan";
 import { formatMoney } from "@/lib/utils";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { sendWhatsAppNotice } from "@/lib/whatsapp-cloud";
@@ -8,40 +12,47 @@ import { formatWhen } from "@/lib/when";
 
 export async function notifyBooking(bookingId: string) {
   const admin = createAdminSupabase();
-  const selectWithToken =
-    "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, manage_token, services(name)";
-  const selectBase =
-    "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, services(name)";
+  const selects = [
+    "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, manage_token, intake, meeting_url, meeting_passcode, series_id, services(name)",
+    "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, manage_token, intake, meeting_url, meeting_passcode, services(name)",
+    "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, manage_token, intake, services(name)",
+    "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, manage_token, services(name)",
+    "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, services(name)",
+  ];
 
   let claimed: Record<string, unknown> | null = null;
-  const first = await admin
-    .from("bookings")
-    .update({ notified_at: new Date().toISOString() })
-    .eq("id", bookingId)
-    .is("notified_at", null)
-    .select(selectWithToken)
-    .maybeSingle();
-
-  if (first.error) {
-    const retry = await admin
+  for (const select of selects) {
+    const result = await admin
       .from("bookings")
       .update({ notified_at: new Date().toISOString() })
       .eq("id", bookingId)
       .is("notified_at", null)
-      .select(selectBase)
+      .select(select)
       .maybeSingle();
-    claimed = retry.data as Record<string, unknown> | null;
-  } else {
-    claimed = first.data as Record<string, unknown> | null;
+    if (!result.error) {
+      claimed = result.data as Record<string, unknown> | null;
+      break;
+    }
   }
 
   if (!claimed) return;
 
-  const { data: studio } = await admin
-    .from("profiles")
-    .select("id, display_name, slug, timezone, currency, country, whatsapp")
-    .eq("id", claimed.vendor_id)
-    .maybeSingle();
+  const studioSelects = [
+    "id, display_name, slug, timezone, currency, country, whatsapp, plan_status, plan_expires_at, plan_tier",
+    "id, display_name, slug, timezone, currency, country, whatsapp, plan_status, plan_expires_at",
+    "id, display_name, slug, timezone, currency, country, whatsapp",
+  ];
+  let studio: Record<string, unknown> | null = null;
+  for (const select of studioSelects) {
+    const result = await admin
+      .from("profiles")
+      .select(select)
+      .eq("id", claimed.vendor_id)
+      .maybeSingle();
+    if (result.error || !result.data) continue;
+    studio = result.data as unknown as Record<string, unknown>;
+    break;
+  }
 
   if (!studio) return;
 
@@ -63,7 +74,34 @@ export async function notifyBooking(bookingId: string) {
   const manageUrl = token
     ? `${origin}/book/${studio.slug}/manage/${token}`
     : pageUrl;
+  let portalUrl = "";
+  const growth = planHasGrowth(studio);
+  const clientEmail = (claimed.customer_email as string | null) || "";
+  if (growth && clientEmail.includes("@")) {
+    const portalToken = await createPortalToken(clientEmail);
+    portalUrl = portalToken ? `${origin}/me/s/${portalToken}` : `${origin}/me`;
+  }
 
+  const joinLines = meetingMailLines(
+    claimed.meeting_url as string | null,
+    claimed.meeting_passcode as string | null,
+  );
+  const seriesId = (claimed.series_id as string | null | undefined) ?? null;
+  let seriesLines: string[] = [];
+  if (seriesId) {
+    const { data: members } = await admin
+      .from("bookings")
+      .select("starts_at, status")
+      .eq("series_id", seriesId)
+      .order("starts_at", { ascending: true });
+    const dates = (members ?? [])
+      .filter((row) => row.status !== "cancelled")
+      .map((row) => formatWhen(row.starts_at as string, timezone));
+    if (dates.length > 1) {
+      seriesLines = ["", "The series", ...dates];
+    }
+  }
+  const joinUrl = ((claimed.meeting_url as string | null) || "").trim();
   const studioChat = whatsappUrl(
     studio.whatsapp as string | null,
     `Hi ${studioName}, I just booked ${packageName ?? "a slot"} for ${when}.`,
@@ -80,13 +118,25 @@ export async function notifyBooking(bookingId: string) {
       to: studio.whatsapp as string | null,
       country,
       kind: "booking",
-      text: `Held: ${clientName} paid ${amount} for ${packageName ?? "a booking"} on ${when}.`,
+      text: [
+        `Held: ${clientName} paid ${amount} for ${packageName ?? "a booking"} on ${when}.`,
+        joinUrl ? `Join: ${joinUrl}` : "",
+        seriesLines.length ? seriesLines.slice(2).join("; ") : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     }),
     sendWhatsAppNotice({
       to: claimed.customer_phone as string | null,
       country,
       kind: "booking",
-      text: `Hi ${clientName}, your ${packageName ?? "booking"} with ${studioName} is held for ${when}. Deposit ${amount} is in.`,
+      text: [
+        `Hi ${clientName}, your ${packageName ?? "booking"} with ${studioName} is held for ${when}. Deposit ${amount} is in.`,
+        joinUrl ? `Join: ${joinUrl}` : "",
+        seriesLines.length ? `Series: ${seriesLines.slice(2).join("; ")}` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     }),
   ];
 
@@ -119,8 +169,11 @@ export async function notifyBooking(bookingId: string) {
           packageName ?? "Package",
           when,
           `Deposit ${amount}`,
+          ...joinLines,
+          ...seriesLines,
           "",
           `Change or cancel: ${manageUrl}`,
+          ...(portalUrl ? [`Your bookings: ${portalUrl}`] : []),
           studioChat ? `Chat on WhatsApp: ${studioChat}` : `Page: ${pageUrl}`,
         ].join("\n"),
       }),
@@ -128,6 +181,9 @@ export async function notifyBooking(bookingId: string) {
   }
 
   if (vendorEmail) {
+    const intakeLines = parseStoredIntake(claimed.intake).map(
+      (item) => `${item.label}: ${item.value}`,
+    );
     jobs.push(
       sendMail({
         to: vendorEmail,
@@ -138,9 +194,12 @@ export async function notifyBooking(bookingId: string) {
           packageName ?? "Package",
           when,
           `Deposit ${amount}`,
+          ...joinLines,
+          ...seriesLines,
           claimed.customer_email ? `Email ${claimed.customer_email}` : "",
           claimed.customer_phone ? `Phone ${claimed.customer_phone}` : "",
           clientChat ? `Chat on WhatsApp: ${clientChat}` : "",
+          ...intakeLines,
           "",
           `${origin}/dashboard/bookings`,
         ]

@@ -55,7 +55,7 @@ html.light {
   --color-mist: var(--mist);
   --color-ink: var(--ink);
   --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-display-en);
+  --font-display: var(--font-geist-sans);
   --font-mark: var(--font-mark-en), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -79,7 +79,7 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-display), ui-serif, Georgia, serif;
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   font-weight: 500;
   letter-spacing: -0.03em;
 }
@@ -88,6 +88,17 @@ body {
   font-family: var(--font-mark);
   font-weight: 800;
   letter-spacing: -0.07em;
+}
+
+.dash-canvas {
+  overflow-wrap: break-word;
+}
+
+.dash-canvas input,
+.dash-canvas select,
+.dash-canvas textarea,
+.dash-canvas button {
+  max-width: 100%;
 }
 
 input,
@@ -508,6 +519,12 @@ input[type="button"]:focus-visible {
 .product-stage-hours {
   background:
     radial-gradient(90% 70% at 8% 0%, rgba(7, 26, 49, 0.08) 0%, transparent 58%),
+    #e7e3db;
+}
+
+.product-stage-chat {
+  background:
+    radial-gradient(90% 70% at 8% 0%, rgba(37, 211, 102, 0.14) 0%, transparent 58%),
     #e7e3db;
 }
 

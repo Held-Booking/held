@@ -30,7 +30,7 @@ export function OnboardingForm({
   }, []);
 
   return (
-    <main className="relative min-h-dvh bg-void px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] held-below-nav">
+    <main className="relative min-h-dvh bg-void px-4 pb-16 held-below-nav">
       <SiteHeader lang={lang} labels={nav} />
       <div className="mx-auto w-full max-w-md text-center lg:text-start">
         <p className="text-[10px] uppercase tracking-[0.28em] text-signal">

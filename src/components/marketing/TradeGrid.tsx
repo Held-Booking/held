@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Reveal } from "@/components/fx/Reveal";
 import {
   BeautyMark,
@@ -12,6 +13,9 @@ import {
 } from "@/components/brand/TradeMarks";
 import type { Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+const SLOW = [0.22, 0.08, 0.2, 1] as const;
+const SLOW_MS = 3.2;
 
 export function TradeGrid({ copy }: { copy: Messages["home"] }) {
   const trades: Array<{
@@ -65,6 +69,18 @@ export function TradeGrid({ copy }: { copy: Messages["home"] }) {
     },
   ];
   const [active, setActive] = useState(0);
+  const [wide, setWide] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const reduce = reduceMotion === true;
+  const move = reduce ? { duration: 0 } : { duration: SLOW_MS, ease: SLOW };
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   return (
     <section className="relative z-10 px-4 py-16 sm:px-6 lg:px-10 lg:py-24">
@@ -79,7 +95,7 @@ export function TradeGrid({ copy }: { copy: Messages["home"] }) {
           {trades.map((trade, index) => {
             const on = active === index;
             return (
-              <article
+              <motion.article
                 key={trade.title}
                 tabIndex={0}
                 role="button"
@@ -93,6 +109,10 @@ export function TradeGrid({ copy }: { copy: Messages["home"] }) {
                     setActive(index);
                   }
                 }}
+                initial={false}
+                animate={wide ? { flexGrow: on ? 2.55 : 0.68 } : undefined}
+                transition={move}
+                style={wide ? { flexBasis: 0, minWidth: 0 } : undefined}
                 className={cn(
                   "held-card flex cursor-pointer overflow-hidden rounded-[1.5rem] outline-none sm:rounded-[1.75rem]",
                   trade.card,
@@ -100,10 +120,7 @@ export function TradeGrid({ copy }: { copy: Messages["home"] }) {
                   "shadow-[0_12px_32px_-18px_rgba(7,26,49,0.28)] ring-1 ring-paper/[0.06]",
                   "lg:h-auto lg:min-h-0 lg:flex-col lg:items-stretch lg:gap-0 lg:px-0 lg:py-0",
                   "lg:shadow-none lg:ring-0",
-                  "lg:transition-[flex,min-height] lg:duration-700 lg:ease-[cubic-bezier(0.22,1,0.36,1)]",
-                  on
-                    ? "ring-paper/10 lg:flex-[2.15] lg:ring-1"
-                    : "lg:flex-[0.78]",
+                  on ? "ring-paper/10 lg:ring-1" : "",
                 )}
               >
                 <div
@@ -123,39 +140,56 @@ export function TradeGrid({ copy }: { copy: Messages["home"] }) {
                   </p>
                   <h3
                     className={cn(
-                      "font-semibold tracking-tight transition-all duration-500",
-                      "text-[1.08rem] leading-snug min-[420px]:text-lg",
+                      "font-semibold tracking-tight leading-snug",
+                      "text-[1.08rem] min-[420px]:text-lg",
+                      "lg:transition-[font-size] lg:duration-[3200ms] lg:ease-[cubic-bezier(0.22,0.08,0.2,1)]",
                       on ? "lg:text-xl" : "lg:text-[15px]",
                     )}
                   >
                     {trade.title}
                   </h3>
-                  <p
-                    className={cn(
-                      "mt-1.5 text-[13px] leading-relaxed text-dim min-[420px]:text-sm lg:mt-2",
-                      "lg:transition-[max-height,opacity] lg:duration-500 lg:ease-[cubic-bezier(0.22,1,0.36,1)]",
-                      on
-                        ? "lg:max-h-44 lg:opacity-100"
-                        : "lg:max-h-0 lg:overflow-hidden lg:opacity-0",
-                    )}
-                  >
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-dim min-[420px]:text-sm lg:hidden">
                     {trade.body}
                   </p>
+                  <motion.p
+                    initial={false}
+                    animate={
+                      wide
+                        ? {
+                            maxHeight: on ? 176 : 0,
+                            opacity: on ? 1 : 0,
+                            marginTop: on ? 8 : 0,
+                          }
+                        : undefined
+                    }
+                    transition={move}
+                    className="mt-2 hidden overflow-hidden text-sm leading-relaxed text-dim lg:block"
+                  >
+                    {trade.body}
+                  </motion.p>
                 </div>
-                <div
-                  className={cn(
-                    "relative mt-auto hidden lg:block",
-                    trade.well,
-                    on ? "min-h-[9rem] flex-1" : "h-[8.5rem]",
-                  )}
+                <motion.div
+                  initial={false}
+                  animate={
+                    wide
+                      ? { flexGrow: on ? 1 : 0, minHeight: on ? 160 : 136 }
+                      : undefined
+                  }
+                  transition={move}
+                  className={cn("relative mt-auto hidden lg:block", trade.well)}
                 >
                   <div className="absolute inset-0 flex items-end justify-center pb-6 text-paper">
-                    <span className={on ? "scale-125 transition-transform duration-500" : "scale-100 transition-transform duration-500"}>
+                    <motion.span
+                      initial={false}
+                      animate={{ scale: wide && on ? 1.22 : 1 }}
+                      transition={move}
+                      className="origin-bottom"
+                    >
                       {trade.mark}
-                    </span>
+                    </motion.span>
                   </div>
-                </div>
-              </article>
+                </motion.div>
+              </motion.article>
             );
           })}
         </div>

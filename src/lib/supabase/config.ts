@@ -46,3 +46,13 @@ export function isGoogleConfigured() {
     .replace(/^["']|["']$/g, "");
   return Boolean(id && secret);
 }
+
+export function isZoomConfigured() {
+  const id = (process.env.ZOOM_CLIENT_ID ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  const secret = (process.env.ZOOM_CLIENT_SECRET ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  return Boolean(id && secret);
+}

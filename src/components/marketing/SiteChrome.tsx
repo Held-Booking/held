@@ -10,8 +10,8 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Atmosphere />
-      <SiteHeader lang={lang} labels={t.nav} />
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0">
+      <SiteHeader lang={lang} labels={t.nav} sections={t.footer} />
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         {children}
         <SiteFooter lang={lang} labels={t.footer} />
       </div>

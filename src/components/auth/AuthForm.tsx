@@ -51,7 +51,7 @@ export function AuthForm({
   const altHref = mode === "signup" ? "/login" : "/signup";
 
   return (
-    <main className="relative flex min-h-dvh flex-1 flex-col items-center px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] held-below-nav sm:px-6">
+    <main className="relative flex min-h-dvh flex-1 flex-col items-center px-4 pb-16 held-below-nav sm:px-6">
       <Atmosphere />
       <SiteHeader lang={lang} labels={nav} />
       <div className="relative z-10 w-full max-w-md text-center lg:text-start">

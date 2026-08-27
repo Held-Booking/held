@@ -56,6 +56,19 @@ export function addCalendarDays(dateId: string, days: number) {
   ].join("-");
 }
 
+export function addCalendarMonths(dateId: string, months: number) {
+  const [year, month, day] = dateId.split("-").map(Number);
+  const anchor = new Date(Date.UTC(year, month - 1 + months, 1));
+  const last = new Date(
+    Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  return [
+    anchor.getUTCFullYear(),
+    String(anchor.getUTCMonth() + 1).padStart(2, "0"),
+    String(Math.min(day, last)).padStart(2, "0"),
+  ].join("-");
+}
+
 export function instantFromZoned(
   dateId: string,
   minutes: number,

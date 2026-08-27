@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { disconnectGoogle, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
+import { disconnectApple, disconnectGoogle, disconnectZoom, connectApple, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
 import {
   COUNTRIES,
   countryMeta,
@@ -36,6 +36,21 @@ export function PayoutSettings({
   appUrl = "https://bookheld.app",
   connectGoogle = "Connect Google",
   googleSyncNote = null,
+  zoomOn = false,
+  zoomReady = false,
+  zoomTitle = "Zoom",
+  zoomOnCopy = "Zoom packages get a join link when the booking is paid.",
+  zoomOffCopy = "Connect Zoom to make a join link for Zoom packages.",
+  connectZoom = "Connect Zoom",
+  appleOn = false,
+  appleTitle = "Apple Calendar",
+  appleOnCopy = "New bookings land on your Apple Calendar.",
+  appleOffCopy = "Apple has no calendar login like Google. Make an app password at appleid.apple.com, then connect here.",
+  connectAppleLabel = "Connect Apple Calendar",
+  appleHintCopy = "Create an app password on appleid.apple.com. Held is not Apple.",
+  appleIdLabel = "Apple ID",
+  applePassLabel = "App password",
+  appleSyncNote = null,
   passwordCopy,
 }: {
   country: string;
@@ -56,6 +71,21 @@ export function PayoutSettings({
   appUrl?: string;
   connectGoogle?: string;
   googleSyncNote?: string | null;
+  zoomOn?: boolean;
+  zoomReady?: boolean;
+  zoomTitle?: string;
+  zoomOnCopy?: string;
+  zoomOffCopy?: string;
+  connectZoom?: string;
+  appleOn?: boolean;
+  appleTitle?: string;
+  appleOnCopy?: string;
+  appleOffCopy?: string;
+  connectAppleLabel?: string;
+  appleHintCopy?: string;
+  appleIdLabel?: string;
+  applePassLabel?: string;
+  appleSyncNote?: string | null;
   passwordCopy?: Messages["auth"];
   email: string;
   displayName: string;
@@ -73,6 +103,7 @@ export function PayoutSettings({
   const [banksError, setBanksError] = useState<string | null>(null);
   const [verifiedName, setVerifiedName] = useState(accountName);
   const [googleHint, setGoogleHint] = useState<string | null>(null);
+  const [zoomHint, setZoomHint] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -118,6 +149,21 @@ export function PayoutSettings({
   }, [googleRedirectUri]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("zoom");
+    if (!err) return;
+    if (err === "ok") {
+      setZoomHint("Zoom is connected. Zoom packages will get a join link.");
+      return;
+    }
+    if (err === "access_denied") {
+      setZoomHint("Zoom blocked connect. Try again if you tapped Cancel.");
+      return;
+    }
+    setZoomHint("Zoom could not finish connect. Try again from Settings.");
+  }, []);
+
+  useEffect(() => {
     if (!paystackCountry) return;
     let alive = true;
     setBanksLoading(true);
@@ -154,12 +200,12 @@ export function PayoutSettings({
         settings
       </p>
       <h1 className="mt-3 font-display text-3xl sm:text-4xl">Settings</h1>
-      <p className="mx-auto mt-3 max-w-md text-sm text-dim lg:mx-0">
+      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
         Account, page, payout, and calendar. Clients never pick a gateway.
       </p>
 
       <form
-        className="mt-8 space-y-4"
+        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -170,7 +216,7 @@ export function PayoutSettings({
           });
         }}
       >
-        <h2 className="text-center text-xl font-semibold tracking-tight lg:text-start lg:text-2xl">
+        <h2 className="text-xl font-semibold tracking-tight lg:text-2xl">
           Account
         </h2>
         <p className="text-sm text-dim">
@@ -234,7 +280,7 @@ export function PayoutSettings({
       ) : null}
 
       <form
-        className="mt-8 space-y-4"
+        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -274,7 +320,7 @@ export function PayoutSettings({
       <div className="mt-10 h-px w-full bg-line" />
 
       <form
-        className="mt-8 space-y-4"
+        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -285,7 +331,7 @@ export function PayoutSettings({
           });
         }}
       >
-        <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">Your page</h2>
+        <h2 className="font-display text-xl lg:text-2xl">Your page</h2>
         <p className="text-sm text-dim">
           A short intro clients read before they book. Leave it blank if the name is enough.
         </p>
@@ -312,7 +358,7 @@ export function PayoutSettings({
       <div className="mt-10 h-px w-full bg-line" />
 
       <form
-        className="mt-8 space-y-4"
+        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -323,7 +369,7 @@ export function PayoutSettings({
           });
         }}
       >
-        <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">Photo</h2>
+        <h2 className="font-display text-xl lg:text-2xl">Photo</h2>
         <p className="text-sm text-dim">
           One face or mark on the booking page. JPG, PNG, or WebP. Under 1.5 MB.
         </p>
@@ -349,7 +395,7 @@ export function PayoutSettings({
       <div className="mt-10 h-px w-full bg-line" />
 
       <form
-        className="mt-8 space-y-4"
+        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -360,7 +406,7 @@ export function PayoutSettings({
           });
         }}
       >
-        <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">WhatsApp</h2>
+        <h2 className="font-display text-xl lg:text-2xl">WhatsApp</h2>
         <p className="text-sm text-dim">
           Clients tap this after they pay. You get a chat link on each booking too.
         </p>
@@ -388,7 +434,7 @@ export function PayoutSettings({
 
       {paystackCountry ? (
         <form
-          className="mt-8 space-y-4"
+          className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
           action={(formData) => {
             setError(null);
             setSaved(false);
@@ -402,7 +448,7 @@ export function PayoutSettings({
             });
           }}
         >
-          <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">Payout bank</h2>
+          <h2 className="font-display text-xl lg:text-2xl">Payout bank</h2>
           <p className="text-sm text-dim">
             {connected
               ? `Deposits go to ${accountName || "this account"}. Held takes none of the job.`
@@ -483,7 +529,7 @@ export function PayoutSettings({
         </form>
       ) : (
         <div className="mt-8">
-          <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">Payout bank</h2>
+          <h2 className="font-display text-xl lg:text-2xl">Payout bank</h2>
           <p className="mt-3 text-sm text-dim">
             {NO_PAYOUT_MESSAGE} Switch country above if you work in one of those places. You can finish the rest of this page now. This page cannot take a card deposit until then.
           </p>
@@ -492,7 +538,7 @@ export function PayoutSettings({
 
       <div className="mt-10 h-px w-full bg-line" />
       <div className="mt-8">
-        <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">{googleTitle}</h2>
+        <h2 className="font-display text-xl lg:text-2xl">{googleTitle}</h2>
         <p className="mt-3 text-sm text-dim">
           {googleOn ? googleOnCopy : googleOffCopy}
         </p>
@@ -537,6 +583,128 @@ export function PayoutSettings({
           )
         ) : (
           <p className="mt-3 text-sm text-dim">Calendar connect is not on yet.</p>
+        )}
+      </div>
+
+      <div className="mt-10 h-px w-full bg-line" />
+      <div className="mt-8">
+        <h2 className="font-display text-xl lg:text-2xl">{appleTitle}</h2>
+        <p className="mt-3 text-sm text-dim">
+          {appleOn ? appleOnCopy : appleOffCopy}
+        </p>
+        {appleOn && appleSyncNote ? (
+          <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm text-paper">
+            {appleSyncNote}
+          </p>
+        ) : null}
+        {appleOn ? (
+          <form
+            className="mt-4"
+            action={() => {
+              setError(null);
+              startTransition(async () => {
+                const result = await disconnectApple();
+                if (result?.error) setError(result.error);
+                else setSaved(true);
+              });
+            }}
+          >
+            <button
+              type="submit"
+              disabled={pending}
+              className="min-h-12 w-full rounded-full border border-line px-5 text-sm disabled:opacity-40 sm:w-auto"
+            >
+              Disconnect
+            </button>
+          </form>
+        ) : (
+          <form
+            className="mt-4 space-y-3 text-start"
+            action={(formData) => {
+              setError(null);
+              startTransition(async () => {
+                const result = await connectApple(formData);
+                if (result?.error) setError(result.error);
+                else setSaved(true);
+              });
+            }}
+          >
+            <p className="text-sm text-dim">{appleHintCopy}</p>
+            <label className="block text-sm text-dim">
+              {appleIdLabel}
+              <input
+                name="appleId"
+                type="email"
+                required
+                autoComplete="username"
+                placeholder="you@icloud.com"
+                className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-3 text-base text-paper"
+              />
+            </label>
+            <label className="block text-sm text-dim">
+              {applePassLabel}
+              <input
+                name="applePassword"
+                type="password"
+                required
+                autoComplete="off"
+                minLength={8}
+                className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-3 text-base text-paper"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={pending}
+              className="min-h-12 w-full rounded-full bg-paper px-5 text-sm font-medium text-void disabled:opacity-40 sm:w-auto"
+            >
+              {pending ? "Connecting..." : connectAppleLabel}
+            </button>
+          </form>
+        )}
+      </div>
+
+      <div className="mt-10 h-px w-full bg-line" />
+      <div className="mt-8">
+        <h2 className="font-display text-xl lg:text-2xl">{zoomTitle}</h2>
+        <p className="mt-3 text-sm text-dim">
+          {zoomOn ? zoomOnCopy : zoomOffCopy}
+        </p>
+        {zoomHint ? (
+          <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
+            {zoomHint}
+          </p>
+        ) : null}
+        {zoomReady ? (
+          zoomOn ? (
+            <form
+              className="mt-4"
+              action={() => {
+                setError(null);
+                startTransition(async () => {
+                  const result = await disconnectZoom();
+                  if (result?.error) setError(result.error);
+                  else setSaved(true);
+                });
+              }}
+            >
+              <button
+                type="submit"
+                disabled={pending}
+                className="min-h-12 w-full rounded-full border border-line px-5 text-sm disabled:opacity-40 sm:w-auto"
+              >
+                Disconnect
+              </button>
+            </form>
+          ) : (
+            <a
+              href="/api/zoom/start"
+              className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-paper px-5 text-sm font-medium text-void sm:w-auto"
+            >
+              {connectZoom}
+            </a>
+          )
+        ) : (
+          <p className="mt-3 text-sm text-dim">Zoom connect is not on yet.</p>
         )}
       </div>
     </div>

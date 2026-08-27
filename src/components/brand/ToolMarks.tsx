@@ -75,3 +75,15 @@ export function MailMark({ size = 48 }: { size?: number }) {
 export function AppleCalendarMark({ size = 48 }: { size?: number }) {
   return <LogoImg src="/images/apple-calendar-mark.png" size={size} />;
 }
+
+export function ZoomMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} className="h-full w-full" aria-hidden>
+      <rect width="24" height="24" rx="6" fill="#2D8CFF" />
+      <path
+        fill="#fff"
+        d="M5.7 8.15h7.35c.72 0 1.3.58 1.3 1.3v5.1c0 .72-.58 1.3-1.3 1.3H5.7c-.72 0-1.3-.58-1.3-1.3v-5.1c0-.72.58-1.3 1.3-1.3Zm9.55 1.55 3.35-1.58c.42-.2.85.1.85.56v6.64c0 .46-.43.76-.85.56l-3.35-1.58Z"
+      />
+    </svg>
+  );
+}

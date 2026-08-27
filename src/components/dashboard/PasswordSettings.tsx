@@ -11,7 +11,7 @@ export function PasswordSettings({ copy }: { copy: Messages["auth"] }) {
 
   return (
     <div>
-      <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">
+      <h2 className="font-display text-xl lg:text-2xl">
         {copy.changePassword}
       </h2>
       <p className="mt-3 text-sm text-dim">{copy.updateBody}</p>

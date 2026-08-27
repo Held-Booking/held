@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
-import { Newsreader, Syne } from "next/font/google";
+import { Syne } from "next/font/google";
 import { BRAND, CONTACT } from "@/lib/constants";
 import { isRtl } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -16,12 +16,6 @@ import {
   websiteNode,
 } from "@/lib/seo";
 import "./globals.css";
-
-const display = Newsreader({
-  variable: "--font-display-en",
-  subsets: ["latin"],
-  weight: ["500", "600"],
-});
 
 const mark = Syne({
   variable: "--font-mark-en",
@@ -47,7 +41,7 @@ export const metadata: Metadata = {
     template: `%s · ${BRAND.name}`,
   },
   description:
-    "Held is booking software by Held Software Limited. One page on bookheld.app, a deposit, and the date is held. $12 a month. No cut of the job. Payouts in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
+    "Held is booking software by Held Software Limited. One page on bookheld.app, a deposit, and the date is held. From $12 a month. No cut of the job. Payouts in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   applicationName: BRAND.name,
   authors: [{ name: CONTACT.legalName, url: absUrl() }],
   creator: CONTACT.legalName,
@@ -132,7 +126,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={lang}
       dir={isRtl(lang) ? "rtl" : "ltr"}
-      className={`${GeistSans.variable} ${display.variable} ${mark.variable} light h-full overflow-x-clip antialiased`}
+      className={`${GeistSans.variable} ${mark.variable} light h-full overflow-x-clip antialiased`}
       style={{ colorScheme: "light" }}
     >
       <head>

@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { PLAN_CURRENCY, planAmountCents, type PlanInterval } from "@/lib/plan";
+import { PLAN_CURRENCY, planAmountCents, type PlanInterval, type PlanTier } from "@/lib/plan";
 import { isPaystackConfigured, paystackSecret } from "@/lib/supabase/config";
 
 const API = "https://api.paystack.co";
@@ -202,24 +202,46 @@ type PaystackPlan = {
   is_deleted?: boolean;
 };
 
-let heldPlans: { monthly: string; yearly: string } | null = null;
+type HeldPlanCodes = {
+  starter: { monthly: string; yearly: string };
+  growth: { monthly: string; yearly: string };
+};
 
-export async function heldPlanCodes() {
-  const monthly = process.env.PAYSTACK_PLAN_MONTHLY;
-  const yearly = process.env.PAYSTACK_PLAN_YEARLY;
-  if (monthly && yearly) return { monthly, yearly };
+let heldPlans: HeldPlanCodes | null = null;
+
+export async function heldPlanCodes(): Promise<HeldPlanCodes> {
+  const starterMonthly = process.env.PAYSTACK_PLAN_MONTHLY;
+  const starterYearly = process.env.PAYSTACK_PLAN_YEARLY;
+  const growthMonthly = process.env.PAYSTACK_PLAN_GROWTH_MONTHLY;
+  const growthYearly = process.env.PAYSTACK_PLAN_GROWTH_YEARLY;
+  if (starterMonthly && starterYearly && growthMonthly && growthYearly) {
+    return {
+      starter: { monthly: starterMonthly, yearly: starterYearly },
+      growth: { monthly: growthMonthly, yearly: growthYearly },
+    };
+  }
   if (heldPlans) return heldPlans;
 
   const listed = await paystack<{ data: PaystackPlan[] }>("/plan?perPage=100");
   const plans = listed.data ?? [];
-  const monthlyCode =
-    findHeldPlan(plans, "monthly", planAmountCents("monthly")) ??
-    (await createHeldPlan("monthly"));
-  const yearlyCode =
-    findHeldPlan(plans, "annually", planAmountCents("yearly")) ??
-    (await createHeldPlan("yearly"));
+  const starter = {
+    monthly:
+      findHeldPlan(plans, "monthly", planAmountCents("monthly", "starter")) ??
+      (await createHeldPlan("starter", "monthly")),
+    yearly:
+      findHeldPlan(plans, "annually", planAmountCents("yearly", "starter")) ??
+      (await createHeldPlan("starter", "yearly")),
+  };
+  const growth = {
+    monthly:
+      findHeldPlan(plans, "monthly", planAmountCents("monthly", "growth")) ??
+      (await createHeldPlan("growth", "monthly")),
+    yearly:
+      findHeldPlan(plans, "annually", planAmountCents("yearly", "growth")) ??
+      (await createHeldPlan("growth", "yearly")),
+  };
 
-  heldPlans = { monthly: monthlyCode, yearly: yearlyCode };
+  heldPlans = { starter, growth };
   return heldPlans;
 }
 
@@ -237,15 +259,23 @@ function findHeldPlan(
   )?.plan_code;
 }
 
-async function createHeldPlan(interval: PlanInterval) {
+async function createHeldPlan(tier: PlanTier, interval: PlanInterval) {
   const paystackInterval = interval === "yearly" ? "annually" : "monthly";
+  const name =
+    tier === "growth"
+      ? interval === "yearly"
+        ? "Held Growth yearly"
+        : "Held Growth monthly"
+      : interval === "yearly"
+        ? "Held Starter yearly"
+        : "Held Starter monthly";
   try {
     const result = await paystack<{ data: { plan_code: string } }>("/plan", {
       method: "POST",
       body: JSON.stringify({
-        name: interval === "yearly" ? "Held yearly" : "Held monthly",
+        name,
         interval: paystackInterval,
-        amount: planAmountCents(interval),
+        amount: planAmountCents(interval, tier),
         currency: PLAN_CURRENCY,
         description: "Held booking page. No cut of the job.",
       }),
@@ -255,7 +285,7 @@ async function createHeldPlan(interval: PlanInterval) {
     const message = error instanceof Error ? error.message : "Could not create a Held plan.";
     if (/currency/i.test(message)) {
       throw new Error(
-        "Paystack needs USD turned on for the $12 plan. Open Paystack, then Settings, then Preferences, and enable USD. Do not open Stripe.",
+        "Paystack needs USD turned on for Held plans. Open Paystack, then Settings, then Preferences, and enable USD. Do not open Stripe.",
       );
     }
     throw error;
@@ -294,6 +324,7 @@ export async function verifyPaystack(reference: string) {
         kind?: string;
         vendor_id?: string;
         interval?: string;
+        tier?: string;
       };
       customer?: { customer_code?: string; email?: string };
     };

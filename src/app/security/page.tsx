@@ -7,7 +7,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Security",
     description:
-    "How Held handles Paystack deposits, login, Google Calendar tokens, and account deletion. We do not store full card numbers.",
+    "How Held handles Paystack deposits, login, calendar credentials, and account deletion. We do not store full card numbers.",
   path: "/security",
 });
 
@@ -25,12 +25,12 @@ export default function SecurityPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Accounts</h2>
       <p>
-        Login uses email and a password. A session cookie keeps you signed in on this device. Password reset mail goes only to the address on the account.
+        Login uses email and a password. A session cookie keeps you signed in on this device. Password reset mail goes only to the address on the account. Clients do not get a Held professional account. They open a link we email to the address used at checkout. Reminder and book-again mail also go to that address.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Calendar</h2>
       <p>
-        If you connect Google Calendar, we store a refresh token so new bookings can be written there. You can disconnect in Settings.
+        If you connect Google Calendar, we store a refresh token so new bookings can be written there. Virtual Google Meet packages can also get a join link on that event. You can disconnect Google in Settings. If you connect Apple Calendar, we store your Apple ID and an app password so new bookings can be written over CalDAV. Apple has no calendar login like Google. You can disconnect Apple in Settings. If you connect Zoom, we store a refresh token so Zoom packages can get a join link. You can disconnect Zoom in Settings.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What the public page shows</h2>

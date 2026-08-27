@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: "Is Held like Fresha or Booksy?",
-    a: "Those are marketplaces. They take a cut of the job. Held is software you run. $12 a month. The deposit is yours.",
+    a: "Those are marketplaces. They take a cut of the job. Held is software you run. From $12 a month. The deposit is yours.",
   },
   {
     q: "Can clients still message me?",
@@ -103,7 +103,7 @@ export default async function HowItWorksPage() {
               <li>
                 <p className="font-medium text-paper">4. You both keep the day</p>
                 <p className="mt-1">
-                  Mail goes out. They can add the time to their calendar. You can connect Google Calendar so new bookings land there. WhatsApp is for the work, not for hunting a yes.
+                  Mail goes out. They can add the time to their calendar. You can connect Google or Apple Calendar so new bookings land there. WhatsApp is for the work, not for hunting a yes.
                 </p>
               </li>
             </ol>
@@ -113,7 +113,7 @@ export default async function HowItWorksPage() {
               Who we start with
             </h2>
             <p className="mt-3">
-              Anyone who sells a real hour. Public coverage starts in Lagos, Ilorin, and Abuja. We add a trade, then a city. We do not add the US to look bigger.
+              Anyone who sells a real hour. Public coverage is Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. We add a trade, then a city. We do not add the US to look bigger.
             </p>
           </section>
           <section>
@@ -121,7 +121,7 @@ export default async function HowItWorksPage() {
               Money
             </h2>
             <p className="mt-3">
-              Held is {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, billed in USD. That is Held’s fee. The deposit is the client’s payment to you. We never take a cut of the job. Processor fees stay with the processor.
+              Held is Starter at {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, or Growth at {formatMoney(PRICE.growthMonthly)} a month or {formatMoney(PRICE.growthYearly)} a year, billed in USD. That is Held’s fee. The deposit is the client’s payment to you. We never take a cut of the job. Processor fees stay with the processor.
             </p>
           </section>
           <section>

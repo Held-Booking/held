@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CopyLink } from "@/components/dashboard/CopyLink";
+import { ShareBar } from "@/components/dashboard/ShareBar";
 import { CopyDraft } from "@/components/dashboard/CopyDraft";
+import { HomeStats } from "@/components/dashboard/HomeStats";
 import { ReviewAsk } from "@/components/dashboard/ReviewAsk";
+import {
+  dashCsv,
+  parseDashRange,
+  summarizeDash,
+  type DashBooking,
+} from "@/lib/dashboard-stats";
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { pagePathLabel } from "@/lib/page-url";
-import { planDaysLeft, planIsLive } from "@/lib/plan";
+import { planDaysLeft, planHasGrowth, planIsLive } from "@/lib/plan";
 import { reviewTableMissing } from "@/lib/reviews";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { addCalendarDays, instantFromZoned, zonedParts } from "@/lib/timezone";
+import { formatMoney } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 
 export const metadata: Metadata = {
@@ -19,10 +27,18 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardHomePage() {
+export default async function DashboardHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; from?: string; to?: string }>;
+}) {
   const { supabase, user, profile } = await requireVendor();
   const t = dict(await getLang());
   const timezone = (profile.timezone as string) || "Africa/Lagos";
+  const currency = (profile.currency as string) || "NGN";
+  const query = await searchParams;
+  const growth = planHasGrowth(profile);
+  const range = growth ? parseDashRange(query, timezone) : null;
   const now = new Date();
   const todayId = zonedParts(now, timezone).dateId;
   const dayStart = instantFromZoned(todayId, 0, timezone);
@@ -65,6 +81,19 @@ export default async function DashboardHomePage() {
       .eq("vendor_id", user.id)
       .eq("status", "confirmed"),
   ]);
+
+  const rangeRows = range
+    ? await loadDashBookings(
+        supabase,
+        user.id,
+        range.start.toISOString(),
+        range.end.toISOString(),
+      )
+    : [];
+  const summary = range ? summarizeDash(rangeRows, range, timezone) : null;
+  const csv = range
+    ? dashCsv(rangeRows, timezone, currency, formatWhen, formatMoney)
+    : "";
 
   const country = ((profile.country as string) || "NG").toUpperCase();
   const needsBank =
@@ -139,14 +168,14 @@ export default async function DashboardHomePage() {
 
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.32em] text-signal">
+      <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-signal">
         home
       </p>
-      <h1 className="mt-3 font-display text-3xl sm:text-4xl">
+      <h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
         {profile.display_name}
       </h1>
-      <p className="mt-3 text-dim">{pagePathLabel(origin, profile.slug as string)}</p>
-      <p className="mx-auto mt-6 max-w-md text-dim lg:mx-0">
+      <p className="mt-2 text-sm text-dim">{pagePathLabel(origin, profile.slug as string)}</p>
+      <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-dim sm:text-base md:mx-0">
         {ready && live
           ? t.dash.pageReady
           : ready && !live
@@ -154,32 +183,20 @@ export default async function DashboardHomePage() {
             : t.dash.finishSetup}
       </p>
 
-      <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:justify-center lg:justify-start">
-        <CopyLink value={pageUrl} label={t.dash.copy} copied={t.dash.copied} />
-        <a
-          href={shareUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-line px-5 text-sm sm:w-auto"
-        >
-          {t.dash.share}
-        </a>
-        <a
-          href={emailShare}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-line px-5 text-sm sm:w-auto"
-        >
-          {t.dash.shareEmail}
-        </a>
-        <Link
-          href={`/book/${profile.slug}`}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-line px-5 text-sm sm:w-auto"
-        >
-          {t.dash.view}
-        </Link>
-      </div>
+      <ShareBar
+        pageUrl={pageUrl}
+        shareUrl={shareUrl}
+        emailShare={emailShare}
+        viewHref={`/book/${profile.slug}`}
+        copyLabel={t.dash.copy}
+        copiedLabel={t.dash.copied}
+        shareLabel={t.dash.share}
+        emailLabel={t.dash.shareEmail}
+        viewLabel={t.dash.view}
+      />
 
       {!ready ? (
-        <ul className="mx-auto mt-8 max-w-md space-y-2 lg:mx-0">
+        <ul className="mx-auto mt-8 max-w-lg space-y-2 md:mx-0">
           {steps.map((step) => (
             <li key={step.label}>
               <Link
@@ -197,7 +214,7 @@ export default async function DashboardHomePage() {
       ) : null}
 
       {needsBank ? (
-        <p className="mx-auto mt-6 max-w-md rounded-xl border border-line bg-void-2 px-4 py-3 text-sm lg:mx-0">
+        <p className="mx-auto mt-6 max-w-lg rounded-xl border border-line bg-void-2 px-4 py-3 text-sm md:mx-0">
           Deposits stay closed until you add a bank.{" "}
           <Link href="/dashboard/settings" className="text-signal">
             Add bank
@@ -205,15 +222,15 @@ export default async function DashboardHomePage() {
         </p>
       ) : null}
       {!profile.plan_expires_at ? null : !paid && live ? (
-        <p className="mx-auto mt-6 max-w-md rounded-xl border border-line bg-void-2 px-4 py-3 text-sm lg:mx-0">
+        <p className="mx-auto mt-6 max-w-lg rounded-xl border border-line bg-void-2 px-4 py-3 text-sm md:mx-0">
           {daysLeft} day{daysLeft === 1 ? "" : "s"} left on the Held trial. Then{" "}
           <Link href="/dashboard/billing" className="text-signal">
-            $12 a month
+            Starter $12 or Growth $29 a month
           </Link>
           .
         </p>
       ) : !live ? (
-        <p className="mx-auto mt-6 max-w-md rounded-xl border border-line bg-void-2 px-4 py-3 text-sm lg:mx-0">
+        <p className="mx-auto mt-6 max-w-lg rounded-xl border border-line bg-void-2 px-4 py-3 text-sm md:mx-0">
           The trial ended. Pay Held to keep taking deposits.{" "}
           <Link href="/dashboard/billing" className="text-signal">
             Billing
@@ -222,7 +239,7 @@ export default async function DashboardHomePage() {
       ) : null}
 
       {nextBooking ? (
-        <div className="mx-auto mt-8 max-w-md rounded-2xl border border-line bg-void-2 px-4 py-4 lg:mx-0">
+        <div className="mx-auto mt-8 max-w-lg rounded-2xl border border-line bg-void-2 px-4 py-4 md:mx-0">
           <p className="text-xs uppercase tracking-[0.18em] text-dim">{t.dash.next}</p>
           <p className="mt-2 font-medium">{nextBooking.customer_name as string}</p>
           <p className="text-sm text-dim">
@@ -232,23 +249,34 @@ export default async function DashboardHomePage() {
         </div>
       ) : null}
 
-      <div className="mt-10 h-px w-full bg-line" />
-      {(todayCount ?? 0) > 0 ? (
-        <>
-          <p className="mt-8 font-display text-5xl text-paper/15 sm:text-7xl">
-            {String(todayCount).padStart(2, "0")}
-          </p>
-          <p className="mt-2 text-sm text-dim">{t.dash.bookingsToday}</p>
-        </>
+      {range && summary ? (
+        <HomeStats
+          rangeId={range.id}
+          fromId={range.fromId}
+          toId={range.toId}
+          label={range.label}
+          timezone={timezone}
+          currency={currency}
+          todayCount={todayCount ?? 0}
+          summary={summary}
+          csv={csv}
+          csvName={`held-${range.fromId}-to-${range.toId}.csv`}
+        />
       ) : (
-        <>
-          {ready && live ? (
-            <p className="mt-8 text-base text-paper">{t.dash.pageLive}</p>
-          ) : null}
-          <p className={`text-sm text-dim ${ready && live ? "mt-2" : "mt-8"}`}>
-            {t.dash.noBookings}
+        <div className="mx-auto mt-8 max-w-lg md:mx-0">
+          <p className="text-sm text-dim">
+            {(todayCount ?? 0) > 0
+              ? `${todayCount} ${t.dash.bookingsToday}`
+              : t.dash.noBookings}
           </p>
-        </>
+          <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
+            The board, pack tracking, reminders, and repeating visits are on{" "}
+            <Link href="/dashboard/billing" className="text-signal">
+              Growth
+            </Link>
+            . Existing data stays.
+          </p>
+        </div>
       )}
 
       {showReview ? (
@@ -260,4 +288,84 @@ export default async function DashboardHomePage() {
       />
     </div>
   );
+}
+
+type VendorDb = Awaited<ReturnType<typeof requireVendor>>["supabase"];
+
+async function loadDashBookings(
+  supabase: VendorDb,
+  vendorId: string,
+  startIso: string,
+  endIso: string,
+): Promise<DashBooking[]> {
+  const selects = [
+    "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, balance_paid_at, services(name, price_cents)",
+    "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, services(name, price_cents)",
+    "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, services(name)",
+    "id, customer_name, customer_email, starts_at, status, deposit_cents, services(name)",
+    "id, customer_name, customer_email, starts_at, status, deposit_cents",
+  ];
+  const pageSize = 1000;
+  const cap = 5000;
+  const rows: Array<Record<string, unknown>> = [];
+  let select = selects[0];
+  let offset = 0;
+
+  for (const candidate of selects) {
+    const first = await supabase
+      .from("bookings")
+      .select(candidate)
+      .eq("vendor_id", vendorId)
+      .gte("starts_at", startIso)
+      .lt("starts_at", endIso)
+      .order("starts_at", { ascending: false })
+      .range(0, pageSize - 1);
+    if (first.error) continue;
+    select = candidate;
+    rows.push(
+      ...((first.data ?? []) as unknown as Array<Record<string, unknown>>),
+    );
+    offset = rows.length;
+    break;
+  }
+
+  while (offset < cap && offset > 0 && offset % pageSize === 0) {
+    const next = await supabase
+      .from("bookings")
+      .select(select)
+      .eq("vendor_id", vendorId)
+      .gte("starts_at", startIso)
+      .lt("starts_at", endIso)
+      .order("starts_at", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (next.error) break;
+    const batch = (next.data ?? []) as unknown as Array<Record<string, unknown>>;
+    if (batch.length === 0) break;
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += batch.length;
+  }
+
+  return rows.map((row) => {
+    const service = row.services as
+      | { name?: string; price_cents?: number }
+      | { name?: string; price_cents?: number }[]
+      | null;
+    const pack = Array.isArray(service) ? service[0] : service;
+    return {
+      id: row.id as string,
+      name: (row.customer_name as string) || "",
+      email: (row.customer_email as string) || "",
+      phone: (row.customer_phone as string) || "",
+      startsAt: row.starts_at as string,
+      status: row.status as string,
+      depositCents: (row.deposit_cents as number) || 0,
+      priceCents:
+        typeof pack?.price_cents === "number" ? pack.price_cents : null,
+      restPaid: Boolean(
+        (row as { balance_paid_at?: string | null }).balance_paid_at,
+      ),
+      packageName: pack?.name || "Package",
+    };
+  });
 }

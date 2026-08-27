@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMeta({
 export default function PrivacyPage() {
   return (
     <LegalPage kicker="legal" title="Privacy" path="/privacy">
-      <p>Last updated 24 August 2026.</p>
+      <p>Last updated 27 August 2026.</p>
       <p>
         This notice explains what Held collects, why we collect it, who can see it, and how you can ask us to change or delete it. It applies to people who create a Held page and to people who book through one. Held is booking software. We are not a marketplace and we do not sell personal data. The controller is {CONTACT.legalName}, {CONTACT.addressShort}. Write to{" "}
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What we collect</h2>
       <p>
-        From professionals we store the name shown on the page, the public link, country, timezone, currency, hours, packages, optional intro and photo, WhatsApp number if provided, and payout bank details entered in Settings. Login is handled by Supabase Auth using the email and password you choose. A session cookie keeps you signed in on this device. If you connect Google Calendar, we store a refresh token so new bookings can be written to that calendar. You can disconnect Google in Settings. Password reset mail is sent by Held through Resend.
+        From professionals we store the name shown on the page, the public link, country, timezone, currency, hours, packages, optional intro and photo, WhatsApp number if provided, and payout bank details entered in Settings. Login is handled by Supabase Auth using the email and password you choose. A session cookie keeps you signed in on this device. If you connect Google Calendar, we store a refresh token so new bookings can be written to that calendar. You can disconnect Google in Settings. If you connect Apple Calendar, we store your Apple ID and an app password so new bookings can be written over CalDAV. You can disconnect Apple in Settings. If you connect Zoom, we store a refresh token so Zoom packages can get a join link. You can disconnect Zoom in Settings. Password reset mail is sent by Held through Resend.
       </p>
       <p>
         From clients we store name, email, phone or WhatsApp if provided, the package and time booked, deposit amount, and payment status. We do not store full card numbers. Paystack handles the card or transfer.
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Why we collect it</h2>
       <p>
-        We use this information to create and run the booking page, to take and confirm deposits, to show the professional who is booked, to send booking mail when email sending is turned on, and to display a WhatsApp link so the two of you can talk about the job. We do not use client details to market other products.
+        We use this information to create and run the booking page, to take and confirm deposits, to show the professional who is booked, to send booking mail when email sending is turned on, including a reminder before the date, a note if a rest is due, and a book-again note after a visit, and to display a WhatsApp link so the two of you can talk about the job. We do not use client details to market other products.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Who else can see it</h2>
@@ -48,12 +48,12 @@ export default function PrivacyPage() {
         The public booking page shows the professional’s name, photo if added, packages, prices, and open times. It does not show bank account numbers, login details, or a client’s private contact information to strangers.
       </p>
       <p>
-        Paystack processes payments. Supabase stores application data. Resend sends mail when that service is connected. Google Calendar receives booking times only if the professional chooses to connect Google. If you paste text to draft packages, that text is used only to suggest packages for your page. If an optional writing key is configured, that text may be sent to that provider to draft the packages, then discarded. Each of those providers processes data to provide that function, not to sell it for us.
+        Paystack processes payments. Supabase stores application data. Resend sends mail when that service is connected. Google Calendar receives booking times only if the professional chooses to connect Google. Apple Calendar receives booking times only if the professional chooses to connect Apple with an app password. Zoom receives meeting times only if the professional chooses to connect Zoom. If you paste text to draft packages, that text is used only to suggest packages for your page. If an optional writing key is configured, that text may be sent to that provider to draft the packages, then discarded. Each of those providers processes data to provide that function, not to sell it for us.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Mail and WhatsApp</h2>
       <p>
-        After a deposit, Held may email the professional and the client, and may show a WhatsApp link. Those messages exist so the booking is real and so you can reach each other. They are not advertising. You can stop extra product mail by asking from the email on the account. Transactional booking mail may still be needed for a paid reservation. If you run a page, we may ask for one sentence about Held. We only show that sentence on bookheld.app if you tick the box that allows it.
+        After a deposit, Held may email the professional and the client, and may show a WhatsApp link. Held may also write before the date, if a rest is still due, and after a visit so the client can book again. If the package is a video call, that mail may include a Google Meet or Zoom join link. Those messages exist so the booking is real and so you can reach each other. They are not advertising. You can stop extra product mail by asking from the email on the account. Transactional booking mail may still be needed for a paid reservation. If you run a page, we may ask for one sentence about Held. We only show that sentence on bookheld.app if you tick the box that allows it.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How long we keep it</h2>

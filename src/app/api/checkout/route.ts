@@ -1,36 +1,36 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
 import { listVendorSlots } from "@/lib/availability";
 import { resolveProvider } from "@/lib/gateways";
+import { holdUntilIso } from "@/lib/hold";
 import { phoneLooksValid } from "@/lib/phone";
 import { depositCents } from "@/lib/money";
-import { initializePaystack } from "@/lib/paystack";
-import { paystackBookingMetadata } from "@/lib/paystack-confirm";
-import { timeToMinutes } from "@/lib/schedule";
+import { studioSubaccount } from "@/lib/checkout-paystack";
 import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { addCalendarDays, instantFromZoned } from "@/lib/timezone";
-import { planIsLive } from "@/lib/plan";
+import {
+  collectIntake,
+  parseIntakeAnswers,
+  parseIntakeFields,
+} from "@/lib/intake";
+import { planHasGrowth, planIsLive } from "@/lib/plan";
+import {
+  createBookingSeries,
+  findSeriesOccurrences,
+} from "@/lib/series";
+import {
+  isRepeating,
+  parseRepeatCount,
+  parseRepeatKind,
+} from "@/lib/series-kind";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-async function studioSubaccount(
-  admin: ReturnType<typeof createAdminSupabase>,
-  vendorId: string,
-) {
-  const { data, error } = await admin
-    .from("payout_accounts")
-    .select("paystack_subaccount")
-    .eq("vendor_id", vendorId)
-    .maybeSingle();
-  if (error) return null;
-  return (data?.paystack_subaccount as string | null) ?? null;
-}
 
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
     name?: string;
     email?: string;
     phone?: string;
+    intake?: unknown;
   };
   try {
     body = await request.json();
@@ -83,21 +84,22 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = createAdminSupabase();
-  let { data: profile, error: profileError } = await admin
-    .from("profiles")
-    .select(
-      "id, display_name, slug, timezone, country, currency, plan_expires_at, buffer_min, lead_min",
-    )
-    .eq("slug", slug)
-    .maybeSingle();
-
-  if (profileError) {
-    const retry = await admin
+  const profileSelects = [
+    "id, display_name, slug, timezone, country, currency, plan_expires_at, plan_status, plan_tier, buffer_min, lead_min",
+    "id, display_name, slug, timezone, country, currency, plan_expires_at, plan_status, buffer_min, lead_min",
+    "id, display_name, slug, timezone, country, currency, plan_expires_at, buffer_min, lead_min",
+    "id, display_name, slug, timezone, country, currency",
+  ];
+  let profile: Record<string, unknown> | null = null;
+  for (const select of profileSelects) {
+    const result = await admin
       .from("profiles")
-      .select("id, display_name, slug, timezone, country, currency")
+      .select(select)
       .eq("slug", slug)
       .maybeSingle();
-    profile = retry.data as typeof profile;
+    if (result.error || !result.data) continue;
+    profile = result.data as unknown as Record<string, unknown>;
+    break;
   }
 
   if (!profile?.id) {
@@ -136,29 +138,60 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { data: service } = await admin
+  let { data: service } = await admin
     .from("services")
-    .select("id, name, duration_min, price_cents, deposit_percent, active")
+    .select(
+      "id, name, duration_min, price_cents, deposit_percent, active, intake_fields, repeat_kind, repeat_count",
+    )
     .eq("id", serviceId)
     .eq("vendor_id", profile.id)
     .maybeSingle();
+
+  if (!service) {
+    const retry = await admin
+      .from("services")
+      .select(
+        "id, name, duration_min, price_cents, deposit_percent, active, intake_fields",
+      )
+      .eq("id", serviceId)
+      .eq("vendor_id", profile.id)
+      .maybeSingle();
+    service = retry.data as typeof service;
+  }
+
+  if (!service) {
+    const retry = await admin
+      .from("services")
+      .select("id, name, duration_min, price_cents, deposit_percent, active")
+      .eq("id", serviceId)
+      .eq("vendor_id", profile.id)
+      .maybeSingle();
+    service = retry.data as typeof service;
+  }
 
   if (!service?.active) {
     return NextResponse.json({ error: "That package is not available." }, { status: 400 });
   }
 
+  const intakeFields = parseIntakeFields(
+    (service as { intake_fields?: unknown }).intake_fields,
+  );
+  const collected = collectIntake(intakeFields, parseIntakeAnswers(body.intake));
+  if (collected.error) {
+    return NextResponse.json({ error: collected.error }, { status: 400 });
+  }
+
   const timezone = (profile.timezone as string) || "Africa/Lagos";
   const durationMin = service.duration_min as number;
+  const leadMin = (profile as { lead_min?: number }).lead_min ?? 30;
+  const bufferMin = (profile as { buffer_min?: number }).buffer_min ?? 0;
   const slots = await listVendorSlots(
     admin,
     profile.id as string,
     timezone,
     dateId,
     durationMin,
-    {
-      leadMin: (profile as { lead_min?: number }).lead_min ?? 30,
-      bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
-    },
+    { leadMin, bufferMin },
   );
 
   if (!slots.some((slot) => slot.start === start)) {
@@ -168,79 +201,148 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const startMin = timeToMinutes(start);
-  const endMin = startMin + durationMin;
-  const startsAt = instantFromZoned(dateId, startMin, timezone);
-  const endsAt =
-    endMin >= 24 * 60
-      ? instantFromZoned(addCalendarDays(dateId, 1), endMin - 24 * 60, timezone)
-      : instantFromZoned(dateId, endMin, timezone);
+  const repeatKind = parseRepeatKind(
+    (service as { repeat_kind?: unknown }).repeat_kind,
+  );
+  const repeatCount = parseRepeatCount(
+    (service as { repeat_count?: unknown }).repeat_count,
+  );
+  const repeating =
+    planHasGrowth(profile) && isRepeating(repeatKind, repeatCount);
+  const planned = repeating && repeatKind
+    ? await findSeriesOccurrences({
+        supabase: admin,
+        vendorId: profile.id as string,
+        timezone,
+        dateId,
+        start,
+        durationMin,
+        kind: repeatKind,
+        count: repeatCount,
+        leadMin,
+        bufferMin,
+      })
+    : await findSeriesOccurrences({
+        supabase: admin,
+        vendorId: profile.id as string,
+        timezone,
+        dateId,
+        start,
+        durationMin,
+        kind: "weekly",
+        count: 1,
+        leadMin,
+        bufferMin,
+      });
 
-  const amount = depositCents(
+  if (!planned.ok) {
+    return NextResponse.json({ error: planned.error }, { status: 409 });
+  }
+
+  const unit = depositCents(
     (service.price_cents as number) / 100,
     service.deposit_percent as number,
   );
+  const holdUntil = holdUntilIso();
+  const holdToken = randomBytes(18).toString("hex");
 
-  const { data: booking, error: bookingError } = await admin
+  let seriesId: string | null = null;
+  if (repeating && repeatKind && planned.occurrences.length > 1) {
+    const series = await createBookingSeries(admin, {
+      vendorId: profile.id as string,
+      serviceId: service.id as string,
+      email,
+      name,
+      phone: phone || null,
+      kind: repeatKind,
+      count: planned.occurrences.length,
+    });
+    seriesId = series.id;
+  }
+
+  const rows = planned.occurrences.map((item) => ({
+    vendor_id: profile.id,
+    service_id: service.id,
+    customer_name: name,
+    customer_email: email,
+    customer_phone: phone || null,
+    starts_at: item.startsAt,
+    ends_at: item.endsAt,
+    status: "pending",
+    deposit_cents: unit,
+    hold_until: holdUntil,
+    hold_token: holdToken,
+    intake: collected.rows,
+    ...(seriesId
+      ? { series_id: seriesId, series_index: item.index }
+      : {}),
+  }));
+
+  let { data: inserted, error: bookingError } = await admin
     .from("bookings")
-    .insert({
+    .insert(rows)
+    .select("id, hold_until, starts_at");
+
+  if (bookingError) {
+    const stripped = rows.map((row) => {
+      const next = { ...row } as Record<string, unknown>;
+      delete next.series_id;
+      delete next.series_index;
+      delete next.hold_until;
+      delete next.hold_token;
+      return next;
+    });
+    const retry = await admin
+      .from("bookings")
+      .insert(seriesId ? stripped.slice(0, 1) : stripped)
+      .select("id, hold_until, starts_at");
+    inserted = retry.data as typeof inserted;
+    bookingError = retry.error;
+  }
+
+  if (bookingError) {
+    const bare = planned.occurrences.slice(0, 1).map((item) => ({
       vendor_id: profile.id,
       service_id: service.id,
       customer_name: name,
       customer_email: email,
       customer_phone: phone || null,
-      starts_at: startsAt.toISOString(),
-      ends_at: endsAt.toISOString(),
+      starts_at: item.startsAt,
+      ends_at: item.endsAt,
       status: "pending",
-      deposit_cents: amount,
-    })
-    .select("id")
-    .single();
+      deposit_cents: unit,
+    }));
+    const retry = await admin
+      .from("bookings")
+      .insert(bare)
+      .select("id, created_at, starts_at");
+    inserted = retry.data as typeof inserted;
+    bookingError = retry.error;
+  }
 
-  if (bookingError || !booking) {
+  if (bookingError || !inserted?.[0]) {
+    if (seriesId) {
+      await admin.from("booking_series").delete().eq("id", seriesId);
+    }
     return NextResponse.json(
       { error: bookingError?.message ?? "Could not hold the time." },
       { status: 500 },
     );
   }
 
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || request.nextUrl.origin;
-  const bookingId = booking.id as string;
+  const first = [...inserted].sort((a, b) =>
+    String(a.starts_at ?? "").localeCompare(String(b.starts_at ?? "")),
+  )[0];
 
-  try {
-    if (provider === "paystack") {
-      const reference = `held_${bookingId.replace(/-/g, "")}`;
-      const session = await initializePaystack({
-        email,
-        amount,
-        currency,
-        reference,
-        callbackUrl: `${origin}/book/${slug}/success?reference=${reference}`,
-        metadata: paystackBookingMetadata({
-          bookingId,
-          kind: "deposit",
-          slug,
-          vendorId: profile.id as string,
-        }),
-        subaccount,
-      });
-      return NextResponse.json({ url: session.authorization_url });
-    }
-
-    return NextResponse.json(
-      { error: "This page cannot take a deposit right now." },
-      { status: 503 },
-    );
-  } catch (error) {
-    await admin
-      .from("bookings")
-      .update({ status: "cancelled" })
-      .eq("id", bookingId)
-      .eq("status", "pending");
-
-    const message =
-      error instanceof Error ? error.message : "Could not start checkout.";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+  return NextResponse.json({
+    bookingId: first.id,
+    holdToken,
+    holdUntil:
+      (first as { hold_until?: string }).hold_until ?? holdUntil,
+    dates: planned.occurrences.map((item) => ({
+      date: item.dateId,
+      start: item.start,
+      when: item.when,
+    })),
+  });
 }

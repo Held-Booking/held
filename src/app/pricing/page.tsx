@@ -14,7 +14,7 @@ import { formatMoney } from "@/lib/utils";
 export const metadata: Metadata = pageMeta({
   title: "Held pricing",
   description:
-    "Held is $12 a month or $99 a year. Booking software with a deposit. No marketplace. No commission. Deposits go to your bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire.",
+    "Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Booking software with a deposit. No marketplace. No commission. Deposits go to your bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire.",
   path: "/pricing",
 });
 
@@ -29,36 +29,67 @@ export default async function PricingPage() {
   return (
     <SiteChrome>
       <JsonLd data={faqNode(faqs)} />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-8 held-below-nav text-center sm:px-6 lg:text-start">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-8 held-below-nav text-center sm:px-6 lg:text-start">
         <Reveal>
           <Breadcrumbs items={[{ name: "Pricing", path: "/pricing" }]} />
-          <h1 className="mt-6 flex items-baseline justify-center gap-1.5 font-display leading-none lg:justify-start">
-            <span className="text-5xl tracking-tight sm:text-7xl lg:text-8xl">
-              {formatMoney(PRICE.monthly)}
-            </span>
-            <span className="text-xl text-dim sm:text-3xl lg:text-4xl">/mo</span>
+          <h1 className="mt-6 font-display text-4xl tracking-tight sm:text-5xl lg:text-6xl">
+            {t.pricing.keep}
           </h1>
           <p className="mt-4 text-base text-dim sm:mt-5 sm:text-lg">
-            {t.pricing.keep}
+            {t.pricing.trial}
           </p>
-          <p className="mt-2 text-sm text-dim">{t.pricing.trial}</p>
         </Reveal>
 
-        <Reveal
-          delay={0.08}
-          className="held-card mt-8 rounded-[1.75rem] p-5 sm:mt-10 sm:rounded-[2rem] sm:p-10"
-        >
-          <ul className="space-y-3 text-base text-paper sm:space-y-4 sm:text-lg">
-            <li>{t.pricing.page}</li>
-            <li>{t.pricing.deposits}</li>
-            <li>{t.pricing.noMarket}</li>
-          </ul>
-          <p className="mt-5 text-sm text-dim sm:mt-6">
-            {fill(t.pricing.orYear, { price: formatMoney(PRICE.yearly) })}
-          </p>
-          <p className="mt-4 text-sm leading-relaxed text-dim">{t.pricing.fees}</p>
+        <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2">
+          <Reveal className="held-card rounded-[1.75rem] p-5 text-start sm:rounded-[2rem] sm:p-8">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-signal">
+              {t.pricing.starter}
+            </p>
+            <p className="mt-3 flex items-baseline gap-1.5 font-display leading-none">
+              <span className="text-4xl tracking-tight sm:text-5xl">
+                {formatMoney(PRICE.monthly)}
+              </span>
+              <span className="text-lg text-dim">/mo</span>
+            </p>
+            <p className="mt-2 text-sm text-dim">
+              {fill(t.pricing.orYear, { price: formatMoney(PRICE.yearly) })}
+            </p>
+            <ul className="mt-6 space-y-3 text-base text-paper">
+              <li>{t.pricing.page}</li>
+              <li>{t.pricing.deposits}</li>
+              <li>{t.pricing.noMarket}</li>
+            </ul>
+          </Reveal>
+          <Reveal
+            delay={0.06}
+            className="held-card rounded-[1.75rem] p-5 text-start sm:rounded-[2rem] sm:p-8"
+          >
+            <p className="text-[10px] uppercase tracking-[0.2em] text-signal">
+              {t.pricing.growth}
+            </p>
+            <p className="mt-3 flex items-baseline gap-1.5 font-display leading-none">
+              <span className="text-4xl tracking-tight sm:text-5xl">
+                {formatMoney(PRICE.growthMonthly)}
+              </span>
+              <span className="text-lg text-dim">/mo</span>
+            </p>
+            <p className="mt-2 text-sm text-dim">
+              {fill(t.pricing.orYear, { price: formatMoney(PRICE.growthYearly) })}
+            </p>
+            <ul className="mt-6 space-y-3 text-base text-paper">
+              <li>{t.pricing.growthPortal}</li>
+              <li>{t.pricing.growthRepeat}</li>
+              <li>{t.pricing.growthBoard}</li>
+              <li>{t.pricing.growthAuto}</li>
+              <li>{t.pricing.growthMark}</li>
+            </ul>
+          </Reveal>
+        </div>
+
+        <Reveal delay={0.1} className="mt-8 text-start sm:mt-10">
+          <p className="text-sm leading-relaxed text-dim">{t.pricing.fees}</p>
           <p className="mt-2 text-sm leading-relaxed text-dim">{t.pricing.where}</p>
-          <div className="mt-6 flex flex-col items-center gap-3 sm:mt-8 lg:flex-row lg:items-center">
+          <div className="mt-6 flex flex-col items-center gap-3 lg:flex-row lg:items-center">
             <ButtonLink href="/signup" className="w-full sm:w-auto">
               {t.pricing.start}
             </ButtonLink>

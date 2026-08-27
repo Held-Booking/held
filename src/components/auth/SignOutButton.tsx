@@ -16,7 +16,7 @@ export function SignOutButton({
         className={
           compact
             ? "rounded-full px-3 py-2 text-sm text-dim hover:bg-void hover:text-paper"
-            : "mt-3 w-full rounded-full px-3 py-2.5 text-center text-sm text-dim hover:bg-void hover:text-paper lg:text-start"
+            : "w-full rounded-xl border border-line bg-void-2 px-3 py-2.5 text-center text-sm text-dim hover:bg-void hover:text-paper md:text-start"
         }
       >
         {label}

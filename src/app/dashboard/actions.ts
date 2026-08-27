@@ -19,10 +19,30 @@ import {
   upsertPaystackSubaccount,
 } from "@/lib/paystack";
 import { draftPackages, type DraftPackage } from "@/lib/package-draft";
-import { isPlanInterval, planAmountCents } from "@/lib/plan";
+import { isPlanInterval, isPlanTier, planAmountCents, planHasGrowth } from "@/lib/plan";
 import { reviewTableMissing } from "@/lib/reviews";
+import {
+  ABOUT_MAX,
+  ATTRIBUTION_MAX,
+  FAQ_A_MAX,
+  FAQ_Q_MAX,
+  HERO_LINE_MAX,
+  MAX_FAQS,
+  MAX_QUOTES,
+  QUOTE_DETAIL_MAX,
+  QUOTE_MAX,
+} from "@/lib/storefront";
+import { intakeFieldsFromForm } from "@/lib/intake";
+import { parseMeetingKind } from "@/lib/meeting-kind";
 import { timeToMinutes } from "@/lib/schedule";
-import { instantFromZoned } from "@/lib/timezone";
+import {
+  isRepeating,
+  parseRepeatCount,
+  parseRepeatKind,
+  REPEAT_COUNT_MAX,
+  REPEAT_COUNT_MIN,
+} from "@/lib/series-kind";
+import { addCalendarDays, instantFromZoned } from "@/lib/timezone";
 
 function refresh(slug: string) {
   revalidatePath("/dashboard");
@@ -30,6 +50,7 @@ function refresh(slug: string) {
   revalidatePath("/dashboard/availability");
   revalidatePath("/dashboard/bookings");
   revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/storefront");
   revalidatePath(`/book/${slug}`);
 }
 
@@ -40,7 +61,19 @@ function packageFields(formData: FormData) {
   const depositPercent = Number(formData.get("depositPercent"));
   const note = String(formData.get("note") ?? "").trim();
   const location = String(formData.get("location") ?? "").trim();
+  const meetingKind = String(formData.get("virtual") ?? "") === "1"
+    ? parseMeetingKind(formData.get("meetingKind"))
+    : null;
+  const repeating = String(formData.get("repeating") ?? "") === "1";
+  const repeatKind = repeating ? parseRepeatKind(formData.get("repeatKind")) : null;
+  const repeatCount = repeating ? parseRepeatCount(formData.get("repeatCount")) : 1;
+  const sessionCount = repeating ? 1 : Number(formData.get("sessionCount") ?? 1);
+  const categoryId = String(formData.get("categoryId") ?? "").trim();
   const currency = String(formData.get("currency") ?? "").trim().toUpperCase();
+  const intake = intakeFieldsFromForm(
+    String(formData.get("intakeFields") ?? ""),
+  );
+  if (intake.error) return { error: intake.error };
 
   if (name.length < 2) return { error: "Name the package." };
   if (!durationMin || durationMin < 5 || durationMin > 24 * 60) {
@@ -54,6 +87,29 @@ function packageFields(formData: FormData) {
   }
   if (note.length > 280) return { error: "Keep the note under 280 characters." };
   if (location.length > 120) return { error: "Keep the place under 120 characters." };
+  if (String(formData.get("virtual") ?? "") === "1" && !meetingKind) {
+    return { error: "Pick Google Meet or Zoom." };
+  }
+  if (repeating && !repeatKind) {
+    return { error: "Pick how often this repeats." };
+  }
+  if (
+    repeating &&
+    (repeatCount < REPEAT_COUNT_MIN || repeatCount > REPEAT_COUNT_MAX)
+  ) {
+    return { error: "Repeats must be between 2 and 12 visits." };
+  }
+  if (!Number.isInteger(sessionCount) || sessionCount < 1 || sessionCount > 99) {
+    return { error: "Sessions must be between 1 and 99." };
+  }
+  if (
+    categoryId &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      categoryId,
+    )
+  ) {
+    return { error: "Pick a category." };
+  }
   if (currency && !CURRENCIES.some((item) => item.id === currency)) {
     return { error: "Pick a currency." };
   }
@@ -68,9 +124,69 @@ function packageFields(formData: FormData) {
       deposit_percent: depositPercent,
       note: note || null,
       location: location || null,
+      meeting_kind: meetingKind,
+      repeat_kind: repeatKind,
+      repeat_count: isRepeating(repeatKind, repeatCount) ? repeatCount : 1,
+      session_count: sessionCount,
+      category_id: categoryId || null,
+      intake_fields: intake.fields,
       active: true,
     },
   };
+}
+
+type VendorClient = Awaited<ReturnType<typeof requireVendor>>["supabase"];
+
+async function ownCategory(
+  supabase: VendorClient,
+  vendorId: string,
+  categoryId: string | null,
+) {
+  if (!categoryId) return { error: null as string | null };
+  const { data } = await supabase
+    .from("service_categories")
+    .select("id")
+    .eq("id", categoryId)
+    .eq("vendor_id", vendorId)
+    .maybeSingle();
+  if (!data) return { error: "Pick a category." };
+  return { error: null as string | null };
+}
+
+async function writeService(
+  supabase: VendorClient,
+  vendorId: string,
+  row: Record<string, unknown>,
+  id?: string,
+) {
+  const payload = { ...row };
+  const droppable = [
+    "repeat_kind",
+    "repeat_count",
+    "meeting_kind",
+    "intake_fields",
+    "category_id",
+    "session_count",
+  ];
+  let last: string | null = null;
+  for (let attempt = 0; attempt <= droppable.length; attempt++) {
+    const result = id
+      ? await supabase
+          .from("services")
+          .update(payload)
+          .eq("id", id)
+          .eq("vendor_id", vendorId)
+      : await supabase.from("services").insert({ vendor_id: vendorId, ...payload });
+    if (!result.error) return { error: null as string | null };
+    last = result.error.message;
+    const lower = last.toLowerCase();
+    const next =
+      droppable.find((key) => key in payload && lower.includes(key)) ??
+      droppable.find((key) => key in payload);
+    if (!next) break;
+    delete payload[next];
+  }
+  return { error: dbErrorMessage(last) };
 }
 
 export async function addPackage(formData: FormData) {
@@ -78,12 +194,18 @@ export async function addPackage(formData: FormData) {
   const parsed = packageFields(formData);
   if (parsed.error || !parsed.row) return { error: parsed.error };
 
-  const { error } = await supabase.from("services").insert({
-    vendor_id: user.id,
-    ...parsed.row,
-  });
+  const owned = await ownCategory(supabase, user.id, parsed.row.category_id);
+  if (owned.error) return { error: owned.error };
 
-  if (error) return { error: dbErrorMessage(error.message) };
+  if (!planHasGrowth(profile)) {
+    parsed.row.repeat_kind = null;
+    parsed.row.repeat_count = 1;
+    parsed.row.session_count = 1;
+    parsed.row.meeting_kind = null;
+  }
+
+  const written = await writeService(supabase, user.id, parsed.row);
+  if (written.error) return { error: written.error };
   if (parsed.currency) {
     await supabase
       .from("profiles")
@@ -104,13 +226,19 @@ export async function updatePackage(formData: FormData) {
   const parsed = packageFields(formData);
   if (parsed.error || !parsed.row) return { error: parsed.error };
 
-  const { error } = await supabase
-    .from("services")
-    .update(parsed.row)
-    .eq("id", id)
-    .eq("vendor_id", user.id);
+  const owned = await ownCategory(supabase, user.id, parsed.row.category_id);
+  if (owned.error) return { error: owned.error };
 
-  if (error) return { error: dbErrorMessage(error.message) };
+  const payload: Record<string, unknown> = { ...parsed.row };
+  if (!planHasGrowth(profile)) {
+    delete payload.repeat_kind;
+    delete payload.repeat_count;
+    delete payload.session_count;
+    delete payload.meeting_kind;
+  }
+
+  const written = await writeService(supabase, user.id, payload, id);
+  if (written.error) return { error: written.error };
   if (parsed.currency) {
     await supabase
       .from("profiles")
@@ -138,6 +266,345 @@ export async function removePackage(formData: FormData) {
   if (error) return { error: dbErrorMessage(error.message) };
   refresh(profile.slug);
   return { error: null };
+}
+
+export async function addCategory(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const name = String(formData.get("name") ?? "").trim();
+  const icon = String(formData.get("icon") ?? "").trim().slice(0, 8);
+  if (name.length < 2) return { error: "Name the category." };
+  if (name.length > 40) return { error: "Keep the category name under 40 characters." };
+
+  const { data: last } = await supabase
+    .from("service_categories")
+    .select("sort_order")
+    .eq("vendor_id", user.id)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { error } = await supabase.from("service_categories").insert({
+    vendor_id: user.id,
+    name,
+    icon,
+    sort_order: ((last?.sort_order as number) ?? -1) + 1,
+  });
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function updateCategory(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const icon = String(formData.get("icon") ?? "").trim().slice(0, 8);
+  if (!id) return { error: "Missing category." };
+  if (name.length < 2) return { error: "Name the category." };
+  if (name.length > 40) return { error: "Keep the category name under 40 characters." };
+
+  const { error } = await supabase
+    .from("service_categories")
+    .update({ name, icon })
+    .eq("id", id)
+    .eq("vendor_id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function removeCategory(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Missing category." };
+
+  const { error } = await supabase
+    .from("service_categories")
+    .delete()
+    .eq("id", id)
+    .eq("vendor_id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function moveCategory(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  const dir = Number(formData.get("dir"));
+  if (!id || (dir !== -1 && dir !== 1)) return { error: "Could not move that category." };
+
+  const { data: rows, error } = await supabase
+    .from("service_categories")
+    .select("id, sort_order")
+    .eq("vendor_id", user.id)
+    .order("sort_order", { ascending: true });
+  if (error) return { error: dbErrorMessage(error.message) };
+
+  const list = rows ?? [];
+  const index = list.findIndex((row) => row.id === id);
+  const swap = index + dir;
+  if (index < 0 || swap < 0 || swap >= list.length) return { error: null };
+
+  const a = list[index];
+  const b = list[swap];
+  await supabase
+    .from("service_categories")
+    .update({ sort_order: b.sort_order as number })
+    .eq("id", a.id)
+    .eq("vendor_id", user.id);
+  await supabase
+    .from("service_categories")
+    .update({ sort_order: a.sort_order as number })
+    .eq("id", b.id)
+    .eq("vendor_id", user.id);
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function saveHeroLine(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const heroLine = String(formData.get("heroLine") ?? "").trim();
+  if (heroLine.length > HERO_LINE_MAX) {
+    return { error: `Keep the line under ${HERO_LINE_MAX} characters.` };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      hero_line: heroLine || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function saveAbout(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const about = String(formData.get("about") ?? "").trim();
+  if (about.length > ABOUT_MAX) {
+    return { error: `Keep the about text under ${ABOUT_MAX} characters.` };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      about_body: about || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+async function nextSortOrder(
+  supabase: VendorClient,
+  table: "page_testimonials" | "page_faqs",
+  vendorId: string,
+) {
+  const { data: last } = await supabase
+    .from(table)
+    .select("sort_order")
+    .eq("vendor_id", vendorId)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return ((last?.sort_order as number) ?? -1) + 1;
+}
+
+async function moveOwned(
+  table: "page_testimonials" | "page_faqs",
+  formData: FormData,
+) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  const dir = Number(formData.get("dir"));
+  if (!id || (dir !== -1 && dir !== 1)) return { error: "Could not move that." };
+
+  const { data: rows, error } = await supabase
+    .from(table)
+    .select("id, sort_order")
+    .eq("vendor_id", user.id)
+    .order("sort_order", { ascending: true });
+  if (error) return { error: dbErrorMessage(error.message) };
+
+  const list = rows ?? [];
+  const index = list.findIndex((row) => row.id === id);
+  const swap = index + dir;
+  if (index < 0 || swap < 0 || swap >= list.length) return { error: null };
+
+  const a = list[index];
+  const b = list[swap];
+  await supabase
+    .from(table)
+    .update({ sort_order: b.sort_order as number })
+    .eq("id", a.id)
+    .eq("vendor_id", user.id);
+  await supabase
+    .from(table)
+    .update({ sort_order: a.sort_order as number })
+    .eq("id", b.id)
+    .eq("vendor_id", user.id);
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function addQuote(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const quote = String(formData.get("quote") ?? "").trim();
+  const attribution = String(formData.get("attribution") ?? "").trim();
+  const detail = String(formData.get("detail") ?? "").trim();
+  if (quote.length < 8) return { error: "Add what they said." };
+  if (quote.length > QUOTE_MAX) return { error: `Keep the quote under ${QUOTE_MAX} characters.` };
+  if (attribution.length < 2) return { error: "Add a name." };
+  if (attribution.length > ATTRIBUTION_MAX) {
+    return { error: `Keep the name under ${ATTRIBUTION_MAX} characters.` };
+  }
+  if (detail.length > QUOTE_DETAIL_MAX) {
+    return { error: `Keep the note under ${QUOTE_DETAIL_MAX} characters.` };
+  }
+
+  const { count } = await supabase
+    .from("page_testimonials")
+    .select("id", { count: "exact", head: true })
+    .eq("vendor_id", user.id);
+  if ((count ?? 0) >= MAX_QUOTES) {
+    return { error: `Keep it to ${MAX_QUOTES} quotes.` };
+  }
+
+  const { error } = await supabase.from("page_testimonials").insert({
+    vendor_id: user.id,
+    quote,
+    attribution,
+    detail,
+    sort_order: await nextSortOrder(supabase, "page_testimonials", user.id),
+  });
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function updateQuote(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  const quote = String(formData.get("quote") ?? "").trim();
+  const attribution = String(formData.get("attribution") ?? "").trim();
+  const detail = String(formData.get("detail") ?? "").trim();
+  if (!id) return { error: "Missing quote." };
+  if (quote.length < 8) return { error: "Add what they said." };
+  if (quote.length > QUOTE_MAX) return { error: `Keep the quote under ${QUOTE_MAX} characters.` };
+  if (attribution.length < 2) return { error: "Add a name." };
+  if (attribution.length > ATTRIBUTION_MAX) {
+    return { error: `Keep the name under ${ATTRIBUTION_MAX} characters.` };
+  }
+  if (detail.length > QUOTE_DETAIL_MAX) {
+    return { error: `Keep the note under ${QUOTE_DETAIL_MAX} characters.` };
+  }
+
+  const { error } = await supabase
+    .from("page_testimonials")
+    .update({ quote, attribution, detail })
+    .eq("id", id)
+    .eq("vendor_id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function removeQuote(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Missing quote." };
+  const { error } = await supabase
+    .from("page_testimonials")
+    .delete()
+    .eq("id", id)
+    .eq("vendor_id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function moveQuote(formData: FormData) {
+  return moveOwned("page_testimonials", formData);
+}
+
+export async function addFaq(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const question = String(formData.get("question") ?? "").trim();
+  const answer = String(formData.get("answer") ?? "").trim();
+  if (question.length < 4) return { error: "Add a question." };
+  if (question.length > FAQ_Q_MAX) {
+    return { error: `Keep the question under ${FAQ_Q_MAX} characters.` };
+  }
+  if (answer.length < 4) return { error: "Add an answer." };
+  if (answer.length > FAQ_A_MAX) {
+    return { error: `Keep the answer under ${FAQ_A_MAX} characters.` };
+  }
+
+  const { count } = await supabase
+    .from("page_faqs")
+    .select("id", { count: "exact", head: true })
+    .eq("vendor_id", user.id);
+  if ((count ?? 0) >= MAX_FAQS) {
+    return { error: `Keep it to ${MAX_FAQS} questions.` };
+  }
+
+  const { error } = await supabase.from("page_faqs").insert({
+    vendor_id: user.id,
+    question,
+    answer,
+    sort_order: await nextSortOrder(supabase, "page_faqs", user.id),
+  });
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function updateFaq(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  const question = String(formData.get("question") ?? "").trim();
+  const answer = String(formData.get("answer") ?? "").trim();
+  if (!id) return { error: "Missing question." };
+  if (question.length < 4) return { error: "Add a question." };
+  if (question.length > FAQ_Q_MAX) {
+    return { error: `Keep the question under ${FAQ_Q_MAX} characters.` };
+  }
+  if (answer.length < 4) return { error: "Add an answer." };
+  if (answer.length > FAQ_A_MAX) {
+    return { error: `Keep the answer under ${FAQ_A_MAX} characters.` };
+  }
+
+  const { error } = await supabase
+    .from("page_faqs")
+    .update({ question, answer })
+    .eq("id", id)
+    .eq("vendor_id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function removeFaq(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Missing question." };
+  const { error } = await supabase
+    .from("page_faqs")
+    .delete()
+    .eq("id", id)
+    .eq("vendor_id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function moveFaq(formData: FormData) {
+  return moveOwned("page_faqs", formData);
 }
 
 export async function saveHours(formData: FormData) {
@@ -332,26 +799,29 @@ export async function saveBank(formData: FormData) {
 export async function startPlan(formData: FormData) {
   const { user } = await requireVendor();
   const intervalRaw = String(formData.get("interval") ?? "monthly");
+  const tierRaw = String(formData.get("tier") ?? "starter");
   if (!isPlanInterval(intervalRaw)) return { error: "Pick monthly or yearly." };
+  if (!isPlanTier(tierRaw)) return { error: "Pick Starter or Growth." };
   if (!user.email) return { error: "Your account has no email." };
 
   const origin =
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
-  const reference = `hp_${user.id.replace(/-/g, "").slice(0, 12)}_${intervalRaw}_${Date.now()}`;
+  const reference = `hp_${user.id.replace(/-/g, "").slice(0, 12)}_${tierRaw[0]}${intervalRaw[0]}_${Date.now()}`;
 
   let url: string;
   try {
     const plans = await heldPlanCodes();
     const session = await initializeHeldPlan({
       email: user.email,
-      planCode: intervalRaw === "yearly" ? plans.yearly : plans.monthly,
-      amount: planAmountCents(intervalRaw),
+      planCode: plans[tierRaw][intervalRaw],
+      amount: planAmountCents(intervalRaw, tierRaw),
       reference,
       callbackUrl: `${origin}/dashboard/billing/success?reference=${reference}`,
       metadata: {
         kind: "held_plan",
         vendor_id: user.id,
         interval: intervalRaw,
+        tier: tierRaw,
       },
     });
     url = session.authorization_url;
@@ -472,14 +942,44 @@ export async function setBookingStatus(formData: FormData) {
     return { error: "Pick complete or did not show." };
   }
 
-  const { error } = await supabase
+  const patch: Record<string, unknown> = { status };
+  if (status === "completed") {
+    patch.completed_at = new Date().toISOString();
+  }
+
+  let { data, error } = await supabase
     .from("bookings")
-    .update({ status })
+    .update(patch)
     .eq("id", id)
     .eq("vendor_id", user.id)
-    .eq("status", "confirmed");
+    .eq("status", "confirmed")
+    .select("id");
+
+  if (
+    error &&
+    patch.completed_at &&
+    error.message.toLowerCase().includes("completed_at")
+  ) {
+    delete patch.completed_at;
+    ({ data, error } = await supabase
+      .from("bookings")
+      .update(patch)
+      .eq("id", id)
+      .eq("vendor_id", user.id)
+      .eq("status", "confirmed")
+      .select("id"));
+  }
 
   if (error) return { error: dbErrorMessage(error.message) };
+  if (status === "completed" && data?.[0]) {
+    try {
+      const { createAdminSupabase } = await import("@/lib/supabase/admin");
+      const { markSessionUsed } = await import("@/lib/client-packages");
+      await markSessionUsed(createAdminSupabase(), id);
+    } catch {
+      // Used count is extra. The booking status already changed.
+    }
+  }
   refresh(profile.slug);
   return { error: null };
 }
@@ -490,6 +990,61 @@ export async function disconnectGoogle() {
     .from("profiles")
     .update({
       google_refresh_token: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  revalidatePath("/dashboard/settings");
+  return { error: null };
+}
+
+export async function disconnectZoom() {
+  const { supabase, user, profile } = await requireVendor();
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      zoom_refresh_token: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  revalidatePath("/dashboard/settings");
+  return { error: null };
+}
+
+export async function connectApple(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const { connectAppleCalendar } = await import("@/lib/apple-calendar");
+  const result = await connectAppleCalendar({
+    user: String(formData.get("appleId") ?? ""),
+    password: String(formData.get("applePassword") ?? ""),
+  });
+  if (result.error || !result.creds) return { error: result.error };
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      apple_caldav_user: result.creds.user,
+      apple_caldav_password: result.creds.password,
+      apple_caldav_url: result.creds.calendarUrl,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  revalidatePath("/dashboard/settings");
+  return { error: null };
+}
+
+export async function disconnectApple() {
+  const { supabase, user, profile } = await requireVendor();
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      apple_caldav_user: null,
+      apple_caldav_password: null,
+      apple_caldav_url: null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", user.id);
@@ -621,4 +1176,243 @@ export async function hideReviewPrompt() {
   }
   refresh(profile.slug);
   return { error: null };
+}
+
+export async function cancelSeriesRemaining(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return { error: "Missing series." };
+  const { data: series } = await supabase
+    .from("booking_series")
+    .select("id")
+    .eq("id", id)
+    .eq("vendor_id", user.id)
+    .maybeSingle();
+  if (!series) return { error: "Series not found." };
+  try {
+    const { createAdminSupabase } = await import("@/lib/supabase/admin");
+    const { cancelRemainingSeries } = await import("@/lib/series");
+    const result = await cancelRemainingSeries(createAdminSupabase(), id);
+    if (result.error) return { error: result.error };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Could not cancel the series.",
+    };
+  }
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function createManualBooking(input: {
+  name: string;
+  email: string;
+  phone: string;
+  serviceId: string;
+  date: string;
+  start: string;
+  depositPaid: boolean;
+  notes: string;
+  notify: boolean;
+  bookSeries?: boolean;
+}) {
+  const { supabase, user, profile } = await requireVendor();
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  const phone = input.phone.trim();
+  const dateId = input.date.trim();
+  const start = input.start.trim();
+  const notes = input.notes.trim().slice(0, 500);
+
+  if (name.length < 2) return { error: "Add the client’s name." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Add a real email." };
+  }
+  const { phoneLooksValid } = await import("@/lib/phone");
+  if (!phoneLooksValid(phone)) return { error: "Add a real phone number." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateId) || !/^\d{2}:\d{2}$/.test(start)) {
+    return { error: "Pick a day and a time." };
+  }
+
+  let { data: service } = await supabase
+    .from("services")
+    .select(
+      "id, duration_min, price_cents, deposit_percent, active, repeat_kind, repeat_count",
+    )
+    .eq("id", input.serviceId)
+    .eq("vendor_id", user.id)
+    .maybeSingle();
+  if (!service) {
+    const retry = await supabase
+      .from("services")
+      .select("id, duration_min, price_cents, deposit_percent, active")
+      .eq("id", input.serviceId)
+      .eq("vendor_id", user.id)
+      .maybeSingle();
+    service = retry.data as typeof service;
+  }
+  if (!service?.active) return { error: "That package is not available." };
+
+  const timezone = (profile.timezone as string) || "Africa/Lagos";
+  const durationMin = service.duration_min as number;
+  const { listVendorSlots } = await import("@/lib/availability");
+  const slots = await listVendorSlots(
+    supabase,
+    user.id,
+    timezone,
+    dateId,
+    durationMin,
+    {
+      leadMin: (profile as { lead_min?: number }).lead_min ?? 0,
+      bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
+    },
+  );
+  if (!slots.some((slot) => slot.start === start)) {
+    return { error: "That time is not open. Pick another." };
+  }
+
+  const { depositCents } = await import("@/lib/money");
+  const unit = input.depositPaid
+    ? depositCents(service.price_cents / 100, service.deposit_percent as number)
+    : 0;
+
+  const kind = parseRepeatKind((service as { repeat_kind?: unknown }).repeat_kind);
+  const count = parseRepeatCount((service as { repeat_count?: unknown }).repeat_count);
+  if (
+    input.bookSeries &&
+    isRepeating(kind, count) &&
+    kind &&
+    planHasGrowth(profile)
+  ) {
+    const { createAdminSupabase } = await import("@/lib/supabase/admin");
+    const admin = createAdminSupabase();
+    const { createBookingSeries, findSeriesOccurrences } = await import(
+      "@/lib/series"
+    );
+    const planned = await findSeriesOccurrences({
+      supabase: admin,
+      vendorId: user.id,
+      timezone,
+      dateId,
+      start,
+      durationMin,
+      kind,
+      count,
+      leadMin: (profile as { lead_min?: number }).lead_min ?? 0,
+      bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
+    });
+    if (!planned.ok) return { error: planned.error };
+    const series = await createBookingSeries(admin, {
+      vendorId: user.id,
+      serviceId: service.id as string,
+      email,
+      name,
+      phone,
+      kind,
+      count: planned.occurrences.length,
+    });
+    if (!series.id) return { error: dbErrorMessage(series.error?.message) };
+    const rows = planned.occurrences.map((item) => ({
+      vendor_id: user.id,
+      service_id: service.id,
+      customer_name: name,
+      customer_email: email,
+      customer_phone: phone,
+      starts_at: item.startsAt,
+      ends_at: item.endsAt,
+      status: "confirmed",
+      deposit_cents: unit,
+      series_id: series.id,
+      series_index: item.index,
+      ...(notes ? { notes } : {}),
+    }));
+    const inserted = await admin.from("bookings").insert(rows).select("id, starts_at");
+    if (inserted.error || !inserted.data?.[0]) {
+      await admin.from("booking_series").delete().eq("id", series.id);
+      return { error: dbErrorMessage(inserted.error?.message) };
+    }
+    const first = [...inserted.data].sort((a, b) =>
+      String(a.starts_at).localeCompare(String(b.starts_at)),
+    )[0];
+    for (const row of inserted.data) {
+      await afterManualBooking(
+        row.id as string,
+        Boolean(input.notify && input.depositPaid && row.id === first.id),
+        false,
+      );
+    }
+    refresh(profile.slug);
+    return { error: null };
+  }
+
+  const startMin = timeToMinutes(start);
+  const endMin = startMin + durationMin;
+  const startsAt = instantFromZoned(dateId, startMin, timezone);
+  const endsAt =
+    endMin >= 24 * 60
+      ? instantFromZoned(addCalendarDays(dateId, 1), endMin - 24 * 60, timezone)
+      : instantFromZoned(dateId, endMin, timezone);
+
+  const row: Record<string, unknown> = {
+    vendor_id: user.id,
+    service_id: service.id,
+    customer_name: name,
+    customer_email: email,
+    customer_phone: phone,
+    starts_at: startsAt.toISOString(),
+    ends_at: endsAt.toISOString(),
+    status: "confirmed",
+    deposit_cents: unit,
+  };
+  if (notes) row.notes = notes;
+
+  const { data: booking, error } = await supabase
+    .from("bookings")
+    .insert(row)
+    .select("id")
+    .single();
+  if (error || !booking) {
+    const retry = { ...row };
+    delete retry.notes;
+    const again = await supabase.from("bookings").insert(retry).select("id").single();
+    if (again.error || !again.data) {
+      return { error: dbErrorMessage(error?.message ?? again.error?.message ?? "Could not save.") };
+    }
+    await afterManualBooking(
+      again.data.id as string,
+      input.notify && input.depositPaid,
+      input.depositPaid,
+    );
+    refresh(profile.slug);
+    return { error: null };
+  }
+
+  await afterManualBooking(booking.id as string, input.notify, input.depositPaid);
+  refresh(profile.slug);
+  return { error: null };
+}
+
+async function afterManualBooking(
+  bookingId: string,
+  notify: boolean,
+  grantPack: boolean,
+) {
+  try {
+    const { createAdminSupabase } = await import("@/lib/supabase/admin");
+    const { syncGoogleEvent } = await import("@/lib/payment-fulfill");
+    const admin = createAdminSupabase();
+    await syncGoogleEvent(admin, bookingId);
+    if (grantPack) {
+      const { grantOnPaidBooking } = await import("@/lib/client-packages");
+      await grantOnPaidBooking(admin, bookingId);
+    }
+  } catch (err) {
+    console.error("Post-booking extras failed", err);
+  }
+  if (!notify) return;
+  try {
+    const { notifyBooking } = await import("@/lib/notify");
+    await notifyBooking(bookingId);
+  } catch {
+    // Booking is saved. Mail can fail without undoing that.
+  }
 }

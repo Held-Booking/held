@@ -16,6 +16,8 @@ export const BRAND_ALIASES = [
 export const PRICE = {
   monthly: 12,
   yearly: 99,
+  growthMonthly: 29,
+  growthYearly: 239,
 } as const;
 
 export const DEMO_SLUG = "kade";

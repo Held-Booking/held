@@ -1,6 +1,7 @@
 import { PRICE } from "@/lib/constants";
 
 export type PlanInterval = "monthly" | "yearly";
+export type PlanTier = "starter" | "growth";
 
 export const PLAN_CURRENCY = "USD";
 
@@ -8,8 +9,37 @@ export function isPlanInterval(value: string): value is PlanInterval {
   return value === "monthly" || value === "yearly";
 }
 
-export function planAmountCents(interval: PlanInterval) {
+export function isPlanTier(value: string): value is PlanTier {
+  return value === "starter" || value === "growth";
+}
+
+export function parsePlanTier(raw: string | null | undefined): PlanTier {
+  return raw === "growth" ? "growth" : "starter";
+}
+
+export function planAmountCents(
+  interval: PlanInterval,
+  tier: PlanTier = "starter",
+) {
+  if (tier === "growth") {
+    return interval === "yearly"
+      ? PRICE.growthYearly * 100
+      : PRICE.growthMonthly * 100;
+  }
   return interval === "yearly" ? PRICE.yearly * 100 : PRICE.monthly * 100;
+}
+
+export function planFromAmount(amountCents: number): {
+  tier: PlanTier;
+  interval: PlanInterval;
+} {
+  const growthYear = planAmountCents("yearly", "growth");
+  const starterYear = planAmountCents("yearly", "starter");
+  const growthMonth = planAmountCents("monthly", "growth");
+  if (amountCents >= growthYear - 50) return { tier: "growth", interval: "yearly" };
+  if (amountCents >= starterYear - 50) return { tier: "starter", interval: "yearly" };
+  if (amountCents >= growthMonth - 50) return { tier: "growth", interval: "monthly" };
+  return { tier: "starter", interval: "monthly" };
 }
 
 export function planIsLive(expiresAt?: string | null) {
@@ -29,4 +59,17 @@ export function planPeriodEnd(interval: PlanInterval, from = new Date()) {
   else next.setUTCMonth(next.getUTCMonth() + 1);
   next.setUTCDate(next.getUTCDate() + 2);
   return next;
+}
+
+export type PlanProfile = {
+  plan_status?: string | null;
+  plan_expires_at?: string | null;
+  plan_tier?: string | null;
+};
+
+export function planHasGrowth(profile?: PlanProfile | null) {
+  if (!profile) return false;
+  if (!planIsLive(profile.plan_expires_at)) return false;
+  if ((profile.plan_status ?? "trialing") === "trialing") return true;
+  return parsePlanTier(profile.plan_tier) === "growth";
 }

@@ -2,15 +2,10 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
 import { absUrl } from "@/lib/seo";
+import { publicCity, type PublishedReview } from "@/lib/review-public";
 
-export type PublishedReview = {
-  id: string;
-  body: string;
-  displayName: string;
-  trade: string;
-  city: string;
-  rating: number;
-};
+export type { PublishedReview } from "@/lib/review-public";
+export { publicCity } from "@/lib/review-public";
 
 export async function listPublishedReviews(): Promise<PublishedReview[]> {
   if (!isSupabaseConfigured()) return [];
@@ -21,16 +16,18 @@ export async function listPublishedReviews(): Promise<PublishedReview[]> {
       .select("id, body, display_name, trade, city, rating")
       .eq("publish", true)
       .order("created_at", { ascending: false })
-      .limit(6);
+      .limit(8);
     if (error) return [];
-    return (data ?? []).map((row) => ({
-      id: row.id as string,
-      body: String(row.body ?? "").trim(),
-      displayName: String(row.display_name ?? "").trim(),
-      trade: String(row.trade ?? "").trim(),
-      city: String(row.city ?? "").trim(),
-      rating: Number(row.rating) || 5,
-    })).filter((row) => row.body.length >= 8 && row.displayName.length > 0);
+    return (data ?? [])
+      .map((row) => ({
+        id: row.id as string,
+        body: String(row.body ?? "").trim(),
+        displayName: String(row.display_name ?? "").trim(),
+        trade: String(row.trade ?? "").trim(),
+        city: publicCity(String(row.city ?? "")),
+        rating: Number(row.rating) || 5,
+      }))
+      .filter((row) => row.body.length >= 8 && row.displayName.length > 0);
   } catch {
     return [];
   }

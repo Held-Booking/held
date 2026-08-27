@@ -52,7 +52,7 @@ export function HoursEditor({
         hours
       </p>
       <h1 className="mt-3 font-display text-3xl sm:text-4xl">Hours</h1>
-      <p className="mx-auto mt-3 max-w-md text-sm text-dim lg:mx-0">
+      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
         Open days and the hours you actually work. Night, morning, or a short window.
       </p>
 
@@ -68,7 +68,7 @@ export function HoursEditor({
       ) : null}
 
       <form
-        className="mt-8 space-y-2 text-start"
+        className="mt-8 space-y-2 overflow-hidden rounded-2xl border border-line bg-void-2 p-4 text-start sm:p-5"
         action={() => {
           setError(null);
           startTransition(async () => {
@@ -102,7 +102,7 @@ export function HoursEditor({
                 </button>
               </div>
               {day.open ? (
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="mt-3 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                   <label className="text-xs text-dim">
                     From
                     <select
@@ -157,7 +157,7 @@ export function HoursEditor({
           });
         }}
       >
-        <h2 className="text-center font-display text-xl lg:text-start lg:text-2xl">Booking rules</h2>
+        <h2 className="font-display text-xl lg:text-2xl">Booking rules</h2>
         <label className="block text-sm text-dim">
           Notice (minutes)
           <input

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ManageSurface } from "@/components/booking/ManageSurface";
+import { balanceForBooking } from "@/lib/client-packages";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -25,13 +26,24 @@ export default async function ManageBookingPage({
   if (!isSupabaseConfigured() || !isServiceRoleConfigured()) notFound();
 
   const admin = createAdminSupabase();
-  const { data: booking } = await admin
+  const full = await admin
     .from("bookings")
     .select(
-      "id, vendor_id, status, starts_at, deposit_cents, balance_paid_at, services(name, duration_min, price_cents, location)",
+      "id, vendor_id, service_id, status, starts_at, deposit_cents, balance_paid_at, customer_email, client_package_id, meeting_url, series_id, series_index, services(name, duration_min, price_cents, location)",
     )
     .eq("manage_token", token)
     .maybeSingle();
+  const booking = full.error
+    ? (
+        await admin
+          .from("bookings")
+          .select(
+            "id, vendor_id, service_id, status, starts_at, deposit_cents, balance_paid_at, customer_email, services(name, duration_min, price_cents, location)",
+          )
+          .eq("manage_token", token)
+          .maybeSingle()
+      ).data
+    : full.data;
 
   if (!booking) notFound();
 
@@ -70,6 +82,46 @@ export default async function ManageBookingPage({
   const lang = await getLang();
   const t = dict(lang);
 
+  let remaining = 0;
+  let packUsed: number | null = null;
+  let packTotal: number | null = null;
+  try {
+    const balance = await balanceForBooking(admin, {
+      id: booking.id as string,
+      vendor_id: booking.vendor_id as string,
+      service_id: (booking.service_id as string) || null,
+      customer_email: (booking.customer_email as string) || null,
+      client_package_id:
+        ((booking as { client_package_id?: string | null }).client_package_id as
+          | string
+          | null) ?? null,
+      status: booking.status as string,
+    });
+    remaining = balance?.remaining ?? 0;
+    packUsed = balance?.used ?? null;
+    packTotal = balance?.total ?? null;
+  } catch {
+    remaining = 0;
+  }
+
+  const seriesId =
+    ((booking as { series_id?: string | null }).series_id as string | null) ?? null;
+  let seriesCount = 0;
+  let seriesLeft = 0;
+  if (seriesId) {
+    const { data: members } = await admin
+      .from("bookings")
+      .select("id, status, starts_at")
+      .eq("series_id", seriesId);
+    seriesCount = members?.length ?? 0;
+    const now = Date.now();
+    seriesLeft = (members ?? []).filter(
+      (row) =>
+        (row.status === "confirmed" || row.status === "pending") &&
+        new Date(row.starts_at as string).getTime() >= now,
+    ).length;
+  }
+
   return (
     <ManageSurface
       slug={slug}
@@ -87,6 +139,17 @@ export default async function ManageBookingPage({
       days={page.days}
       durationMin={pack?.duration_min ?? 60}
       location={(pack?.location as string) || ""}
+      remaining={remaining}
+      packUsed={packUsed}
+      packTotal={packTotal}
+      meetingUrl={((booking as { meeting_url?: string | null }).meeting_url as string | null) || ""}
+      seriesIndex={
+        ((booking as { series_index?: number | null }).series_index as number | null) ?? null
+      }
+      seriesCount={seriesCount}
+      seriesLeft={seriesLeft}
+      mark={page.showHeldMark}
+      portal={page.growth}
     />
   );
 }

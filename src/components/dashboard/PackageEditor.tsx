@@ -1,12 +1,22 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import {
   addPackage,
   removePackage,
   updatePackage,
 } from "@/app/dashboard/actions";
+import { IntakeFieldsEditor } from "@/components/dashboard/IntakeFieldsEditor";
 import { CURRENCIES } from "@/lib/gateways";
+import type { IntakeField } from "@/lib/intake";
+import type { MeetingKind } from "@/lib/meeting-kind";
+import { meetingPlace } from "@/lib/meeting-kind";
+import {
+  isRepeating,
+  type RepeatKind,
+  repeatPhrase,
+} from "@/lib/series-kind";
 import { formatDuration } from "@/lib/schedule";
 import { formatMoney } from "@/lib/utils";
 
@@ -18,6 +28,18 @@ export type PackageRow = {
   depositPercent: number;
   note: string;
   location: string;
+  sessionCount: number;
+  categoryId: string | null;
+  intake: IntakeField[];
+  meetingKind: MeetingKind | null;
+  repeatKind: RepeatKind | null;
+  repeatCount: number;
+};
+
+export type PackageCategory = {
+  id: string;
+  name: string;
+  icon: string;
 };
 
 const field =
@@ -25,10 +47,18 @@ const field =
 
 export function PackageEditor({
   initial,
+  categories = [],
   currency = "NGN",
+  googleOn = false,
+  zoomOn = false,
+  growth = false,
 }: {
   initial: PackageRow[];
+  categories?: PackageCategory[];
   currency?: string;
+  googleOn?: boolean;
+  zoomOn?: boolean;
+  growth?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
@@ -36,6 +66,8 @@ export function PackageEditor({
   const [pending, startTransition] = useTransition();
   const [durationMin, setDurationMin] = useState(60);
   const [currencyCode, setCurrencyCode] = useState(currency);
+  const [virtual, setVirtual] = useState(false);
+  const [repeating, setRepeating] = useState(false);
 
   useEffect(() => {
     setCurrencyCode(currency);
@@ -45,6 +77,8 @@ export function PackageEditor({
     setFormKey((n) => n + 1);
     setDurationMin(60);
     setEditing(null);
+    setVirtual(false);
+    setRepeating(false);
   }
 
   return (
@@ -53,7 +87,7 @@ export function PackageEditor({
         packages
       </p>
       <h1 className="mt-3 font-display text-3xl sm:text-4xl">Packages</h1>
-      <p className="mx-auto mt-3 max-w-md text-sm text-dim lg:mx-0">
+      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
         Name it how you sell it. Any price, any length, any deposit share.
       </p>
 
@@ -85,6 +119,10 @@ export function PackageEditor({
                     onClick={() => {
                       setEditing(item);
                       setDurationMin(item.durationMin);
+                      setVirtual(Boolean(item.meetingKind));
+                      setRepeating(
+                        isRepeating(item.repeatKind, item.repeatCount),
+                      );
                       setError(null);
                     }}
                   >
@@ -110,18 +148,48 @@ export function PackageEditor({
                 </div>
               </div>
               <p className="mt-1 text-sm leading-5 text-dim">
+                {(() => {
+                  const cat = categories.find((c) => c.id === item.categoryId);
+                  if (!cat) return null;
+                  return (
+                    <>
+                      {cat.icon ? `${cat.icon} ` : ""}
+                      {cat.name}
+                      <span className="px-1.5 text-dim/50">·</span>
+                    </>
+                  );
+                })()}
                 {formatDuration(item.durationMin)}
-                <span className="px-1.5 text-dim/50">·</span>
-                {item.depositPercent}% down
-                {item.location ? (
+                {item.sessionCount > 1 ? (
                   <>
                     <span className="px-1.5 text-dim/50">·</span>
-                    {item.location}
+                    {item.sessionCount} sessions
+                  </>
+                ) : null}
+                {isRepeating(item.repeatKind, item.repeatCount) ? (
+                  <>
+                    <span className="px-1.5 text-dim/50">·</span>
+                    {repeatPhrase(item.repeatKind)} · {item.repeatCount} visits
+                  </>
+                ) : null}
+                <span className="px-1.5 text-dim/50">·</span>
+                {item.depositPercent}% down
+                {meetingPlace(item.meetingKind, item.location) ? (
+                  <>
+                    <span className="px-1.5 text-dim/50">·</span>
+                    {meetingPlace(item.meetingKind, item.location)}
                   </>
                 ) : null}
               </p>
               {item.note ? (
                 <p className="mt-1 text-sm leading-5 text-dim">{item.note}</p>
+              ) : null}
+              {item.intake.length > 0 ? (
+                <p className="mt-1 text-sm leading-5 text-dim">
+                  {item.intake.length === 1
+                    ? "Asks 1 question"
+                    : `Asks ${item.intake.length} questions`}
+                </p>
               ) : null}
               <p className="mt-3 text-lg font-semibold tabular-nums tracking-tight">
                 {formatMoney(item.price, currencyCode)}
@@ -133,7 +201,7 @@ export function PackageEditor({
 
       <form
         key={formKey + (editing?.id ?? "new")}
-        className="mt-10 space-y-4 rounded-2xl border border-line bg-void-2 p-4 text-start sm:p-5"
+        className="mt-10 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5 text-start sm:p-6"
         action={(formData) => {
           setError(null);
           startTransition(async () => {
@@ -145,7 +213,7 @@ export function PackageEditor({
           });
         }}
       >
-        <p className="text-center text-sm font-medium lg:text-start">
+        <p className="text-sm font-medium">
           {editing ? "Edit package" : "Add a package"}
         </p>
         {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
@@ -180,7 +248,141 @@ export function PackageEditor({
             className={field}
           />
         </label>
-        <div className="grid grid-cols-[minmax(0,1fr)_5.75rem] gap-3">
+        {growth ? (
+          <>
+            <label className="flex items-center gap-3 text-sm text-paper">
+              <input
+                type="checkbox"
+                name="virtual"
+                value="1"
+                checked={virtual}
+                onChange={(event) => setVirtual(event.target.checked)}
+                className="size-4 accent-signal"
+              />
+              This is a video call
+            </label>
+            {virtual ? (
+              <label className="block text-sm text-dim">
+                Call on
+                <select
+                  name="meetingKind"
+                  defaultValue={editing?.meetingKind ?? "meet"}
+                  className={field}
+                >
+                  <option value="meet">Google Meet</option>
+                  <option value="zoom">Zoom</option>
+                </select>
+              </label>
+            ) : null}
+            {virtual ? (
+              <p className="text-sm text-dim">
+                Held makes a join link when they pay.
+                {!googleOn ? " Connect Google in Settings for Meet." : ""}
+                {!zoomOn ? " Connect Zoom in Settings for Zoom." : ""}
+              </p>
+            ) : null}
+          </>
+        ) : null}
+        {categories.length > 0 ? (
+          <label className="block text-sm text-dim">
+            Category
+            <select
+              name="categoryId"
+              defaultValue={editing?.categoryId ?? ""}
+              className={field}
+            >
+              <option value="">No category</option>
+              {categories.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.icon ? `${item.icon} ` : ""}
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {growth ? (
+          <>
+            <label className="flex items-center gap-3 text-sm text-paper">
+              <input
+                type="checkbox"
+                name="repeating"
+                value="1"
+                checked={repeating}
+                onChange={(event) => setRepeating(event.target.checked)}
+                className="size-4 accent-signal"
+              />
+              This repeats
+            </label>
+            {repeating ? (
+              <>
+                <label className="block text-sm text-dim">
+                  How often
+                  <select
+                    name="repeatKind"
+                    defaultValue={editing?.repeatKind ?? "weekly"}
+                    className={field}
+                  >
+                    <option value="weekly">Every week</option>
+                    <option value="biweekly">Every 2 weeks</option>
+                    <option value="monthly">Every month</option>
+                    <option value="daily">Every day</option>
+                  </select>
+                </label>
+                <label className="block text-sm text-dim">
+                  How many visits
+                  <input
+                    name="repeatCount"
+                    type="number"
+                    min={2}
+                    max={12}
+                    step={1}
+                    required
+                    inputMode="numeric"
+                    defaultValue={
+                      isRepeating(editing?.repeatKind, editing?.repeatCount ?? 1)
+                        ? editing?.repeatCount
+                        : 4
+                    }
+                    className={field}
+                  />
+                  <span className="mt-1 block text-xs">
+                    They pick the first time. Held books the rest at that same clock
+                    time, skipping closed or taken days. They pay the deposit for
+                    every visit now.
+                  </span>
+                </label>
+              </>
+            ) : (
+              <label className="block text-sm text-dim">
+                Sessions in this package
+                <input
+                  name="sessionCount"
+                  type="number"
+                  min={1}
+                  max={99}
+                  step={1}
+                  required
+                  inputMode="numeric"
+                  defaultValue={editing?.sessionCount ?? 1}
+                  className={field}
+                />
+                <span className="mt-1 block text-xs">
+                  1 is a single visit. 5 lets the client book four more after they pay.
+                </span>
+              </label>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-dim">
+            Repeating visits, session packs, Zoom, and Meet are on{" "}
+            <Link href="/dashboard/billing" className="text-signal">
+              Growth
+            </Link>
+            . Existing packs stay as they are.
+          </p>
+        )}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_5.75rem]">
           <label className="min-w-0 text-sm text-dim">
             Minutes
             <input
@@ -215,7 +417,7 @@ export function PackageEditor({
             </select>
           </label>
         </div>
-        <div className="grid grid-cols-[5.75rem_minmax(0,1fr)] gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[5.75rem_minmax(0,1fr)]">
           <label className="min-w-0 text-sm text-dim">
             Deposit %
             <input
@@ -245,6 +447,7 @@ export function PackageEditor({
             />
           </label>
         </div>
+        <IntakeFieldsEditor initial={editing?.intake ?? []} />
         <p className="text-xs leading-5 text-dim">
           Currency defaults to your country. Checkout charges this currency.
           Deposit is 1 to 100. 100 means they pay in full now.

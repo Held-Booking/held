@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendUpcomingReminders } from "@/lib/remind";
+import { runBookingAutomations } from "@/lib/remind";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await sendUpcomingReminders();
+    const result = await runBookingAutomations();
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     const message =

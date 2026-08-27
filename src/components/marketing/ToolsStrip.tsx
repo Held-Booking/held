@@ -9,6 +9,7 @@ import {
   MailMark,
   PaystackMark,
   WhatsAppMark,
+  ZoomMark,
 } from "@/components/brand/ToolMarks";
 import type { Messages } from "@/lib/i18n";
 import { motion, useReducedMotion } from "motion/react";
@@ -27,6 +28,7 @@ export function ToolsStrip({ copy }: { copy: Messages["home"] }) {
     { name: copy.connectCloud, mark: <GoogleCloudMark size={LOGO} /> },
     { name: copy.connectMail, mark: <MailMark size={LOGO} /> },
     { name: copy.connectApple, mark: <AppleCalendarMark size={LOGO} /> },
+    { name: copy.connectZoom, mark: <ZoomMark size={LOGO} /> },
   ];
   const reduce = useReducedMotion() === true;
   const stageRef = useRef<HTMLDivElement>(null);

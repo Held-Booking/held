@@ -2,15 +2,31 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BookBar } from "@/components/booking/BookBar";
+import { StorefrontBlocks } from "@/components/booking/StorefrontBlocks";
+import { HoldTimer } from "@/components/booking/HoldTimer";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
+import { holdDeadline } from "@/lib/hold";
+import { intakeReady } from "@/lib/intake";
 import { depositAmount } from "@/lib/money";
 import { phoneLooksValid } from "@/lib/phone";
 import type { TimeSlot } from "@/lib/slots";
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import type { Locale, Messages } from "@/lib/i18n";
 import { fill } from "@/lib/i18n";
+import { meetingPlace } from "@/lib/meeting-kind";
+import { isRepeating, type RepeatKind } from "@/lib/series-kind";
 import type { VendorPage } from "@/lib/vendor-page";
 import { cn, formatMoney } from "@/lib/utils";
+
+type SeriesDate = { date: string; start: string; when: string };
+
+function repeatCopy(kind: RepeatKind | null | undefined, copy: Messages["book"]) {
+  if (kind === "daily") return copy.repeatsDaily;
+  if (kind === "biweekly") return copy.repeatsBiweekly;
+  if (kind === "monthly") return copy.repeatsMonthly;
+  if (kind === "weekly") return copy.repeatsWeekly;
+  return "";
+}
 
 export function BookingSurface({
   page,
@@ -24,6 +40,7 @@ export function BookingSurface({
   nav?: Messages["nav"];
 }) {
   const [pkg, setPkg] = useState(page.packages[0]?.id ?? "");
+  const [cat, setCat] = useState("all");
   const [day, setDay] = useState(page.days[0]?.id ?? "");
   const [slot, setSlot] = useState("");
   const [slots, setSlots] = useState<TimeSlot[]>([]);
@@ -33,19 +50,89 @@ export function BookingSurface({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [payError, setPayError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [extending, setExtending] = useState(false);
+  const [hold, setHold] = useState<{
+    bookingId: string;
+    holdToken: string;
+    holdUntil: string;
+  } | null>(null);
+  const [slotsEpoch, setSlotsEpoch] = useState(0);
+  const [series, setSeries] = useState<{
+    dates: SeriesDate[];
+    count: number;
+    kind: RepeatKind;
+  } | null>(null);
+  const [seriesLoading, setSeriesLoading] = useState(false);
+  const [seriesError, setSeriesError] = useState<string | null>(null);
 
   const selected = useMemo(
     () => page.packages.find((item) => item.id === pkg) ?? page.packages[0],
     [pkg, page.packages],
   );
+  const hasCats = page.categories.length > 0;
+  const uncategorized = useMemo(
+    () => page.packages.filter((item) => !item.categoryId),
+    [page.packages],
+  );
+  const categoryTabs = useMemo(() => {
+    if (!hasCats) return [];
+    const items = [
+      { id: "all", label: copy.allPackages },
+      ...page.categories.map((item) => ({
+        id: item.id,
+        label: `${item.icon ? `${item.icon} ` : ""}${item.name}`,
+      })),
+    ];
+    if (uncategorized.length) {
+      items.push({ id: "other", label: copy.otherPackages });
+    }
+    return items;
+  }, [copy.allPackages, copy.otherPackages, hasCats, page.categories, uncategorized.length]);
+  const packageGroups = useMemo(() => {
+    if (!hasCats || cat !== "all") {
+      const items =
+        !hasCats || cat === "all"
+          ? page.packages
+          : cat === "other"
+            ? uncategorized
+            : page.packages.filter((item) => item.categoryId === cat);
+      return [{ id: "flat", title: null as string | null, items }];
+    }
+    const blocks = page.categories
+      .map((item) => ({
+        id: item.id,
+        title: `${item.icon ? `${item.icon} ` : ""}${item.name}`,
+        items: page.packages.filter((pack) => pack.categoryId === item.id),
+      }))
+      .filter((block) => block.items.length > 0);
+    if (uncategorized.length) {
+      blocks.push({
+        id: "other",
+        title: copy.otherPackages,
+        items: uncategorized,
+      });
+    }
+    return blocks;
+  }, [cat, copy.otherPackages, hasCats, page.categories, page.packages, uncategorized]);
+
+  useEffect(() => {
+    const ids = packageGroups.flatMap((block) => block.items.map((item) => item.id));
+    if (ids.length > 0 && !ids.includes(pkg)) setPkg(ids[0]);
+  }, [packageGroups, pkg]);
   const dayLabel = page.days.find((item) => item.id === day)?.label ?? "";
   const slotLabel = slots.find((item) => item.start === slot)?.label ?? "";
+  const repeating =
+    page.growth && isRepeating(selected?.repeatKind, selected?.repeatCount ?? 1);
+  const visitCount = repeating ? (series?.count ?? selected?.repeatCount ?? 1) : 1;
   const deposit = selected
-    ? depositAmount(selected.price, selected.depositPercent)
+    ? depositAmount(selected.price, selected.depositPercent) * visitCount
     : 0;
-  const rest = selected ? Math.max(0, selected.price - deposit) : 0;
+  const rest = selected
+    ? Math.max(0, selected.price * visitCount - deposit)
+    : 0;
   const canPay = Boolean(
     selected &&
       day &&
@@ -53,7 +140,9 @@ export function BookingSurface({
       name.trim().length >= 2 &&
       email.includes("@") &&
       phoneLooksValid(phone) &&
-      page.paymentsOn,
+      intakeReady(selected.intake, answers) &&
+      page.paymentsOn &&
+      (!repeating || (series && series.dates.length > 0 && !seriesError)),
   );
 
   async function pay() {
@@ -61,21 +150,55 @@ export function BookingSurface({
     setPayError(null);
     setPaying(true);
     try {
-      const res = await fetch("/api/checkout", {
+      if (!hold) {
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug: page.slug,
+            serviceId: selected.id,
+            date: day,
+            start: slot,
+            name: name.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            intake: answers,
+          }),
+        });
+        const data = (await res.json()) as {
+          bookingId?: string;
+          holdToken?: string;
+          holdUntil?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.bookingId || !data.holdToken || !data.holdUntil) {
+          setPayError(data.error ?? "Could not hold this time.");
+          setPaying(false);
+          return;
+        }
+        setHold({
+          bookingId: data.bookingId,
+          holdToken: data.holdToken,
+          holdUntil: data.holdUntil,
+        });
+        setPaying(false);
+        return;
+      }
+
+      const res = await fetch("/api/checkout/pay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          slug: page.slug,
-          serviceId: selected.id,
-          date: day,
-          start: slot,
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
+          bookingId: hold.bookingId,
+          holdToken: hold.holdToken,
         }),
       });
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) {
+        if (res.status === 410) {
+          await releaseHold();
+          return;
+        }
         setPayError(data.error ?? "Could not start payment.");
         setPaying(false);
         return;
@@ -84,6 +207,49 @@ export function BookingSurface({
     } catch {
       setPayError("Could not start payment.");
       setPaying(false);
+    }
+  }
+
+  async function extendHold() {
+    if (!hold || extending) return;
+    setExtending(true);
+    setPayError(null);
+    try {
+      const res = await fetch(`/api/checkout/hold/${hold.bookingId}/extend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ holdToken: hold.holdToken }),
+      });
+      const data = (await res.json()) as { holdUntil?: string; error?: string };
+      if (!res.ok || !data.holdUntil) {
+        if (res.status === 410) {
+          await releaseHold();
+          return;
+        }
+        setPayError(data.error ?? "Could not extend this hold.");
+        return;
+      }
+      setHold({ ...hold, holdUntil: data.holdUntil });
+    } catch {
+      setPayError("Could not extend this hold.");
+    } finally {
+      setExtending(false);
+    }
+  }
+
+  async function releaseHold() {
+    const current = hold;
+    setHold(null);
+    setPaying(false);
+    setExtending(false);
+    setPayError(copy.holdEnded);
+    setSlotsEpoch((n) => n + 1);
+    if (current) {
+      void fetch(`/api/checkout/hold/${current.bookingId}/release`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ holdToken: current.holdToken }),
+      }).catch(() => undefined);
     }
   }
 
@@ -114,14 +280,85 @@ export function BookingSurface({
     return () => {
       cancelled = true;
     };
-  }, [page.slug, day, selected]);
+  }, [page.slug, day, selected, slotsEpoch]);
+
+  useEffect(() => {
+    if (hold) return;
+    if (!selected || !day || !slot || !repeating) {
+      setSeries(null);
+      setSeriesError(null);
+      setSeriesLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setSeries(null);
+    setSeriesLoading(true);
+    setSeriesError(null);
+    fetch(
+      `/api/series/preview?slug=${encodeURIComponent(page.slug)}&serviceId=${encodeURIComponent(selected.id)}&date=${day}&start=${encodeURIComponent(slot)}`,
+    )
+      .then((res) => res.json())
+      .then(
+        (data: {
+          dates?: SeriesDate[];
+          count?: number;
+          kind?: RepeatKind;
+          repeating?: boolean;
+          error?: string;
+        }) => {
+          if (cancelled) return;
+          if (data.error || !data.dates?.length) {
+            setSeries(null);
+            setSeriesError(
+              data.error ??
+                fill(copy.seriesMiss, { count: selected.repeatCount }),
+            );
+            return;
+          }
+          setSeries({
+            dates: data.dates,
+            count: data.count ?? data.dates.length,
+            kind: data.kind ?? selected.repeatKind ?? "weekly",
+          });
+        },
+      )
+      .catch(() => {
+        if (!cancelled) {
+          setSeries(null);
+          setSeriesError(fill(copy.seriesMiss, { count: selected.repeatCount }));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSeriesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page.slug, selected, day, slot, repeating, hold, copy.seriesMiss]);
+
+  useEffect(() => {
+    if (!hold) return;
+    const left = holdDeadline(hold.holdUntil) - Date.now();
+    if (left <= 0) {
+      void releaseHold();
+      return;
+    }
+    const id = window.setTimeout(() => {
+      void releaseHold();
+    }, left);
+    return () => window.clearTimeout(id);
+  }, [hold]);
 
   return (
     <main className="relative min-h-dvh bg-void text-paper">
       {page.isDemo ? (
         <SiteHeader lang={lang} labels={nav} />
       ) : (
-        <BookBar lang={lang} />
+        <BookBar
+          lang={lang}
+          mark={page.showHeldMark}
+          yours={page.growth ? copy.yours : undefined}
+        />
       )}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(126,180,255,0.16),transparent_50%)]" />
 
@@ -148,10 +385,17 @@ export function BookingSurface({
           <h1 className="mt-5 font-display text-[clamp(2.1rem,9vw,3.25rem)] leading-[0.92]">
             {page.name}
           </h1>
+          {page.storefront.heroLine ? (
+            <p className="mt-3 max-w-sm text-sm font-medium text-signal sm:text-base">
+              {page.storefront.heroLine}
+            </p>
+          ) : null}
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-dim sm:text-base">
             {page.blurb}
           </p>
         </header>
+
+        <StorefrontBlocks storefront={page.storefront} copy={copy} />
 
         <section className="mt-9 text-center sm:mt-11">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
@@ -163,41 +407,94 @@ export function BookingSurface({
               {copy.noPackages}
             </p>
           ) : (
-            <div className="mt-4 grid gap-2.5 text-start">
-              {page.packages.map((item) => {
-                const on = item.id === pkg;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setPkg(item.id)}
-                    className={cn(
-                      "flex min-h-16 flex-col items-center gap-2 rounded-[1.25rem] border px-4 py-3.5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start",
-                      on
-                        ? "border-signal bg-[#e8f1ff] text-paper shadow-[0_8px_24px_rgba(11,99,246,0.12)]"
-                        : "border-line bg-void-2/80",
-                    )}
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-base font-medium">{item.name}</span>
-                      <span
+            <>
+              {categoryTabs.length > 0 ? (
+                <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {categoryTabs.map((item) => {
+                    const on = item.id === cat;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          if (hold) return;
+                          setCat(item.id);
+                        }}
                         className={cn(
-                          "mt-0.5 block text-sm",
-                          on ? "text-dim" : "text-dim",
+                          "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium",
+                          on
+                            ? "border-signal bg-signal text-white"
+                            : "border-line bg-void-2",
                         )}
                       >
-                        {item.detail}
-                        {item.location ? ` · ${item.location}` : ""}
-                        {item.note ? ` · ${item.note}` : ""}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-display text-2xl sm:text-xl">
-                      {formatMoney(item.price, page.currency)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+              <div className="mt-4 grid gap-5 text-start">
+                {packageGroups.map((block) => (
+                  <div key={block.id}>
+                    {block.title ? (
+                      <p className="mb-2 text-sm font-medium">{block.title}</p>
+                    ) : null}
+                    <div className="grid gap-2.5">
+                      {block.items.map((item) => {
+                        const on = item.id === pkg;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              if (hold) return;
+                              setPkg(item.id);
+                            }}
+                            className={cn(
+                              "flex min-h-16 flex-col items-center gap-2 rounded-[1.25rem] border px-4 py-3.5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start",
+                              on
+                                ? "border-signal bg-[#e8f1ff] text-paper shadow-[0_8px_24px_rgba(11,99,246,0.12)]"
+                                : "border-line bg-void-2/80",
+                            )}
+                          >
+                            <span className="min-w-0">
+                              <span className="block text-base font-medium">
+                                {item.name}
+                              </span>
+                              <span
+                                className={cn(
+                                  "mt-0.5 block text-sm",
+                                  on ? "text-dim" : "text-dim",
+                                )}
+                              >
+                                {item.detail}
+                                {page.growth && item.sessionCount > 1
+                                  ? ` · ${fill(copy.sessions, { count: item.sessionCount })}`
+                                  : ""}
+                                {page.growth &&
+                                isRepeating(item.repeatKind, item.repeatCount)
+                                  ? ` · ${repeatCopy(item.repeatKind, copy)} · ${fill(copy.seriesVisits, { count: item.repeatCount })}`
+                                  : ""}
+                                {meetingPlace(
+                                  page.growth ? item.meetingKind : null,
+                                  item.location,
+                                )
+                                  ? ` · ${meetingPlace(page.growth ? item.meetingKind : null, item.location)}`
+                                  : ""}
+                                {item.note ? ` · ${item.note}` : ""}
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-display text-2xl sm:text-xl">
+                              {formatMoney(item.price, page.currency)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </section>
 
@@ -218,7 +515,10 @@ export function BookingSurface({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setDay(item.id)}
+                    onClick={() => {
+                      if (hold) return;
+                      setDay(item.id);
+                    }}
                     className={cn(
                       "min-h-14 shrink-0 rounded-2xl border px-4 text-sm font-medium",
                       on
@@ -258,7 +558,10 @@ export function BookingSurface({
                   <button
                     key={item.start}
                     type="button"
-                    onClick={() => setSlot(item.start)}
+                    onClick={() => {
+                      if (hold) return;
+                      setSlot(item.start);
+                    }}
                     className={cn(
                       "min-h-12 rounded-2xl border px-1 text-sm font-medium",
                       on
@@ -284,25 +587,71 @@ export function BookingSurface({
               <div className="held-card rounded-[1.35rem] p-5 text-center">
                 <p className="text-sm text-dim">
                   {selected.name} · {dayLabel} · {slotLabel}
+                  {repeating
+                    ? ` · ${repeatCopy(selected.repeatKind, copy)}`
+                    : ""}
                 </p>
                 <p className="mt-2 font-display text-4xl leading-none">
                   {formatMoney(deposit, page.currency)}
                 </p>
                 <p className="mt-3 text-sm text-dim">
-                  {fill(copy.percentNow, {
-                    percent: selected.depositPercent,
-                    name: page.name,
-                  })}
+                  {repeating
+                    ? fill(copy.seriesNow, {
+                        percent: selected.depositPercent,
+                        count: visitCount,
+                        name: page.name,
+                      })
+                    : fill(copy.percentNow, {
+                        percent: selected.depositPercent,
+                        name: page.name,
+                      })}
                   {rest > 0
                     ? ` ${fill(copy.dueAt, {
                         rest: formatMoney(rest, page.currency),
                       })}`
                     : ` ${copy.paidFull}`}
                 </p>
-                {selected.location ? (
-                  <p className="mt-2 text-sm text-dim">{selected.location}</p>
+                {repeating ? (
+                  <div className="mt-3 text-sm text-dim">
+                    <p className="font-medium text-paper">{copy.seriesDates}</p>
+                    {seriesLoading ? (
+                      <p className="mt-1">{copy.seriesLoad}</p>
+                    ) : seriesError ? (
+                      <p className="mt-1">{seriesError}</p>
+                    ) : (
+                      <ul className="mt-1 space-y-1">
+                        {(series?.dates ?? []).map((item) => (
+                          <li key={`${item.date}-${item.start}`}>{item.when}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : null}
+                {meetingPlace(
+                  page.growth ? selected.meetingKind : null,
+                  selected.location,
+                ) ? (
+                  <p className="mt-2 text-sm text-dim">
+                    {meetingPlace(
+                      page.growth ? selected.meetingKind : null,
+                      selected.location,
+                    )}
+                  </p>
                 ) : null}
               </div>
+              {hold ? (
+                <HoldTimer
+                  holdUntil={hold.holdUntil}
+                  untilLabel={new Date(hold.holdUntil).toLocaleTimeString(lang, {
+                    timeZone: page.timezone,
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                  copy={copy}
+                  extending={extending}
+                  onExtend={() => void extendHold()}
+                />
+              ) : null}
               {page.paymentsOn ? (
                 <div className="space-y-3 rounded-[1.35rem] border border-line bg-void-2/80 p-4">
                   <label className="block text-sm text-dim">
@@ -312,6 +661,7 @@ export function BookingSurface({
                       onChange={(e) => setName(e.target.value)}
                       required
                       minLength={2}
+                      disabled={Boolean(hold)}
                       placeholder={copy.yourName}
                       className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
                     />
@@ -323,6 +673,7 @@ export function BookingSurface({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
+                      disabled={Boolean(hold)}
                       placeholder="you@email.com"
                       className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
                     />
@@ -334,6 +685,7 @@ export function BookingSurface({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       required
+                      disabled={Boolean(hold)}
                       placeholder="08012345678"
                       className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
                     />
@@ -350,6 +702,69 @@ export function BookingSurface({
                         : copy.needBank}
                 </p>
               )}
+              {selected.intake.length > 0 ? (
+                <div className="space-y-3 rounded-[1.35rem] border border-line bg-void-2/80 p-4">
+                  <p className="text-sm font-medium text-paper">
+                    {copy.details}
+                  </p>
+                  {selected.intake.map((item) => (
+                    <label key={item.id} className="block text-sm text-dim">
+                      {item.label}
+                      {item.required ? "" : ` (${copy.optional})`}
+                      {item.type === "choice" ? (
+                        <select
+                          value={answers[item.id] ?? ""}
+                          onChange={(e) =>
+                            setAnswers((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          required={item.required}
+                          disabled={Boolean(hold)}
+                          className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper"
+                        >
+                          <option value="">{copy.chooseOption}</option>
+                          {item.options.map((option) => (
+                            <option key={option} value={option}>
+                              {option}
+                            </option>
+                          ))}
+                        </select>
+                      ) : item.type === "textarea" ? (
+                        <textarea
+                          value={answers[item.id] ?? ""}
+                          onChange={(e) =>
+                            setAnswers((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          required={item.required}
+                          disabled={Boolean(hold)}
+                          rows={4}
+                          maxLength={2000}
+                          className="mt-1.5 min-h-[6.5rem] w-full rounded-xl border border-line bg-void px-4 py-3 text-base text-paper placeholder:text-dim/60"
+                        />
+                      ) : (
+                        <input
+                          value={answers[item.id] ?? ""}
+                          onChange={(e) =>
+                            setAnswers((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          required={item.required}
+                          disabled={Boolean(hold)}
+                          maxLength={400}
+                          className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
+                        />
+                      )}
+                    </label>
+                  ))}
+                </div>
+              ) : null}
               {payError ? (
                 <p className="rounded-xl border border-line bg-void-2 px-4 py-3 text-center text-sm">
                   {payError}
@@ -379,11 +794,13 @@ export function BookingSurface({
           <button
             type="button"
             onClick={pay}
-            disabled={paying}
+            disabled={paying || extending}
             className="flex min-h-12 w-full items-center justify-center rounded-full bg-signal text-sm font-medium text-white disabled:opacity-40 md:min-h-14 md:text-base"
           >
             {paying
-              ? copy.opening
+              ? hold
+                ? copy.opening
+                : copy.holding
               : fill(copy.payNow, {
                   amount: formatMoney(deposit, page.currency),
                 })}

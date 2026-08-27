@@ -2,9 +2,11 @@ import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const PROFILE_WITH_OPS =
+  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id";
+const PROFILE_WITH_OPS_NO_TIER =
   "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id";
 const PROFILE_WITH_PLAN =
-  "id, display_name, slug, timezone, country, currency, whatsapp, bio, plan_status, plan_interval, plan_expires_at, paystack_subscription_code, paystack_email_token";
+  "id, display_name, slug, timezone, country, currency, whatsapp, bio, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token";
 const PROFILE_BASE = "id, display_name, slug, timezone, country, currency, whatsapp";
 
 export async function requireVendor() {
@@ -19,6 +21,15 @@ export async function requireVendor() {
     .select(PROFILE_WITH_OPS)
     .eq("id", user.id)
     .maybeSingle();
+
+  if (!profile) {
+    const noTier = await supabase
+      .from("profiles")
+      .select(PROFILE_WITH_OPS_NO_TIER)
+      .eq("id", user.id)
+      .maybeSingle();
+    profile = noTier.data as typeof profile;
+  }
 
   if (!profile) {
     const withPlan = await supabase
@@ -54,6 +65,7 @@ export async function requireVendor() {
       plan_status: (profile as { plan_status?: string }).plan_status ?? "trialing",
       plan_interval: (profile as { plan_interval?: string | null }).plan_interval ?? null,
       plan_expires_at: (profile as { plan_expires_at?: string | null }).plan_expires_at ?? null,
+      plan_tier: (profile as { plan_tier?: string | null }).plan_tier ?? "starter",
       paystack_subscription_code:
         (profile as { paystack_subscription_code?: string | null }).paystack_subscription_code ??
         null,

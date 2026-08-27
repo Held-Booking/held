@@ -19,7 +19,7 @@ export function CopyDraft({
   ];
 
   return (
-    <div className="mx-auto mt-8 max-w-md rounded-2xl border border-line bg-void-2 p-4 text-start lg:mx-0">
+    <div className="mx-auto mt-8 max-w-lg overflow-hidden rounded-2xl border border-line bg-void-2 p-4 text-start md:mx-0">
       <p className="text-[10px] uppercase tracking-[0.28em] text-signal">
         write the reply
       </p>

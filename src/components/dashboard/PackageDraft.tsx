@@ -48,7 +48,7 @@ export function PackageDraft({
             minLength={8}
             maxLength={800}
             rows={4}
-            placeholder="Wedding photos 150000 for 4 hours. Portraits 40000. I work Saturdays in Ilorin."
+            placeholder="Wedding photos 150000 for 4 hours. Portraits 40000. I work Saturdays."
             className={`${field} min-h-28 py-3`}
           />
         </label>

@@ -3,13 +3,15 @@
 import { useState, useTransition } from "react";
 import { cancelPlan, startPlan } from "@/app/dashboard/actions";
 import { PRICE } from "@/lib/constants";
-import { formatMoney } from "@/lib/utils";
+import type { PlanTier } from "@/lib/plan";
+import { cn, formatMoney } from "@/lib/utils";
 
 export function BillingPanel({
   live,
   paid,
   status,
   interval,
+  tier,
   daysLeft,
   expiresLabel,
 }: {
@@ -17,11 +19,13 @@ export function BillingPanel({
   paid: boolean;
   status: string;
   interval: string | null;
+  tier: PlanTier;
   daysLeft: number;
   expiresLabel: string;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const current = paid ? tier : live ? "trial" : "none";
 
   function pay(formData: FormData) {
     setError(null);
@@ -41,8 +45,9 @@ export function BillingPanel({
         billing
       </p>
       <h1 className="mt-3 font-display text-3xl sm:text-4xl">Held</h1>
-      <p className="mx-auto mt-3 max-w-md text-sm text-dim lg:mx-0">
+      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
         This is Held’s fee. It lands with Held, not in your bank. Client deposits stay on your account.
+        Switching starts a new Paystack plan. Existing packs, series, and portal data stay.
       </p>
 
       {error ? (
@@ -51,72 +56,174 @@ export function BillingPanel({
         </p>
       ) : null}
 
-      <div className="mt-8 rounded-2xl border border-line bg-void-2 px-4 py-5">
-        <p className="font-display text-3xl sm:text-4xl">
-          {formatMoney(PRICE.monthly)}
-          <span className="text-lg text-dim">/mo</span>
-        </p>
-        <p className="mt-2 text-sm text-dim">
-          Or {formatMoney(PRICE.yearly)} a year. No cut of the job.
-        </p>
-        <p className="mt-4 text-sm">
-          {paid
-            ? `You are on ${interval === "yearly" ? "yearly" : "monthly"} Held. Paid through ${expiresLabel}.`
-            : live
-              ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on the trial.`
-              : "The trial ended. Pay Held to keep taking deposits. Your dashboard stays open. The public link is paused."}
-        </p>
+      <p className="mt-6 text-sm">
+        {paid
+          ? `You are on ${tier === "growth" ? "Growth" : "Starter"} ${interval === "yearly" ? "yearly" : "monthly"}. Paid through ${expiresLabel}.`
+          : live
+            ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on the trial. Growth features are on until then.`
+            : "The trial ended. Pay Held to keep taking deposits. Your dashboard stays open. The public link is paused."}
+      </p>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <PlanCard
+          name="Starter"
+          price={formatMoney(PRICE.monthly)}
+          year={formatMoney(PRICE.yearly)}
+          points={[
+            "Your page, hours, and deposits",
+            "Google or Apple Calendar",
+            "WhatsApp after a booking",
+          ]}
+          current={current === "starter"}
+        >
+          {current === "starter" ? (
+            <p className="mt-4 text-sm text-signal">This is your plan.</p>
+          ) : (
+            <PayButtons
+              tier="starter"
+              pending={pending}
+              pay={pay}
+              monthlyLabel={`${formatMoney(PRICE.monthly)} a month`}
+              yearlyLabel={`${formatMoney(PRICE.yearly)} a year`}
+            />
+          )}
+        </PlanCard>
+        <PlanCard
+          name="Growth"
+          price={formatMoney(PRICE.growthMonthly)}
+          year={formatMoney(PRICE.growthYearly)}
+          points={[
+            "Everything in Starter",
+            "Portal, repeating visits, packs",
+            "The board, reminders, Zoom, Meet",
+            "No Held mark on your page",
+          ]}
+          current={current === "growth"}
+          featured
+        >
+          {current === "growth" ? (
+            <p className="mt-4 text-sm text-signal">This is your plan.</p>
+          ) : (
+            <PayButtons
+              tier="growth"
+              pending={pending}
+              pay={pay}
+              monthlyLabel={`${formatMoney(PRICE.growthMonthly)} a month`}
+              yearlyLabel={`${formatMoney(PRICE.growthYearly)} a year`}
+            />
+          )}
+        </PlanCard>
       </div>
 
-      {paid ? (
-        status === "canceled" ? (
-          <p className="mt-6 text-sm text-dim">
-            Canceled. Deposits stay on until {expiresLabel}.
-          </p>
-        ) : (
-          <form
-            className="mt-6"
-            action={() => {
-              setError(null);
-              startTransition(async () => {
-                const result = await cancelPlan();
-                if (result?.error) setError(result.error);
-              });
-            }}
+      {paid && status !== "canceled" ? (
+        <form
+          className="mt-6"
+          action={() => {
+            setError(null);
+            startTransition(async () => {
+              const result = await cancelPlan();
+              if (result?.error) setError(result.error);
+            });
+          }}
+        >
+          <button
+            type="submit"
+            disabled={pending}
+            className="min-h-12 w-full rounded-full border border-line text-sm disabled:opacity-40"
           >
-            <button
-              type="submit"
-              disabled={pending}
-              className="min-h-12 w-full rounded-full border border-line text-sm disabled:opacity-40"
-            >
-              {pending ? "Canceling..." : "Cancel at period end"}
-            </button>
-          </form>
-        )
-      ) : (
-        <div className="mt-6 flex flex-col gap-3">
-          <form action={pay}>
-            <input type="hidden" name="interval" value="monthly" />
-            <button
-              type="submit"
-              disabled={pending}
-              className="min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
-            >
-              {pending ? "Opening Paystack..." : `${formatMoney(PRICE.monthly)} a month`}
-            </button>
-          </form>
-          <form action={pay}>
-            <input type="hidden" name="interval" value="yearly" />
-            <button
-              type="submit"
-              disabled={pending}
-              className="min-h-12 w-full rounded-full border border-line text-sm disabled:opacity-40"
-            >
-              {pending ? "Opening Paystack..." : `${formatMoney(PRICE.yearly)} a year`}
-            </button>
-          </form>
-        </div>
+            {pending ? "Canceling..." : "Cancel at period end"}
+          </button>
+        </form>
+      ) : null}
+      {paid && status === "canceled" ? (
+        <p className="mt-6 text-sm text-dim">
+          Canceled. Deposits stay on until {expiresLabel}.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function PlanCard({
+  name,
+  price,
+  year,
+  points,
+  current,
+  featured,
+  children,
+}: {
+  name: string;
+  price: string;
+  year: string;
+  points: string[];
+  current?: boolean;
+  featured?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border bg-void-2 px-4 py-5 text-start",
+        current ? "border-paper" : "border-line",
       )}
+    >
+      <p className="text-[10px] uppercase tracking-[0.16em] text-signal">
+        {name}
+        {featured ? " · more" : ""}
+      </p>
+      <p className="mt-2 font-display text-3xl">
+        {price}
+        <span className="text-lg text-dim">/mo</span>
+      </p>
+      <p className="mt-1 text-sm text-dim">Or {year} a year.</p>
+      <ul className="mt-4 space-y-1.5 text-sm text-dim">
+        {points.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+      {children}
+    </div>
+  );
+}
+
+function PayButtons({
+  tier,
+  pending,
+  pay,
+  monthlyLabel,
+  yearlyLabel,
+}: {
+  tier: PlanTier;
+  pending: boolean;
+  pay: (formData: FormData) => void;
+  monthlyLabel: string;
+  yearlyLabel: string;
+}) {
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      <form action={pay}>
+        <input type="hidden" name="tier" value={tier} />
+        <input type="hidden" name="interval" value="monthly" />
+        <button
+          type="submit"
+          disabled={pending}
+          className="min-h-11 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
+        >
+          {pending ? "Opening Paystack..." : monthlyLabel}
+        </button>
+      </form>
+      <form action={pay}>
+        <input type="hidden" name="tier" value={tier} />
+        <input type="hidden" name="interval" value="yearly" />
+        <button
+          type="submit"
+          disabled={pending}
+          className="min-h-11 w-full rounded-full border border-line text-sm disabled:opacity-40"
+        >
+          {pending ? "Opening Paystack..." : yearlyLabel}
+        </button>
+      </form>
     </div>
   );
 }

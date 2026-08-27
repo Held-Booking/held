@@ -15,6 +15,9 @@ export function dbErrorMessage(message?: string | null) {
   if ((message ?? "").toLowerCase().includes("plan_expires_at")) {
     return "Plan columns are missing. Run supabase/migrations/006_plan.sql in the Supabase SQL Editor.";
   }
+  if ((message ?? "").toLowerCase().includes("plan_tier")) {
+    return "Plan tiers need supabase/migrations/021_plan_tier.sql in the Supabase SQL Editor.";
+  }
   if ((message ?? "").toLowerCase().includes("notified_at")) {
     return "Notify column is missing. Run supabase/migrations/007_notify.sql in the Supabase SQL Editor.";
   }
@@ -35,6 +38,69 @@ export function dbErrorMessage(message?: string | null) {
   }
   if ((message ?? "").toLowerCase().includes("held_reviews")) {
     return "Review table is missing. Run supabase/migrations/011_reviews.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("session_count") ||
+    (message ?? "").toLowerCase().includes("client_packages") ||
+    (message ?? "").toLowerCase().includes("client_package_id")
+  ) {
+    return "Session balances need supabase/migrations/013_client_packages.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("service_categories") ||
+    (message ?? "").toLowerCase().includes("category_id")
+  ) {
+    return "Package categories need supabase/migrations/014_categories.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("hero_line") ||
+    (message ?? "").toLowerCase().includes("about_body") ||
+    (message ?? "").toLowerCase().includes("page_testimonials") ||
+    (message ?? "").toLowerCase().includes("page_faqs")
+  ) {
+    return "Page content needs supabase/migrations/015_storefront.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("intake_fields") ||
+    ((message ?? "").toLowerCase().includes("column") &&
+      (message ?? "").toLowerCase().includes("intake"))
+  ) {
+    return "Intake questions need supabase/migrations/016_intake.sql in the Supabase SQL Editor.";
+  }
+  if ((message ?? "").toLowerCase().includes("client_sessions")) {
+    return "Client logins need supabase/migrations/017_portal.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("completed_at") ||
+    (message ?? "").toLowerCase().includes("followup_sent_at") ||
+    (message ?? "").toLowerCase().includes("balance_reminded_at") ||
+    (message ?? "").toLowerCase().includes("client_winbacks")
+  ) {
+    return "Follow-up mail needs supabase/migrations/018_automations.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("meeting_kind") ||
+    (message ?? "").toLowerCase().includes("meeting_url") ||
+    (message ?? "").toLowerCase().includes("meeting_passcode") ||
+    (message ?? "").toLowerCase().includes("zoom_meeting_id") ||
+    (message ?? "").toLowerCase().includes("zoom_refresh_token")
+  ) {
+    return "Video calls need supabase/migrations/019_meetings.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("repeat_kind") ||
+    (message ?? "").toLowerCase().includes("repeat_count") ||
+    (message ?? "").toLowerCase().includes("booking_series") ||
+    (message ?? "").toLowerCase().includes("series_id") ||
+    (message ?? "").toLowerCase().includes("series_index")
+  ) {
+    return "Repeating series need supabase/migrations/020_recurring.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("apple_caldav") ||
+    (message ?? "").toLowerCase().includes("apple_event_href")
+  ) {
+    return "Apple Calendar needs supabase/migrations/022_apple_calendar.sql in the Supabase SQL Editor.";
   }
   if (isMissingSchema(message)) {
     return "Database tables are missing. Run supabase/migrations/001_init.sql in the Supabase SQL Editor, not sqliteonline.";

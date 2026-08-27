@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listVendorSlots } from "@/lib/availability";
-import { deleteGoogleEvent, upsertGoogleEvent } from "@/lib/google-calendar";
+import { deleteGoogleEvent } from "@/lib/google-calendar";
+import { removeBookingApple, removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
 import { timeToMinutes } from "@/lib/schedule";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
@@ -8,6 +9,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { addCalendarDays, instantFromZoned } from "@/lib/timezone";
+import { cancelRemainingSeries } from "@/lib/series";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
@@ -29,13 +31,23 @@ export async function POST(request: NextRequest) {
   if (!token) return NextResponse.json({ error: "Missing booking." }, { status: 400 });
 
   const admin = createAdminSupabase();
-  const { data: booking } = await admin
-    .from("bookings")
-    .select(
-      "id, vendor_id, service_id, status, starts_at, ends_at, google_event_id, services(name, duration_min)",
-    )
-    .eq("manage_token", token)
-    .maybeSingle();
+  const selects = [
+    "id, vendor_id, service_id, status, starts_at, ends_at, google_event_id, apple_event_href, series_id, services(name, duration_min)",
+    "id, vendor_id, service_id, status, starts_at, ends_at, google_event_id, series_id, services(name, duration_min)",
+    "id, vendor_id, service_id, status, starts_at, ends_at, google_event_id, services(name, duration_min)",
+  ];
+  let booking: Record<string, unknown> | null = null;
+  for (const select of selects) {
+    const result = await admin
+      .from("bookings")
+      .select(select)
+      .eq("manage_token", token)
+      .maybeSingle();
+    if (!result.error) {
+      booking = result.data as Record<string, unknown> | null;
+      break;
+    }
+  }
 
   if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
   if (booking.status !== "confirmed") {
@@ -67,6 +79,32 @@ export async function POST(request: NextRequest) {
       } catch {
         // Calendar delete can fail without undoing cancel.
       }
+    }
+    try {
+      await removeBookingApple(admin, booking.id as string);
+    } catch {
+      // Calendar delete can fail without undoing cancel.
+    }
+    try {
+      await removeBookingMeeting(admin, booking.id as string);
+    } catch {
+      // Zoom delete can fail without undoing cancel.
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "cancel_series") {
+    const seriesId = (booking as { series_id?: string | null }).series_id;
+    if (!seriesId) {
+      return NextResponse.json({ error: "This is not part of a series." }, { status: 400 });
+    }
+    const result = await cancelRemainingSeries(
+      admin,
+      seriesId,
+      booking.starts_at as string,
+    );
+    if (result.error) {
+      return NextResponse.json({ error: result.error }, { status: 500 });
     }
     return NextResponse.json({ ok: true });
   }
@@ -114,23 +152,10 @@ export async function POST(request: NextRequest) {
     })
     .eq("id", booking.id);
 
-  if (profile?.google_refresh_token) {
-    try {
-      const eventId = await upsertGoogleEvent({
-        refreshToken: profile.google_refresh_token as string,
-        calendarId: profile.google_calendar_id as string | null,
-        eventId: (booking.google_event_id as string) || null,
-        title: `${pack?.name ?? "Booking"} with ${profile.display_name ?? "Held"}`,
-        start: startsAt.toISOString(),
-        end: endsAt.toISOString(),
-        timeZone: timezone,
-      });
-      if (eventId) {
-        await admin.from("bookings").update({ google_event_id: eventId }).eq("id", booking.id);
-      }
-    } catch {
-      // Calendar update is extra.
-    }
+  try {
+    await syncGoogleEvent(admin, booking.id as string);
+  } catch {
+    // Calendar and meeting updates are extra.
   }
 
   return NextResponse.json({ ok: true });

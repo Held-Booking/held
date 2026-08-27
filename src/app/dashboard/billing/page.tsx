@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BillingPanel } from "@/components/dashboard/BillingPanel";
-import { planDaysLeft, planIsLive } from "@/lib/plan";
+import { parsePlanTier, planDaysLeft, planIsLive } from "@/lib/plan";
 import { requireVendor } from "@/lib/supabase/vendor";
 
 export const metadata: Metadata = { title: "Billing" };
@@ -27,6 +27,7 @@ export default async function BillingPage() {
       paid={paid}
       status={profile.plan_status}
       interval={profile.plan_interval}
+      tier={parsePlanTier(profile.plan_tier)}
       daysLeft={planDaysLeft(expiresAt)}
       expiresLabel={expiresLabel}
     />
