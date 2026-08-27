@@ -6,7 +6,7 @@ import { getLang } from "@/lib/i18n/server";
 import { NOINDEX } from "@/lib/seo";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { loadVendor } from "@/lib/supabase/vendor";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { robots: NOINDEX };
@@ -29,19 +29,9 @@ export default async function DashboardLayout({
     );
   }
 
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, profile, schemaError } = await loadVendor();
   if (!user) redirect("/login");
-
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("slug")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (isMissingSchema(error?.message)) {
+  if (!profile && isMissingSchema(schemaError)) {
     const lang = await getLang();
     const t = dict(lang);
     return (

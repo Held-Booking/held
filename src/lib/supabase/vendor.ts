@@ -1,55 +1,43 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-const PROFILE_WITH_OPS =
+const PROFILE_FULL =
   "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id";
-const PROFILE_WITH_OPS_NO_TIER =
-  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id";
-const PROFILE_WITH_PLAN =
-  "id, display_name, slug, timezone, country, currency, whatsapp, bio, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token";
-const PROFILE_BASE = "id, display_name, slug, timezone, country, currency, whatsapp";
+const PROFILE_BASE =
+  "id, display_name, slug, timezone, country, currency, whatsapp";
 
-export async function requireVendor() {
+type ProfileRow = Record<string, unknown> & {
+  id?: string;
+  slug?: string | null;
+};
+
+export const loadVendor = cache(async () => {
   const supabase = await createServerSupabase();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) {
+    return { supabase, user: null, profile: null, payout: null, schemaError: null };
+  }
 
-  let { data: profile } = await supabase
+  const full = await supabase
     .from("profiles")
-    .select(PROFILE_WITH_OPS)
+    .select(PROFILE_FULL)
     .eq("id", user.id)
     .maybeSingle();
 
+  let profile = (full.error ? null : full.data) as ProfileRow | null;
+  let schemaError = full.error?.message ?? null;
   if (!profile) {
-    const noTier = await supabase
-      .from("profiles")
-      .select(PROFILE_WITH_OPS_NO_TIER)
-      .eq("id", user.id)
-      .maybeSingle();
-    profile = noTier.data as typeof profile;
-  }
-
-  if (!profile) {
-    const withPlan = await supabase
-      .from("profiles")
-      .select(PROFILE_WITH_PLAN)
-      .eq("id", user.id)
-      .maybeSingle();
-    profile = withPlan.data as typeof profile;
-  }
-
-  if (!profile) {
-    const retry = await supabase
+    const base = await supabase
       .from("profiles")
       .select(PROFILE_BASE)
       .eq("id", user.id)
       .maybeSingle();
-    profile = retry.data as typeof profile;
+    profile = (base.data ?? null) as ProfileRow | null;
+    schemaError = profile ? null : (base.error?.message ?? schemaError);
   }
-
-  if (!profile?.slug) redirect("/onboarding");
 
   const { data: payout } = await supabase
     .from("payout_accounts")
@@ -57,29 +45,38 @@ export async function requireVendor() {
     .eq("vendor_id", user.id)
     .maybeSingle();
 
+  return { supabase, user, profile, payout, schemaError };
+});
+
+export async function requireVendor() {
+  const { supabase, user, profile, payout } = await loadVendor();
+  if (!user) redirect("/login");
+  if (!profile?.slug) redirect("/onboarding");
+
   return {
     supabase,
     user,
     profile: {
       ...profile,
-      plan_status: (profile as { plan_status?: string }).plan_status ?? "trialing",
-      plan_interval: (profile as { plan_interval?: string | null }).plan_interval ?? null,
-      plan_expires_at: (profile as { plan_expires_at?: string | null }).plan_expires_at ?? null,
-      plan_tier: (profile as { plan_tier?: string | null }).plan_tier ?? "starter",
+      plan_status: (profile.plan_status as string | undefined) ?? "trialing",
+      plan_interval: (profile.plan_interval as string | null | undefined) ?? null,
+      plan_expires_at:
+        (profile.plan_expires_at as string | null | undefined) ?? null,
+      plan_tier: (profile.plan_tier as string | null | undefined) ?? "starter",
       paystack_subscription_code:
-        (profile as { paystack_subscription_code?: string | null }).paystack_subscription_code ??
+        (profile.paystack_subscription_code as string | null | undefined) ??
         null,
       paystack_email_token:
-        (profile as { paystack_email_token?: string | null }).paystack_email_token ?? null,
-      whatsapp: (profile as { whatsapp?: string | null }).whatsapp ?? null,
-      bio: (profile as { bio?: string | null }).bio ?? null,
-      logo_url: (profile as { logo_url?: string | null }).logo_url ?? null,
-      buffer_min: (profile as { buffer_min?: number }).buffer_min ?? 0,
-      lead_min: (profile as { lead_min?: number }).lead_min ?? 30,
+        (profile.paystack_email_token as string | null | undefined) ?? null,
+      whatsapp: (profile.whatsapp as string | null | undefined) ?? null,
+      bio: (profile.bio as string | null | undefined) ?? null,
+      logo_url: (profile.logo_url as string | null | undefined) ?? null,
+      buffer_min: Number(profile.buffer_min ?? 0),
+      lead_min: Number(profile.lead_min ?? 30),
       google_refresh_token:
-        (profile as { google_refresh_token?: string | null }).google_refresh_token ?? null,
+        (profile.google_refresh_token as string | null | undefined) ?? null,
       google_calendar_id:
-        (profile as { google_calendar_id?: string | null }).google_calendar_id ?? "primary",
+        (profile.google_calendar_id as string | null | undefined) ?? "primary",
       bank_code: payout?.bank_code ?? null,
       account_number: payout?.account_number ?? null,
       account_name: payout?.account_name ?? null,
