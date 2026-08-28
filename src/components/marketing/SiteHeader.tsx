@@ -106,7 +106,7 @@ export function SiteHeader({
         style={{ top: "var(--held-nav-shift)" }}
       >
         <div className="pointer-events-auto mx-auto w-full max-w-[112rem] px-3 sm:px-5 lg:px-8">
-          <div className="held-nav flex h-14 items-center gap-2 rounded-full px-2.5 sm:h-[4.5rem] sm:gap-3 sm:px-4">
+          <div className="held-nav flex h-14 items-center gap-2 rounded-[12px] px-2.5 sm:h-[4.5rem] sm:gap-3 sm:rounded-[14px] sm:px-4">
             <Link
               href="/"
               className="relative z-10 flex h-11 shrink-0 items-center rounded-full px-1.5 text-paper sm:h-12 sm:px-2"

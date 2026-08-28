@@ -29,10 +29,12 @@ export default async function DashboardLayout({
     );
   }
 
-  const { user, profile, schemaError } = await loadVendor();
+  const [{ user, profile, schemaError }, lang] = await Promise.all([
+    loadVendor(),
+    getLang(),
+  ]);
   if (!user) redirect("/login");
   if (!profile && isMissingSchema(schemaError)) {
-    const lang = await getLang();
     const t = dict(lang);
     return (
       <DashboardShell lang={lang} labels={shellLabels(t.dash)}>
@@ -46,7 +48,6 @@ export default async function DashboardLayout({
 
   if (!profile?.slug) redirect("/onboarding");
 
-  const lang = await getLang();
   const t = dict(lang);
   return (
     <DashboardShell lang={lang} labels={shellLabels(t.dash)}>

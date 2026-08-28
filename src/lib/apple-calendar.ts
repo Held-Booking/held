@@ -42,6 +42,33 @@ function withSlash(url: string) {
   return url.endsWith("/") ? url : `${url}/`;
 }
 
+async function discoverPrincipal(
+  user: string,
+  password: string,
+  principalXml: string,
+) {
+  const tries = [`${ICLOUD}.well-known/caldav`, ICLOUD];
+  let last = {
+    ok: false,
+    status: 0,
+    text: "",
+    url: ICLOUD,
+  };
+  for (const url of tries) {
+    const res = await dav(url, {
+      user,
+      password,
+      method: "PROPFIND",
+      depth: "0",
+      body: principalXml,
+    });
+    last = res;
+    if (res.status === 401 || res.status === 403) return res;
+    if (xmlHref(res.text, "current-user-principal")) return res;
+  }
+  return last;
+}
+
 function eventHref(calendarUrl: string, bookingId: string) {
   return `${withSlash(calendarUrl)}held-${bookingId}.ics`;
 }
@@ -112,7 +139,7 @@ export async function connectAppleCalendar(input: {
   password: string;
 }) {
   const user = input.user.trim();
-  const password = input.password.trim();
+  const password = input.password.replace(/\s+/g, "");
   if (!user || !user.includes("@")) {
     return { error: "Add the Apple ID email." };
   }
@@ -125,17 +152,11 @@ export async function connectAppleCalendar(input: {
   <d:prop><d:current-user-principal/></d:prop>
 </d:propfind>`;
 
-  const root = await dav(ICLOUD, {
-    user,
-    password,
-    method: "PROPFIND",
-    depth: "0",
-    body: principalXml,
-  });
+  const root = await discoverPrincipal(user, password, principalXml);
   if (root.status === 401 || root.status === 403) {
     return {
       error:
-        "That Apple ID or app password did not work. Make an app password at appleid.apple.com.",
+        "That Apple ID or app password did not work. Make an app password at appleid.apple.com. Turn on two-factor first, then create the password under App-Specific Passwords.",
     };
   }
   if (!root.ok && root.status !== 207) {
@@ -259,7 +280,7 @@ export function appleCredsFrom(
   } | null,
 ): AppleCalDav | null {
   const user = row?.apple_caldav_user?.trim();
-  const password = row?.apple_caldav_password?.trim();
+  const password = row?.apple_caldav_password?.replace(/\s+/g, "");
   const calendarUrl = row?.apple_caldav_url?.trim();
   if (!user || !password || !calendarUrl) return null;
   return { user, password, calendarUrl };

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { PaystackMark, WhatsAppMark } from "@/components/brand/ToolMarks";
 import {
   ChatMark,
@@ -141,8 +141,9 @@ export function HeroDemo({
           active.id === "chat" && "product-stage-chat",
         )}
       >
+        <LayoutGroup id={`${uid}-tabs`}>
         <div
-          className="relative z-20 flex justify-center gap-2.5 px-4 pt-5 sm:gap-3 sm:pt-6"
+          className="relative z-20 flex justify-center gap-3 px-4 pt-5 sm:gap-3.5 sm:pt-6"
           role="tablist"
           aria-label={copy.stageKicker}
           onKeyDown={(event) => {
@@ -175,20 +176,32 @@ export function HeroDemo({
                 tabIndex={on ? 0 : -1}
                 aria-label={item.label}
                 onClick={() => select(index)}
-                className="relative flex size-[3.15rem] items-center justify-center rounded-[1.05rem] bg-white shadow-[0_1px_2px_rgba(7,26,49,0.06)] sm:size-[3.4rem] sm:rounded-[1.15rem]"
+                className={cn(
+                  "relative flex size-[3.55rem] items-center justify-center rounded-[1rem] transition-[transform,color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:size-[3.85rem] sm:rounded-[1.1rem]",
+                  on
+                    ? "text-[#f4f6fb] shadow-[0_10px_24px_rgba(7,26,49,0.2)]"
+                    : "bg-white text-dim shadow-[0_1px_2px_rgba(7,26,49,0.06)] hover:-translate-y-0.5 hover:bg-mist hover:text-paper hover:shadow-[0_8px_20px_rgba(7,26,49,0.1)]",
+                )}
               >
-                <span
-                  className={cn(
-                    "flex size-[2.15rem] items-center justify-center rounded-full sm:size-[2.3rem]",
-                    on ? "bg-signal text-paper" : "bg-black/[0.06] text-dim",
-                  )}
-                >
-                  <TabIcon id={item.id} />
+                {on ? (
+                  reduce ? (
+                    <span className="pointer-events-none absolute inset-0 rounded-[1rem] bg-ink sm:rounded-[1.1rem]" />
+                  ) : (
+                    <motion.span
+                      layoutId={`${uid}-tab-ink`}
+                      className="pointer-events-none absolute inset-0 rounded-[1rem] bg-ink sm:rounded-[1.1rem]"
+                      transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                    />
+                  )
+                ) : null}
+                <span className="relative z-10 flex items-center justify-center">
+                  <TabIcon id={item.id} size={24} />
                 </span>
               </button>
             );
           })}
         </div>
+        </LayoutGroup>
 
         <div
           id={panelId}
@@ -207,10 +220,8 @@ export function HeroDemo({
             >
               <div className="flex min-w-0 flex-col justify-center px-5 py-6 text-start sm:px-8 sm:py-8 lg:py-10">
                 <p className="flex items-center gap-2.5 text-sm font-medium text-paper">
-                  <span className="inline-flex size-8 items-center justify-center rounded-[0.7rem] bg-white shadow-[0_1px_2px_rgba(7,26,49,0.06)]">
-                    <span className="flex size-[1.55rem] items-center justify-center rounded-full bg-signal text-paper">
-                      <TabIcon id={active.id} />
-                    </span>
+                  <span className="inline-flex size-9 items-center justify-center rounded-[0.8rem] bg-ink text-[#f4f6fb] shadow-[0_1px_2px_rgba(7,26,49,0.12)]">
+                    <TabIcon id={active.id} size={18} />
                   </span>
                   {active.label}
                 </p>
@@ -266,11 +277,11 @@ export function HeroDemo({
   );
 }
 
-function TabIcon({ id }: { id: HeroTabId }) {
-  if (id === "pay") return <PayMark size={18} />;
-  if (id === "hours") return <HoursMark size={18} />;
-  if (id === "chat") return <ChatMark size={18} />;
-  return <DateMark size={18} />;
+function TabIcon({ id, size = 24 }: { id: HeroTabId; size?: number }) {
+  if (id === "pay") return <PayMark size={size} />;
+  if (id === "hours") return <HoursMark size={size} />;
+  if (id === "chat") return <ChatMark size={size} />;
+  return <DateMark size={size} />;
 }
 
 function DateScene({

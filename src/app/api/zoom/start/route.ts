@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
   const origin = originFromRequest(request);
   const settings = new URL("/dashboard/settings", origin);
   if (!isZoomConfigured()) {
+    settings.searchParams.set("zoom", "not_configured");
     return NextResponse.redirect(settings);
   }
   const supabase = await createServerSupabase();
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
   }
   const url = zoomConnectUrl(user.id, origin);
   if (!url) {
+    settings.searchParams.set("zoom", "not_configured");
     return NextResponse.redirect(settings);
   }
   const res = NextResponse.redirect(url);

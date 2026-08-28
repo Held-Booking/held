@@ -25,12 +25,11 @@ export const metadata: Metadata = pageMeta({
 });
 
 export default async function Home() {
-  const lang = await getLang();
+  const [lang, reviews] = await Promise.all([getLang(), listPublishedReviews()]);
   const t = dict(lang);
   const lockDays = upcomingOpenDays([6, 0], 6, new Date(), DEMO_TIMEZONE).map(
     (day) => day.id,
   );
-  const reviews = await listPublishedReviews();
   const reviewSchema = reviewsNode(reviews);
   const faqs = [
     { q: t.home.faq1q, a: t.home.faq1a },

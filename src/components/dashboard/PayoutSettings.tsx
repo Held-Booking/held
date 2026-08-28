@@ -42,6 +42,7 @@ export function PayoutSettings({
   zoomOnCopy = "Zoom packages get a join link when the booking is paid.",
   zoomOffCopy = "Connect Zoom to make a join link for Zoom packages.",
   connectZoom = "Connect Zoom",
+  zoomRedirectUri = "https://www.bookheld.app/api/zoom/callback",
   appleOn = false,
   appleTitle = "Apple Calendar",
   appleOnCopy = "New bookings land on your Apple Calendar.",
@@ -77,6 +78,7 @@ export function PayoutSettings({
   zoomOnCopy?: string;
   zoomOffCopy?: string;
   connectZoom?: string;
+  zoomRedirectUri?: string;
   appleOn?: boolean;
   appleTitle?: string;
   appleOnCopy?: string;
@@ -151,17 +153,41 @@ export function PayoutSettings({
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const err = params.get("zoom");
+    const reasonRaw = params.get("reason") ?? "";
+    const reason = reasonRaw.toLowerCase();
     if (!err) return;
     if (err === "ok") {
-      setZoomHint("Zoom is connected. Zoom packages will get a join link.");
+      setZoomHint("Zoom is connected. Zoom packages will get a join link after a paid booking.");
+      return;
+    }
+    if (err === "not_configured") {
+      setZoomHint(
+        `Zoom is not on this deploy. Add ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET on Vercel. In Zoom Marketplace → your app → Redirect URL for OAuth, add exactly: ${zoomRedirectUri}`,
+      );
       return;
     }
     if (err === "access_denied") {
       setZoomHint("Zoom blocked connect. Try again if you tapped Cancel.");
       return;
     }
+    if (err === "state") {
+      setZoomHint(
+        "Connect was interrupted. Open Settings on https://www.bookheld.app and tap Connect Zoom again.",
+      );
+      return;
+    }
+    if (reason.includes("redirect") || err === "redirect_uri_mismatch") {
+      setZoomHint(
+        `Zoom rejected the return address. Redirect URL for OAuth must be exactly: ${zoomRedirectUri}`,
+      );
+      return;
+    }
+    if (err === "token" && reasonRaw) {
+      setZoomHint(`Zoom could not finish connect: ${reasonRaw}`);
+      return;
+    }
     setZoomHint("Zoom could not finish connect. Try again from Settings.");
-  }, []);
+  }, [zoomRedirectUri]);
 
   useEffect(() => {
     if (!paystackCountry) return;
@@ -597,6 +623,11 @@ export function PayoutSettings({
             {appleSyncNote}
           </p>
         ) : null}
+        {error ? (
+          <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
+            {error}
+          </p>
+        ) : null}
         {appleOn ? (
           <form
             className="mt-4"
@@ -704,7 +735,9 @@ export function PayoutSettings({
             </a>
           )
         ) : (
-          <p className="mt-3 text-sm text-dim">Zoom connect is not on yet.</p>
+          <p className="mt-3 text-sm text-dim">
+            Zoom connect is not on yet. Add ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET on Vercel. In the Zoom app, Redirect URL for OAuth must be exactly: {zoomRedirectUri}
+          </p>
         )}
       </div>
     </div>

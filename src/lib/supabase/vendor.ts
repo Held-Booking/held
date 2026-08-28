@@ -4,6 +4,8 @@ import type { User } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const PROFILE_FULL =
+  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id, zoom_refresh_token, apple_caldav_url";
+const PROFILE_CORE =
   "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id";
 const PROFILE_BASE =
   "id, display_name, slug, timezone, country, currency, whatsapp";
@@ -30,6 +32,8 @@ export type VendorProfile = {
   paystack_email_token: string | null;
   google_refresh_token: string | null;
   google_calendar_id: string;
+  zoom_refresh_token: string | null;
+  apple_caldav_url: string | null;
   bank_code: string | null;
   account_number: string | null;
   account_name: string | null;
@@ -69,6 +73,15 @@ export const loadVendor = cache(async () => {
 
   let profile = (full.error ? null : full.data) as Row | null;
   let schemaError = full.error?.message ?? null;
+  if (!profile) {
+    const core = await supabase
+      .from("profiles")
+      .select(PROFILE_CORE)
+      .eq("id", user.id)
+      .maybeSingle();
+    profile = (core.error ? null : core.data) as Row | null;
+    schemaError = core.error?.message ?? schemaError;
+  }
   if (!profile) {
     const base = await supabase
       .from("profiles")
@@ -115,6 +128,8 @@ export async function requireVendor() {
     paystack_email_token: maybe(profile, "paystack_email_token"),
     google_refresh_token: maybe(profile, "google_refresh_token"),
     google_calendar_id: text(profile, "google_calendar_id", "primary") || "primary",
+    zoom_refresh_token: maybe(profile, "zoom_refresh_token"),
+    apple_caldav_url: maybe(profile, "apple_caldav_url"),
     bank_code: payout?.bank_code ?? null,
     account_number: payout?.account_number ?? null,
     account_name: payout?.account_name ?? null,
