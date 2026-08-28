@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const PROFILE_FULL =
@@ -7,10 +8,43 @@ const PROFILE_FULL =
 const PROFILE_BASE =
   "id, display_name, slug, timezone, country, currency, whatsapp";
 
-type ProfileRow = Record<string, unknown> & {
-  id?: string;
-  slug?: string | null;
+type Row = Record<string, unknown>;
+
+export type VendorProfile = {
+  id: string;
+  display_name: string;
+  slug: string;
+  timezone: string;
+  country: string;
+  currency: string;
+  whatsapp: string | null;
+  bio: string | null;
+  logo_url: string | null;
+  buffer_min: number;
+  lead_min: number;
+  plan_status: string;
+  plan_interval: string | null;
+  plan_expires_at: string | null;
+  plan_tier: string;
+  paystack_subscription_code: string | null;
+  paystack_email_token: string | null;
+  google_refresh_token: string | null;
+  google_calendar_id: string;
+  bank_code: string | null;
+  account_number: string | null;
+  account_name: string | null;
+  paystack_subaccount: string | null;
 };
+
+function text(row: Row, key: string, fallback = "") {
+  const value = row[key];
+  return typeof value === "string" ? value : fallback;
+}
+
+function maybe(row: Row, key: string) {
+  const value = row[key];
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
 
 export const loadVendor = cache(async () => {
   const supabase = await createServerSupabase();
@@ -18,7 +52,13 @@ export const loadVendor = cache(async () => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { supabase, user: null, profile: null, payout: null, schemaError: null };
+    return {
+      supabase,
+      user: null as User | null,
+      profile: null as Row | null,
+      payout: null,
+      schemaError: null as string | null,
+    };
   }
 
   const full = await supabase
@@ -27,7 +67,7 @@ export const loadVendor = cache(async () => {
     .eq("id", user.id)
     .maybeSingle();
 
-  let profile = (full.error ? null : full.data) as ProfileRow | null;
+  let profile = (full.error ? null : full.data) as Row | null;
   let schemaError = full.error?.message ?? null;
   if (!profile) {
     const base = await supabase
@@ -35,7 +75,7 @@ export const loadVendor = cache(async () => {
       .select(PROFILE_BASE)
       .eq("id", user.id)
       .maybeSingle();
-    profile = (base.data ?? null) as ProfileRow | null;
+    profile = (base.data ?? null) as Row | null;
     schemaError = profile ? null : (base.error?.message ?? schemaError);
   }
 
@@ -51,36 +91,35 @@ export const loadVendor = cache(async () => {
 export async function requireVendor() {
   const { supabase, user, profile, payout } = await loadVendor();
   if (!user) redirect("/login");
-  if (!profile?.slug) redirect("/onboarding");
+  if (!profile) redirect("/onboarding");
+  const slug = text(profile, "slug");
+  if (!slug) redirect("/onboarding");
 
-  return {
-    supabase,
-    user,
-    profile: {
-      ...profile,
-      plan_status: (profile.plan_status as string | undefined) ?? "trialing",
-      plan_interval: (profile.plan_interval as string | null | undefined) ?? null,
-      plan_expires_at:
-        (profile.plan_expires_at as string | null | undefined) ?? null,
-      plan_tier: (profile.plan_tier as string | null | undefined) ?? "starter",
-      paystack_subscription_code:
-        (profile.paystack_subscription_code as string | null | undefined) ??
-        null,
-      paystack_email_token:
-        (profile.paystack_email_token as string | null | undefined) ?? null,
-      whatsapp: (profile.whatsapp as string | null | undefined) ?? null,
-      bio: (profile.bio as string | null | undefined) ?? null,
-      logo_url: (profile.logo_url as string | null | undefined) ?? null,
-      buffer_min: Number(profile.buffer_min ?? 0),
-      lead_min: Number(profile.lead_min ?? 30),
-      google_refresh_token:
-        (profile.google_refresh_token as string | null | undefined) ?? null,
-      google_calendar_id:
-        (profile.google_calendar_id as string | null | undefined) ?? "primary",
-      bank_code: payout?.bank_code ?? null,
-      account_number: payout?.account_number ?? null,
-      account_name: payout?.account_name ?? null,
-      paystack_subaccount: payout?.paystack_subaccount ?? null,
-    },
+  const vendor: VendorProfile = {
+    id: text(profile, "id", user.id),
+    display_name: text(profile, "display_name"),
+    slug,
+    timezone: text(profile, "timezone", "Africa/Lagos"),
+    country: text(profile, "country", "NG"),
+    currency: text(profile, "currency", "NGN"),
+    whatsapp: maybe(profile, "whatsapp"),
+    bio: maybe(profile, "bio"),
+    logo_url: maybe(profile, "logo_url"),
+    buffer_min: Number(profile.buffer_min ?? 0),
+    lead_min: Number(profile.lead_min ?? 30),
+    plan_status: text(profile, "plan_status", "trialing") || "trialing",
+    plan_interval: maybe(profile, "plan_interval"),
+    plan_expires_at: maybe(profile, "plan_expires_at"),
+    plan_tier: text(profile, "plan_tier", "starter") || "starter",
+    paystack_subscription_code: maybe(profile, "paystack_subscription_code"),
+    paystack_email_token: maybe(profile, "paystack_email_token"),
+    google_refresh_token: maybe(profile, "google_refresh_token"),
+    google_calendar_id: text(profile, "google_calendar_id", "primary") || "primary",
+    bank_code: payout?.bank_code ?? null,
+    account_number: payout?.account_number ?? null,
+    account_name: payout?.account_name ?? null,
+    paystack_subaccount: payout?.paystack_subaccount ?? null,
   };
+
+  return { supabase, user, profile: vendor };
 }
