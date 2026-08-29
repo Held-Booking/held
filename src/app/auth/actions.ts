@@ -251,7 +251,7 @@ export async function completeOnboarding(formData: FormData) {
   const seed = String(formData.get("seedStarter") ?? "") === "1";
   if (seed) {
     const meetingKind = parseMeetingKind(formData.get("meetingKind"));
-    const pack = {
+    const pack: Record<string, unknown> = {
       vendor_id: user.id,
       name: "Session",
       duration_min: 60,
@@ -259,10 +259,10 @@ export async function completeOnboarding(formData: FormData) {
       deposit_percent: 30,
       active: true,
     };
-    const seeded = await supabase.from("services").insert(
-      meetingKind ? { ...pack, meeting_kind: meetingKind } : pack,
-    );
+    if (meetingKind) pack.meeting_kind = meetingKind;
+    const seeded = await supabase.from("services").insert(pack);
     if (seeded.error && meetingKind) {
+      delete pack.meeting_kind;
       await supabase.from("services").insert(pack);
     }
     await supabase.from("availability").insert(
