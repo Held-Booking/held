@@ -8,6 +8,7 @@ import {
   updatePackage,
 } from "@/app/dashboard/actions";
 import { IntakeFieldsEditor } from "@/components/dashboard/IntakeFieldsEditor";
+import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import { CURRENCIES } from "@/lib/gateways";
 import type { IntakeField } from "@/lib/intake";
 import type { MeetingKind } from "@/lib/meeting-kind";
@@ -83,13 +84,26 @@ export function PackageEditor({
 
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.32em] text-signal">
-        packages
-      </p>
-      <h1 className="mt-3 font-display text-3xl sm:text-4xl">Packages</h1>
-      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
-        Name it how you sell it. Any price, any length, any deposit share.
-      </p>
+      <DashPageHeader
+        title="Packages"
+        description="Name it how you sell it. Any price, any length, any deposit share."
+        actions={
+          <>
+            <Link
+              href="/dashboard/settings?panel=hours"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-line px-4 text-sm sm:w-auto"
+            >
+              Manage hours
+            </Link>
+            <a
+              href="#new-package"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-paper px-4 text-sm font-medium text-void sm:w-auto"
+            >
+              Create
+            </a>
+          </>
+        }
+      />
 
       {error ? (
         <p className="mt-6 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
@@ -200,6 +214,7 @@ export function PackageEditor({
       </ul>
 
       <form
+        id="new-package"
         key={formKey + (editing?.id ?? "new")}
         className="mt-10 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5 text-start sm:p-6"
         action={(formData) => {

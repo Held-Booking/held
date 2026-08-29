@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { heldEmail } from "@/lib/email";
 import { sendMail } from "@/lib/mail";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isResendConfigured } from "@/lib/supabase/config";
@@ -189,15 +190,13 @@ async function askHeldReview(vendorId: string) {
   const name = (profile.display_name as string) || "there";
   await sendMail({
     to: email,
-    subject: "One line about Held",
-    text: [
-      `Hi ${name},`,
-      "",
-      "Did the page hold a date? Reply in the dashboard in one sentence if you want.",
-      `${origin}/dashboard`,
-      "",
-      "Only tick the box if we may show it on bookheld.app.",
-    ].join("\n"),
+    ...heldEmail({
+      subject: "One line about Held",
+      preview: "If the page held a date, you can leave one sentence in the dashboard.",
+      heading: "One line, if you wish.",
+      intro: `Hi ${name}. If the page held a date, you can leave one sentence in the dashboard. Only tick the box if we may show it on bookheld.app.`,
+      cta: { label: "Open the dashboard", href: `${origin}/dashboard` },
+    }),
   });
   await admin
     .from("profiles")

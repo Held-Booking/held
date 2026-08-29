@@ -1,0 +1,194 @@
+import { cache } from "react";
+import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
+import { pagePathLabel } from "@/lib/page-url";
+import { planDaysLeft, planIsLive } from "@/lib/plan";
+import { requireVendor, type VendorProfile } from "@/lib/supabase/vendor";
+import { formatWhen } from "@/lib/when";
+
+export type DashRailStep = {
+  href: string;
+  label: string;
+  done: boolean;
+};
+
+export type DashRailModel = {
+  yourPage: string;
+  pagePath: string;
+  pageUrl: string;
+  viewHref: string;
+  viewLabel: string;
+  copyLabel: string;
+  copiedLabel: string;
+  shareHref: string;
+  shareLabel: string;
+  emailHref: string;
+  emailLabel: string;
+  getStarted: string;
+  done: string;
+  open: string;
+  nextLabel: string;
+  helpLabel: string;
+  helpHref: string;
+  upgradeLabel: string;
+  upgradeHref: string;
+  steps: DashRailStep[];
+  next: { name: string; detail: string } | null;
+  planTitle: string;
+  planBody: string | null;
+  planUrgent: boolean;
+};
+
+type Db = Awaited<ReturnType<typeof requireVendor>>["supabase"];
+
+export const loadDashRail = cache(async function loadDashRail({
+  supabase,
+  profile,
+  labels,
+}: {
+  supabase: Db;
+  profile: VendorProfile;
+  labels: {
+    yourPage: string;
+    view: string;
+    copy: string;
+    copied: string;
+    share: string;
+    shareEmail: string;
+    getStarted: string;
+    done: string;
+    open: string;
+    next: string;
+    help: string;
+    upgrade: string;
+    addPackage: string;
+    setHours: string;
+    addBank: string;
+    connectGoogle: string;
+    addWa: string;
+    billing: string;
+  };
+}): Promise<DashRailModel> {
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  const pageUrl = `${origin}/book/${profile.slug}`;
+  const name = profile.display_name || "Held";
+  const shareText = `Book with ${name}: ${pageUrl}`;
+  const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+  const emailHref = `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(`Book with ${name}`)}&body=${encodeURIComponent(pageUrl)}`;
+  const country = (profile.country || "NG").toUpperCase();
+  const needsBank =
+    PAYSTACK_COUNTRIES.has(country) && !profile.paystack_subaccount;
+  const timezone = profile.timezone || "Africa/Lagos";
+  const now = new Date();
+
+  const [
+    { count: packageCount },
+    { count: hourCount },
+    { data: nextBooking },
+  ] = await Promise.all([
+    supabase
+      .from("services")
+      .select("id", { count: "exact", head: true })
+      .eq("vendor_id", profile.id),
+    supabase
+      .from("availability")
+      .select("id", { count: "exact", head: true })
+      .eq("vendor_id", profile.id),
+    supabase
+      .from("bookings")
+      .select("customer_name, starts_at, services(name)")
+      .eq("vendor_id", profile.id)
+      .eq("status", "confirmed")
+      .gte("starts_at", now.toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  const steps: DashRailStep[] = [
+    {
+      done: (packageCount ?? 0) > 0,
+      href: "/dashboard/services",
+      label: labels.addPackage,
+    },
+    {
+      done: (hourCount ?? 0) > 0,
+      href: "/dashboard/settings?panel=hours",
+      label: labels.setHours,
+    },
+    {
+      done: !needsBank,
+      href: "/dashboard/settings?panel=bank",
+      label: labels.addBank,
+    },
+    {
+      done: Boolean(profile.google_refresh_token),
+      href: "/dashboard/settings?panel=calendars",
+      label: labels.connectGoogle,
+    },
+    {
+      done: Boolean(profile.whatsapp),
+      href: "/dashboard/settings?panel=account",
+      label: labels.addWa,
+    },
+  ];
+
+  const nextService = nextBooking?.services as
+    | { name?: string }
+    | { name?: string }[]
+    | null
+    | undefined;
+  const nextName = Array.isArray(nextService)
+    ? nextService[0]?.name
+    : nextService?.name;
+
+  const live = planIsLive(profile.plan_expires_at);
+  const daysLeft = planDaysLeft(profile.plan_expires_at);
+  const paid =
+    profile.plan_status === "active" || profile.plan_status === "canceled";
+  let planBody: string | null = null;
+  if (!profile.plan_expires_at) planBody = null;
+  else if (!paid && live) {
+    planBody = `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on the trial.`;
+  } else if (!live) {
+    planBody = "The trial ended. Pay Held to keep taking deposits.";
+  } else {
+    planBody = paid
+      ? `You are on ${profile.plan_tier === "growth" ? "Growth" : "Starter"}.`
+      : null;
+  }
+
+  return {
+    yourPage: labels.yourPage,
+    pagePath: pagePathLabel(origin, profile.slug),
+    pageUrl,
+    viewHref: `/book/${profile.slug}`,
+    viewLabel: labels.view,
+    copyLabel: labels.copy,
+    copiedLabel: labels.copied,
+    shareHref,
+    shareLabel: labels.share,
+    emailHref,
+    emailLabel: labels.shareEmail,
+    getStarted: labels.getStarted,
+    done: labels.done,
+    open: labels.open,
+    nextLabel: labels.next,
+    helpLabel: labels.help,
+    helpHref: "/help",
+    upgradeLabel: labels.upgrade,
+    upgradeHref: "/dashboard/billing",
+    steps,
+    next: nextBooking
+      ? {
+          name: (nextBooking.customer_name as string) || "",
+          detail: `${nextName ?? "Package"} · ${formatWhen(nextBooking.starts_at as string, timezone)}`,
+        }
+      : null,
+    planTitle: labels.billing,
+    planBody:
+      planBody ??
+      "Starter $12 or Growth $29 a month. Held takes none of the job.",
+    planUrgent: Boolean(!paid && live && daysLeft <= 7),
+  };
+});

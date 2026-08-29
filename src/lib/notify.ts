@@ -1,6 +1,6 @@
+import { heldEmail } from "@/lib/email";
 import { parseStoredIntake } from "@/lib/intake";
 import { sendMail } from "@/lib/mail";
-import { meetingMailLines } from "@/lib/meeting-kind";
 import { createPortalToken } from "@/lib/portal";
 import { planHasGrowth } from "@/lib/plan";
 import { formatMoney } from "@/lib/utils";
@@ -82,10 +82,6 @@ export async function notifyBooking(bookingId: string) {
     portalUrl = portalToken ? `${origin}/me/s/${portalToken}` : `${origin}/me`;
   }
 
-  const joinLines = meetingMailLines(
-    claimed.meeting_url as string | null,
-    claimed.meeting_passcode as string | null,
-  );
   const seriesId = (claimed.series_id as string | null | undefined) ?? null;
   let seriesLines: string[] = [];
   if (seriesId) {
@@ -158,24 +154,32 @@ export async function notifyBooking(bookingId: string) {
   const jobs: Array<Promise<unknown>> = [];
 
   if (claimed.customer_email) {
+    const clientMail = heldEmail({
+      subject: `You're booked with ${studioName}`,
+      preview: `The deposit holds your date with ${studioName}.`,
+      heading: "The date is held.",
+      intro: `${clientName}, the deposit is in. ${studioName} has this slot.`,
+      details: [
+        { label: "Professional", value: studioName },
+        { label: "Package", value: packageName ?? "Package" },
+        { label: "When", value: when },
+        { label: "Deposit", value: amount },
+        ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
+        ...(((claimed.meeting_passcode as string | null) || "").trim()
+          ? [{ label: "Passcode", value: String(claimed.meeting_passcode) }]
+          : []),
+      ],
+      paragraphs: [
+        ...(seriesLines.length > 2 ? ["The series", ...seriesLines.slice(2)] : []),
+        ...(portalUrl ? [`Your bookings: ${portalUrl}`] : []),
+        studioChat ? `Chat on WhatsApp: ${studioChat}` : `Page: ${pageUrl}`,
+      ],
+      cta: { label: "Change or cancel", href: manageUrl },
+    });
     jobs.push(
       sendMail({
         to: claimed.customer_email as string,
-        subject: `You're booked with ${studioName}`,
-        text: [
-          `${clientName}, the deposit holds the slot.`,
-          "",
-          studioName,
-          packageName ?? "Package",
-          when,
-          `Deposit ${amount}`,
-          ...joinLines,
-          ...seriesLines,
-          "",
-          `Change or cancel: ${manageUrl}`,
-          ...(portalUrl ? [`Your bookings: ${portalUrl}`] : []),
-          studioChat ? `Chat on WhatsApp: ${studioChat}` : `Page: ${pageUrl}`,
-        ].join("\n"),
+        ...clientMail,
       }),
     );
   }
@@ -184,27 +188,37 @@ export async function notifyBooking(bookingId: string) {
     const intakeLines = parseStoredIntake(claimed.intake).map(
       (item) => `${item.label}: ${item.value}`,
     );
+    const vendorMail = heldEmail({
+      subject: `New booking: ${clientName}`,
+      preview: `${clientName} paid a deposit for ${packageName ?? "a booking"}.`,
+      heading: "A deposit just landed.",
+      intro: `${clientName} paid. The date is held.`,
+      details: [
+        { label: "Package", value: packageName ?? "Package" },
+        { label: "When", value: when },
+        { label: "Deposit", value: amount },
+        ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
+        ...(claimed.customer_email
+          ? [{ label: "Email", value: String(claimed.customer_email) }]
+          : []),
+        ...(claimed.customer_phone
+          ? [{ label: "Phone", value: String(claimed.customer_phone) }]
+          : []),
+        ...intakeLines.map((line) => {
+          const [label, ...rest] = line.split(": ");
+          return { label: label || "Note", value: rest.join(": ") };
+        }),
+      ],
+      paragraphs: [
+        ...(seriesLines.length > 2 ? ["The series", ...seriesLines.slice(2)] : []),
+        ...(clientChat ? [`WhatsApp: ${clientChat}`] : []),
+      ],
+      cta: { label: "Open bookings", href: `${origin}/dashboard/bookings` },
+    });
     jobs.push(
       sendMail({
         to: vendorEmail,
-        subject: `New booking: ${clientName}`,
-        text: [
-          `${clientName} paid a deposit.`,
-          "",
-          packageName ?? "Package",
-          when,
-          `Deposit ${amount}`,
-          ...joinLines,
-          ...seriesLines,
-          claimed.customer_email ? `Email ${claimed.customer_email}` : "",
-          claimed.customer_phone ? `Phone ${claimed.customer_phone}` : "",
-          clientChat ? `Chat on WhatsApp: ${clientChat}` : "",
-          ...intakeLines,
-          "",
-          `${origin}/dashboard/bookings`,
-        ]
-          .filter(Boolean)
-          .join("\n"),
+        ...vendorMail,
       }),
     );
   }

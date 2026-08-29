@@ -1,8 +1,10 @@
 "use client";
 
+import { VideoCamera } from "@phosphor-icons/react";
 import { useState, useTransition } from "react";
 import { setBookingStatus, cancelSeriesRemaining } from "@/app/dashboard/actions";
 import { WhatsAppMark, ZoomMark } from "@/components/brand/ToolMarks";
+import { DashPageHeader, DashTab } from "@/components/dashboard/DashPageHeader";
 import { ManualBooking } from "@/components/dashboard/ManualBooking";
 import { clientAnchor } from "@/lib/client-anchor";
 import type { IntakeAnswer } from "@/lib/intake";
@@ -40,13 +42,12 @@ function statusLabel(status: string) {
 }
 
 function List({
-  title,
   rows,
   empty,
   timezone,
   actions,
 }: {
-  title: string;
+  title?: string;
   rows: BookingRow[];
   empty: string;
   timezone: string;
@@ -56,8 +57,7 @@ function List({
   const [pending, startTransition] = useTransition();
 
   return (
-    <section className="mt-10">
-      <h2 className="font-display text-xl lg:text-2xl">{title}</h2>
+    <section className="mt-6">
       {error ? (
         <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
           {error}
@@ -185,7 +185,7 @@ function List({
                     {/zoom\.us/i.test(row.meetingUrl) ? (
                       <ZoomMark size={20} />
                     ) : (
-                      <JoinMark />
+                      <VideoCamera size={20} weight="fill" />
                     )}
                   </a>
                 ) : null}
@@ -262,11 +262,12 @@ export type ClientPackRow = {
 function ClientsList({ rows }: { rows: ClientPackRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <section className="mt-10">
-      <h2 className="font-display text-xl lg:text-2xl">Clients</h2>
-      <p className="mt-1 text-sm text-dim">
-        Prepaid packs. Last session left is marked so you can ask them back.
-      </p>
+    <section className="mt-6">
+      {rows.length === 0 ? null : (
+        <p className="text-sm text-dim">
+          Prepaid packs. Last session left is marked so you can ask them back.
+        </p>
+      )}
       <ul className="mt-4 space-y-2">
         {rows.map((row) => (
           <li
@@ -335,8 +336,7 @@ function SeriesList({ rows }: { rows: SeriesRow[]; timezone: string }) {
   if (rows.length === 0) return null;
 
   return (
-    <section className="mt-10">
-      <h2 className="font-display text-xl lg:text-2xl">Repeating</h2>
+    <section className="mt-6">
       {error ? (
         <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
           {error}
@@ -415,54 +415,79 @@ export function BookingsBoard({
   }>;
   clients: Array<{ name: string; email: string; phone: string }>;
 }) {
+  const [tab, setTab] = useState<"upcoming" | "paying" | "past" | "clients" | "repeat">(
+    "upcoming",
+  );
+
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.32em] text-signal">
-        bookings
-      </p>
-      <h1 className="mt-3 font-display text-3xl sm:text-4xl">Bookings</h1>
-      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
-        Confirmed means the deposit landed. Add a phone or in-person booking here.
-        Complete or mark a no show after the slot.
-      </p>
+      <DashPageHeader
+        title="Bookings"
+        description="Confirmed means the deposit landed. Add a phone or in-person booking here. Complete or mark a no show after the slot."
+        tabs={
+          <>
+            <DashTab
+              label="Upcoming"
+              count={upcoming.length}
+              on={tab === "upcoming"}
+              onClick={() => setTab("upcoming")}
+            />
+            <DashTab
+              label="Paying"
+              count={pending.length}
+              on={tab === "paying"}
+              onClick={() => setTab("paying")}
+            />
+            <DashTab
+              label="Past"
+              count={past.length}
+              on={tab === "past"}
+              onClick={() => setTab("past")}
+            />
+            <DashTab
+              label="Clients"
+              count={clientPacks.length}
+              on={tab === "clients"}
+              onClick={() => setTab("clients")}
+            />
+            <DashTab
+              label="Repeating"
+              count={series.length}
+              on={tab === "repeat"}
+              onClick={() => setTab("repeat")}
+            />
+          </>
+        }
+      />
       <ManualBooking slug={slug} packages={packages} clients={clients} />
-      <ClientsList rows={clientPacks} />
-      <SeriesList rows={series} timezone={timezone} />
-      <List
-        title="Upcoming"
-        rows={upcoming}
-        empty="No upcoming bookings."
-        timezone={timezone}
-        actions
-      />
-      <List
-        title="Still paying"
-        rows={pending}
-        empty="No one is on the card page."
-        timezone={timezone}
-      />
-      <List
-        title="Past"
-        rows={past}
-        empty="No past bookings yet."
-        timezone={timezone}
-        actions
-      />
+      {tab === "clients" ? <ClientsList rows={clientPacks} /> : null}
+      {tab === "repeat" ? <SeriesList rows={series} timezone={timezone} /> : null}
+      {tab === "upcoming" ? (
+        <List
+          title="Upcoming"
+          rows={upcoming}
+          empty="No upcoming bookings."
+          timezone={timezone}
+          actions
+        />
+      ) : null}
+      {tab === "paying" ? (
+        <List
+          title="Still paying"
+          rows={pending}
+          empty="No one is on the card page."
+          timezone={timezone}
+        />
+      ) : null}
+      {tab === "past" ? (
+        <List
+          title="Past"
+          rows={past}
+          empty="No past bookings yet."
+          timezone={timezone}
+          actions
+        />
+      ) : null}
     </div>
-  );
-}
-
-function JoinMark() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-      <rect x="3.5" y="6" width="11" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M14.5 10.2 20 7.5v9l-5.5-2.7Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

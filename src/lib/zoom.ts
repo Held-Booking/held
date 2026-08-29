@@ -84,7 +84,10 @@ async function accessToken(refreshToken: string) {
   if (!json.access_token) {
     throw new Error("Zoom access token failed.");
   }
-  return json.access_token;
+  return {
+    access: json.access_token,
+    refresh: json.refresh_token || refreshToken,
+  };
 }
 
 async function zoomFetch(
@@ -92,11 +95,11 @@ async function zoomFetch(
   path: string,
   init: RequestInit,
 ) {
-  const token = await accessToken(refreshToken);
+  const { access, refresh } = await accessToken(refreshToken);
   const res = await fetch(`${API}${path}`, {
     ...init,
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${access}`,
       "Content-Type": "application/json",
       ...(init.headers ?? {}),
     },
@@ -111,7 +114,7 @@ async function zoomFetch(
       `Zoom ${res.status}`;
     throw new Error(message);
   }
-  return { status: res.status, json };
+  return { status: res.status, json, refresh };
 }
 
 export async function createZoomMeeting(input: {
@@ -121,7 +124,7 @@ export async function createZoomMeeting(input: {
   durationMin: number;
 }) {
   if (!isZoomConfigured()) return null;
-  const { json } = await zoomFetch(input.refreshToken, "/users/me/meetings", {
+  const { json, refresh } = await zoomFetch(input.refreshToken, "/users/me/meetings", {
     method: "POST",
     body: JSON.stringify({
       topic: input.topic.slice(0, 200),
@@ -146,6 +149,7 @@ export async function createZoomMeeting(input: {
     id,
     joinUrl,
     password: typeof json.password === "string" ? json.password : "",
+    refresh,
   };
 }
 
@@ -156,7 +160,7 @@ export async function updateZoomMeeting(input: {
   durationMin: number;
 }) {
   if (!isZoomConfigured()) return;
-  await zoomFetch(
+  const { refresh } = await zoomFetch(
     input.refreshToken,
     `/meetings/${encodeURIComponent(input.meetingId)}`,
     {
@@ -170,6 +174,7 @@ export async function updateZoomMeeting(input: {
       }),
     },
   );
+  return { refresh };
 }
 
 export async function deleteZoomMeeting(input: {
@@ -178,11 +183,12 @@ export async function deleteZoomMeeting(input: {
 }) {
   if (!isZoomConfigured()) return;
   try {
-    await zoomFetch(
+    const { refresh } = await zoomFetch(
       input.refreshToken,
       `/meetings/${encodeURIComponent(input.meetingId)}`,
       { method: "DELETE" },
     );
+    return { refresh };
   } catch {
     // Zoom delete can fail without undoing cancel.
   }

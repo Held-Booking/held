@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { saveHours, saveRules } from "@/app/dashboard/actions";
+import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import { WEEKDAYS, minutesToTime, timeOptions } from "@/lib/schedule";
 
 type DayState = {
@@ -17,10 +18,12 @@ export function HoursEditor({
   initial,
   bufferMin = 0,
   leadMin = 30,
+  hideHeader = false,
 }: {
   initial: Array<{ weekday: number; startMin: number; endMin: number }>;
   bufferMin?: number;
   leadMin?: number;
+  hideHeader?: boolean;
 }) {
   const seeded = useMemo<DayState[]>(() => {
     return WEEKDAYS.map((day) => {
@@ -48,13 +51,12 @@ export function HoursEditor({
 
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.32em] text-signal">
-        hours
-      </p>
-      <h1 className="mt-3 font-display text-3xl sm:text-4xl">Hours</h1>
-      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
-        Open days and the hours you actually work. Night, morning, or a short window.
-      </p>
+      {hideHeader ? null : (
+        <DashPageHeader
+          title="Hours"
+          description="Open days and the hours you actually work. Night, morning, or a short window."
+        />
+      )}
 
       {error ? (
         <p className="mt-6 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
@@ -68,7 +70,7 @@ export function HoursEditor({
       ) : null}
 
       <form
-        className="mt-8 space-y-2 overflow-hidden rounded-2xl border border-line bg-void-2 p-4 text-start sm:p-5"
+        className={`${hideHeader ? "mt-0" : "mt-8"} space-y-2 overflow-hidden rounded-2xl border border-line bg-void p-4 text-start sm:p-5`}
         action={() => {
           setError(null);
           startTransition(async () => {
@@ -85,14 +87,14 @@ export function HoursEditor({
           return (
             <div
               key={meta.id}
-              className="rounded-2xl border border-line bg-void-2 px-4 py-3 text-start"
+              className="min-w-0 rounded-2xl border border-line bg-void-2 px-3 py-3 text-start sm:px-4"
             >
-              <div className="flex items-center justify-between gap-3">
-                <p className="min-w-10 font-medium">{meta.label}</p>
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <p className="min-w-0 truncate font-medium">{meta.label}</p>
                 <button
                   type="button"
                   onClick={() => patch(meta.id, { open: !day.open })}
-                  className={`min-h-10 rounded-full px-4 text-sm ${
+                  className={`min-h-10 shrink-0 rounded-full px-3 text-sm sm:px-4 ${
                     day.open
                       ? "bg-signal text-void"
                       : "border border-line text-dim"

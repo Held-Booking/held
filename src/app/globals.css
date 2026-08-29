@@ -12,6 +12,7 @@
   --on-pill: #ffffff;
   --mist: #f5f3ee;
   --ink: #071a31;
+  --danger: #b42318;
   --held-nav-shift: max(0.5rem, env(safe-area-inset-top, 0px));
   --held-nav-h: 3.5rem;
   --held-nav-gap: 0.65rem;
@@ -32,6 +33,101 @@ html.light {
   --mist: #f5f3ee;
   --ink: #071a31;
   color-scheme: light;
+}
+
+#dash-app,
+.dash-app {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --void: #fcfbf8;
+  --void-2: #ffffff;
+  --paper: #071a31;
+  --dim: #5f6d77;
+  --line: rgba(7, 26, 49, 0.1);
+  --signal: #0b63f6;
+  --signal-dim: rgba(11, 99, 246, 0.12);
+  --pill: #071a31;
+  --on-pill: #ffffff;
+  --mist: #f5f3ee;
+  --ink: #071a31;
+  --danger: #b42318;
+  --danger-dim: rgba(180, 35, 24, 0.12);
+  --color-void: #fcfbf8;
+  --color-void-2: #ffffff;
+  --color-paper: #071a31;
+  --color-dim: #5f6d77;
+  --color-line: rgba(7, 26, 49, 0.1);
+  --color-signal: #0b63f6;
+  --color-signal-dim: rgba(11, 99, 246, 0.12);
+  --color-pill: #071a31;
+  --color-on-pill: #ffffff;
+  --color-mist: #f5f3ee;
+  --color-ink: #071a31;
+  color-scheme: light;
+}
+
+#dash-app[data-theme="dark"],
+.dash-app[data-theme="dark"] {
+  --void: #101218;
+  --void-2: #171a21;
+  --paper: #f3f5f8;
+  --dim: #9aa3ae;
+  --line: rgba(243, 245, 248, 0.12);
+  --signal: #4d8dff;
+  --signal-dim: rgba(77, 141, 255, 0.16);
+  --pill: #f3f5f8;
+  --on-pill: #101218;
+  --mist: #1c2028;
+  --ink: #f3f5f8;
+  --danger: #f97066;
+  --danger-dim: rgba(249, 112, 102, 0.16);
+  --color-void: #101218;
+  --color-void-2: #171a21;
+  --color-paper: #f3f5f8;
+  --color-dim: #9aa3ae;
+  --color-line: rgba(243, 245, 248, 0.12);
+  --color-signal: #4d8dff;
+  --color-signal-dim: rgba(77, 141, 255, 0.16);
+  --color-pill: #f3f5f8;
+  --color-on-pill: #101218;
+  --color-mist: #1c2028;
+  --color-ink: #f3f5f8;
+  color-scheme: dark;
+}
+
+#dash-app[data-theme="system"],
+.dash-app[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  #dash-app[data-theme="system"],
+  .dash-app[data-theme="system"] {
+    --void: #101218;
+    --void-2: #171a21;
+    --paper: #f3f5f8;
+    --dim: #9aa3ae;
+    --line: rgba(243, 245, 248, 0.12);
+    --signal: #4d8dff;
+    --signal-dim: rgba(77, 141, 255, 0.16);
+    --pill: #f3f5f8;
+    --on-pill: #101218;
+    --mist: #1c2028;
+    --ink: #f3f5f8;
+    --danger: #f97066;
+    --danger-dim: rgba(249, 112, 102, 0.16);
+    --color-void: #101218;
+    --color-void-2: #171a21;
+    --color-paper: #f3f5f8;
+    --color-dim: #9aa3ae;
+    --color-line: rgba(243, 245, 248, 0.12);
+    --color-signal: #4d8dff;
+    --color-signal-dim: rgba(77, 141, 255, 0.16);
+    --color-pill: #f3f5f8;
+    --color-on-pill: #101218;
+    --color-mist: #1c2028;
+    --color-ink: #f3f5f8;
+    color-scheme: dark;
+  }
 }
 
 @media (min-width: 640px) {
@@ -92,13 +188,64 @@ body {
 
 .dash-canvas {
   overflow-wrap: break-word;
+  overflow-x: clip;
+}
+
+.dash-stage {
+  background: var(--void-2);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  min-height: 100%;
+  min-width: 0;
 }
 
 .dash-canvas input,
 .dash-canvas select,
 .dash-canvas textarea,
-.dash-canvas button {
+.dash-canvas button,
+.dash-dialog input,
+.dash-dialog select,
+.dash-dialog textarea,
+.dash-dialog button {
   max-width: 100%;
+}
+
+.dash-dialog {
+  overscroll-behavior: contain;
+}
+
+@keyframes dash-trial-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 38%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--danger) 0%, transparent);
+  }
+}
+
+.dash-trial-alert {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--void-2));
+  animation: dash-trial-pulse 1.7s ease-in-out infinite;
+}
+
+.dash-trial-alert .dash-trial-copy,
+.dash-trial-alert .dash-trial-title {
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-trial-alert {
+    animation: none;
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+}
+
+@media (max-width: 639px) {
+  .dash-stage {
+    border-radius: 1rem;
+  }
 }
 
 input,
@@ -563,6 +710,93 @@ input[type="button"]:focus-visible {
   background:
     radial-gradient(80% 80% at 50% 40%, rgba(11, 99, 246, 0.14) 0%, transparent 62%),
     #e9eef6;
+}
+
+.trade-rail {
+  gap: 0.625rem;
+}
+
+.trade-pane {
+  flex: 0.72 1 0;
+  min-width: 0;
+  transition: flex 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child,
+.trade-pane:hover,
+.trade-pane:focus-visible,
+.trade-pane:focus-within {
+  flex: 2.55 1 0;
+}
+
+.trade-title {
+  font-size: 0.9375rem;
+  transition: font-size 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child .trade-title,
+.trade-pane:hover .trade-title,
+.trade-pane:focus-visible .trade-title,
+.trade-pane:focus-within .trade-title {
+  font-size: 1.25rem;
+}
+
+.trade-body {
+  max-height: 0;
+  margin-top: 0;
+  opacity: 0;
+  transition:
+    max-height 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child .trade-body,
+.trade-pane:hover .trade-body,
+.trade-pane:focus-visible .trade-body,
+.trade-pane:focus-within .trade-body {
+  max-height: 11rem;
+  margin-top: 0.5rem;
+  opacity: 1;
+}
+
+.trade-well {
+  min-height: 8.5rem;
+  flex-grow: 0;
+  transition:
+    flex-grow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-height 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child .trade-well,
+.trade-pane:hover .trade-well,
+.trade-pane:focus-visible .trade-well,
+.trade-pane:focus-within .trade-well {
+  flex-grow: 1;
+  min-height: 10rem;
+}
+
+.trade-mark {
+  display: inline-flex;
+  transform: scale(1);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child .trade-mark,
+.trade-pane:hover .trade-mark,
+.trade-pane:focus-visible .trade-mark,
+.trade-pane:focus-within .trade-mark {
+  transform: scale(1.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trade-pane,
+  .trade-title,
+  .trade-body,
+  .trade-well,
+  .trade-mark {
+    transition: none;
+  }
 }
 
 @media (max-width: 1023px) {

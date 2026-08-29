@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
+import { heldEmail } from "@/lib/email";
 import { sendMail } from "@/lib/mail";
 import { originFromHeaders } from "@/lib/origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -13,6 +14,7 @@ import {
 import { createServerSupabase } from "@/lib/supabase/server";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import { detectCountry, starterPriceCents } from "@/lib/region";
+import { parseMeetingKind } from "@/lib/meeting-kind";
 import { isValidSlug, slugify } from "@/lib/slug";
 
 type AuthResult = { error: string | null; confirm?: boolean };
@@ -120,14 +122,14 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
       if (!error && link) {
         await sendMail({
           to: email,
-          subject: "Reset your Held password",
-          text: [
-            "Open this link to choose a new password. It expires soon.",
-            "",
-            link,
-            "",
-            "If you did not ask for this, ignore the message.",
-          ].join("\n"),
+          ...heldEmail({
+            subject: "Reset your Held password",
+            preview: "Use this link to choose a new password. It expires soon.",
+            heading: "Choose a new password.",
+            intro: "Open the link below to set a new password for your Held account. It expires soon.",
+            cta: { label: "Reset password", href: link },
+            note: "If you did not ask for this, ignore the message. Your password stays as it is.",
+          }),
         });
         sent = true;
       }
@@ -248,14 +250,21 @@ export async function completeOnboarding(formData: FormData) {
 
   const seed = String(formData.get("seedStarter") ?? "") === "1";
   if (seed) {
-    await supabase.from("services").insert({
+    const meetingKind = parseMeetingKind(formData.get("meetingKind"));
+    const pack = {
       vendor_id: user.id,
       name: "Session",
       duration_min: 60,
       price_cents: starterPriceCents(detected.currency),
       deposit_percent: 30,
       active: true,
-    });
+    };
+    const seeded = await supabase.from("services").insert(
+      meetingKind ? { ...pack, meeting_kind: meetingKind } : pack,
+    );
+    if (seeded.error && meetingKind) {
+      await supabase.from("services").insert(pack);
+    }
     await supabase.from("availability").insert(
       [1, 2, 3, 4, 5].map((weekday) => ({
         vendor_id: user.id,
@@ -266,5 +275,8 @@ export async function completeOnboarding(formData: FormData) {
     );
   }
 
+  if (String(formData.get("after") ?? "") === "google") {
+    redirect("/api/google/start");
+  }
   redirect("/dashboard");
 }

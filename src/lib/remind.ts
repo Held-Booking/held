@@ -1,3 +1,4 @@
+import { heldEmail, trialWarningMail } from "@/lib/email";
 import { sendMail } from "@/lib/mail";
 import { publicAppUrl } from "@/lib/origin";
 import { createPortalToken } from "@/lib/portal";
@@ -7,7 +8,6 @@ import { formatMoney } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { sendWhatsAppNotice } from "@/lib/whatsapp-cloud";
-import { meetingMailLines } from "@/lib/meeting-kind";
 import { planHasGrowth, type PlanProfile } from "@/lib/plan";
 
 const HOUR = 60 * 60 * 1000;
@@ -77,6 +77,7 @@ async function pingClient(input: {
   country: string;
   subject: string;
   text: string;
+  html?: string;
 }) {
   const jobs: Array<Promise<unknown>> = [
     sendWhatsAppNotice({
@@ -92,6 +93,7 @@ async function pingClient(input: {
         to: input.email,
         subject: input.subject,
         text: input.text,
+        html: input.html,
       }),
     );
   }
@@ -160,10 +162,6 @@ async function sendUpcomingFromRows(
     const studioName = studio.display_name || "them";
     const clientName = (row.customer_name as string) || "there";
     const country = studio.country || "NG";
-    const join = meetingMailLines(
-      row.meeting_url as string | null,
-      row.meeting_passcode as string | null,
-    );
     const joinUrl = ((row.meeting_url as string | null) || "").trim();
     const line = [
       `Hi ${clientName}, reminder: ${name} with ${studioName} is ${when}. The deposit already holds the date.`,
@@ -197,21 +195,23 @@ async function sendUpcomingFromRows(
       }),
     ];
     if (isResendConfigured() && row.customer_email) {
+      const clientMail = heldEmail({
+        subject: `Reminder: ${name} with ${studioName}`,
+        preview: `${name} with ${studioName} is ${when}.`,
+        heading: "Your reminder.",
+        intro: `${clientName}, this is your reminder. The date is already held.`,
+        details: [
+          { label: "Professional", value: studioName },
+          { label: "Package", value: name },
+          { label: "When", value: when },
+          { label: "Deposit", value: amount },
+          ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
+        ],
+      });
       jobs.push(
         sendMail({
           to: row.customer_email as string,
-          subject: `Reminder: ${name} with ${studioName}`,
-          text: [
-            `${clientName}, this is your reminder.`,
-            "",
-            studioName,
-            name,
-            when,
-            `Deposit ${amount}`,
-            ...join,
-            "",
-            "The date is already held.",
-          ].join("\n"),
+          ...clientMail,
         }),
       );
     }
@@ -224,15 +224,23 @@ async function sendUpcomingFromRows(
         jobs.push(
           sendMail({
             to: vendorUser.user.email,
-            subject: `Reminder due: ${clientName}`,
-            text: [
-              `${clientName} is booked for ${when}.`,
-              name,
-              joinUrl ? `Join: ${joinUrl}` : "",
-              remind ? `Send WhatsApp: ${remind}` : "",
-            ]
-              .filter(Boolean)
-              .join("\n"),
+            ...heldEmail({
+              subject: `Reminder due: ${clientName}`,
+              preview: `${clientName} is booked for ${when}.`,
+              heading: "A visit is due.",
+              intro: `${clientName} is booked. The deposit already holds the date.`,
+              details: [
+                { label: "Client", value: clientName },
+                { label: "Package", value: name },
+                { label: "When", value: when },
+                ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
+              ],
+              paragraphs: remind ? [`WhatsApp: ${remind}`] : [],
+              cta: {
+                label: "Open bookings",
+                href: `${publicAppUrl()}/dashboard/bookings`,
+              },
+            }),
           }),
         );
       }
@@ -285,21 +293,20 @@ export async function sendCompleteFollowups() {
     const clientName = (row.customer_name as string) || "there";
     const pageUrl = `${origin}/book/${studio.slug}`;
     const portalUrl = await portalLine(row.customer_email as string | null, origin);
-    const text = [
-      `${clientName}, thank you for coming in.`,
-      "",
-      `Book again with ${studioName} when you are ready.`,
-      pageUrl,
-      "",
-      `Your bookings: ${portalUrl}`,
-    ].join("\n");
+    const follow = heldEmail({
+      subject: `Book again with ${studioName}`,
+      preview: `Book again with ${studioName} when you are ready.`,
+      heading: "Thank you for coming in.",
+      intro: `${clientName}, the visit is complete. The page is open when you want the next date.`,
+      cta: { label: `Book with ${studioName}`, href: pageUrl },
+      paragraphs: [`Your bookings: ${portalUrl}`],
+    });
 
     await pingClient({
       email: row.customer_email as string | null,
       phone: row.customer_phone as string | null,
       country: studio.country || "NG",
-      subject: `Book again with ${studioName}`,
-      text,
+      ...follow,
     });
     await admin
       .from("bookings")
@@ -361,22 +368,24 @@ export async function sendBalanceReminders() {
     const payUrl = token
       ? `${origin}/book/${studio.slug}/manage/${token}`
       : `${origin}/book/${studio.slug}`;
-    const text = [
-      `${clientName}, ${studioName} is in two days.`,
-      "",
-      pack?.name || "Package",
-      when,
-      `${rest} is still due.`,
-      "",
-      `Pay the rest: ${payUrl}`,
-    ].join("\n");
+    const balance = heldEmail({
+      subject: `Balance due before ${studioName}`,
+      preview: `${rest} is still due before ${when}.`,
+      heading: "The rest is still due.",
+      intro: `${clientName}, ${studioName} is in two days. The deposit holds the date. The remainder is still open.`,
+      details: [
+        { label: "Package", value: pack?.name || "Package" },
+        { label: "When", value: when },
+        { label: "Still due", value: rest },
+      ],
+      cta: { label: "Pay the rest", href: payUrl },
+    });
 
     await pingClient({
       email: row.customer_email as string | null,
       phone: row.customer_phone as string | null,
       country: studio.country || "NG",
-      subject: `Balance due before ${studioName}`,
-      text,
+      ...balance,
     });
     await admin
       .from("bookings")
@@ -470,21 +479,20 @@ export async function sendWinbacks() {
     const clientName = (row.customer_name as string) || "there";
     const pageUrl = `${origin}/book/${studio.slug}`;
     const portalUrl = await portalLine(email, origin);
-    const text = [
-      `${clientName}, it has been a while since your last visit with ${studioName}.`,
-      "",
-      "The page is open when you want the next date.",
-      pageUrl,
-      "",
-      `Your bookings: ${portalUrl}`,
-    ].join("\n");
+    const winback = heldEmail({
+      subject: `Book again with ${studioName}`,
+      preview: `It has been a while since your last visit with ${studioName}.`,
+      heading: "The page is still open.",
+      intro: `${clientName}, it has been a while since your last visit with ${studioName}. When you want the next date, the page is ready.`,
+      cta: { label: `Book with ${studioName}`, href: pageUrl },
+      paragraphs: [`Your bookings: ${portalUrl}`],
+    });
 
     await pingClient({
       email,
       phone: row.customer_phone as string | null,
       country: studio.country || "NG",
-      subject: `Book again with ${studioName}`,
-      text,
+      ...winback,
     });
 
     const { error: stampError } = await admin.from("client_winbacks").upsert({
@@ -506,15 +514,70 @@ async function skipIfMissing(job: () => Promise<{ sent: number }>) {
   }
 }
 
+export async function sendTrialNotices() {
+  if (!isResendConfigured()) return { sent: 0 };
+  const admin = createAdminSupabase();
+  const now = new Date();
+  const horizon = new Date(now.getTime() + 7 * DAY).toISOString();
+  const { data, error } = await admin
+    .from("profiles")
+    .select("id, display_name, plan_status, plan_expires_at, trial_notice_sent_at")
+    .eq("plan_status", "trialing")
+    .is("trial_notice_sent_at", null)
+    .gt("plan_expires_at", now.toISOString())
+    .lte("plan_expires_at", horizon)
+    .limit(BATCH);
+
+  if (error) return { sent: 0 };
+
+  const origin = publicAppUrl();
+  let sent = 0;
+  for (const row of data ?? []) {
+    const { data: userData } = await admin.auth.admin.getUserById(row.id as string);
+    const email = userData.user?.email;
+    if (!email) continue;
+    const daysLeft = Math.max(
+      1,
+      Math.ceil(
+        (new Date(row.plan_expires_at as string).getTime() - now.getTime()) /
+          DAY,
+      ),
+    );
+    const mail = trialWarningMail({
+      name: (row.display_name as string) || "there",
+      daysLeft,
+      billingUrl: `${origin}/dashboard/billing`,
+    });
+    try {
+      await sendMail({ to: email, ...mail });
+    } catch {
+      continue;
+    }
+    const stamp = await admin
+      .from("profiles")
+      .update({
+        trial_notice_sent_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", row.id)
+      .is("trial_notice_sent_at", null);
+    if (stamp.error) continue;
+    sent += 1;
+  }
+  return { sent };
+}
+
 export async function runBookingAutomations() {
   const reminders = await sendUpcomingReminders();
   const followups = await skipIfMissing(sendCompleteFollowups);
   const balances = await skipIfMissing(sendBalanceReminders);
   const winbacks = await skipIfMissing(sendWinbacks);
+  const trials = await skipIfMissing(sendTrialNotices);
   return {
     reminders: reminders.sent,
     followups: followups.sent,
     balances: balances.sent,
     winbacks: winbacks.sent,
+    trials: trials.sent,
   };
 }

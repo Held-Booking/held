@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ShareBar } from "@/components/dashboard/ShareBar";
 import { CopyDraft } from "@/components/dashboard/CopyDraft";
+import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import { HomeStats } from "@/components/dashboard/HomeStats";
 import { ReviewAsk } from "@/components/dashboard/ReviewAsk";
 import {
@@ -13,8 +13,7 @@ import {
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { pagePathLabel } from "@/lib/page-url";
-import { planDaysLeft, planHasGrowth, planIsLive } from "@/lib/plan";
+import { planHasGrowth, planIsLive } from "@/lib/plan";
 import { reviewTableMissing } from "@/lib/reviews";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { addCalendarDays, instantFromZoned, zonedParts } from "@/lib/timezone";
@@ -48,7 +47,6 @@ export default async function DashboardHomePage({
     { count: packageCount },
     { count: hourCount },
     { count: todayCount },
-    { data: nextBooking },
     { count: confirmedCount },
   ] = await Promise.all([
     supabase
@@ -66,15 +64,6 @@ export default async function DashboardHomePage({
       .eq("status", "confirmed")
       .gte("starts_at", dayStart.toISOString())
       .lt("starts_at", dayEnd.toISOString()),
-    supabase
-      .from("bookings")
-      .select("customer_name, starts_at, services(name)")
-      .eq("vendor_id", user.id)
-      .eq("status", "confirmed")
-      .gte("starts_at", now.toISOString())
-      .order("starts_at", { ascending: true })
-      .limit(1)
-      .maybeSingle(),
     supabase
       .from("bookings")
       .select("id", { count: "exact", head: true })
@@ -99,7 +88,6 @@ export default async function DashboardHomePage({
   const needsBank =
     PAYSTACK_COUNTRIES.has(country) && !profile.paystack_subaccount;
   const live = planIsLive(profile.plan_expires_at);
-  const daysLeft = planDaysLeft(profile.plan_expires_at);
   const paid =
     profile.plan_status === "active" || profile.plan_status === "canceled";
   const hasPackages = (packageCount ?? 0) > 0;
@@ -108,8 +96,6 @@ export default async function DashboardHomePage({
   const origin =
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
   const pageUrl = `${origin}/book/${profile.slug}`;
-  const shareUrl = `https://wa.me/?text=${encodeURIComponent(`Book with ${profile.display_name}: ${pageUrl}`)}`;
-  const emailShare = `mailto:?subject=${encodeURIComponent(`Book with ${profile.display_name}`)}&body=${encodeURIComponent(pageUrl)}`;
 
   let showReview = false;
   if (paid || (confirmedCount ?? 0) > 0) {
@@ -134,120 +120,18 @@ export default async function DashboardHomePage({
     }
   }
 
-  const nextService = nextBooking?.services as
-    | { name?: string }
-    | { name?: string }[]
-    | null
-    | undefined;
-  const nextName = Array.isArray(nextService)
-    ? nextService[0]?.name
-    : nextService?.name;
-
-  const steps = [
-    {
-      done: hasPackages,
-      href: "/dashboard/services",
-      label: t.dash.addPackage,
-    },
-    {
-      done: hasHours,
-      href: "/dashboard/availability",
-      label: t.dash.setHours,
-    },
-    {
-      done: !needsBank,
-      href: "/dashboard/settings",
-      label: t.dash.addBank,
-    },
-    {
-      done: Boolean(profile.whatsapp),
-      href: "/dashboard/settings",
-      label: t.dash.addWa,
-    },
-  ];
-
   return (
     <div>
-      <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-signal">
-        home
-      </p>
-      <h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
-        {profile.display_name}
-      </h1>
-      <p className="mt-2 text-sm text-dim">{pagePathLabel(origin, profile.slug as string)}</p>
-      <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-dim sm:text-base md:mx-0">
-        {ready && live
-          ? t.dash.pageReady
-          : ready && !live
-            ? t.dash.pausedPage
-            : t.dash.finishSetup}
-      </p>
-
-      <ShareBar
-        pageUrl={pageUrl}
-        shareUrl={shareUrl}
-        emailShare={emailShare}
-        viewHref={`/book/${profile.slug}`}
-        copyLabel={t.dash.copy}
-        copiedLabel={t.dash.copied}
-        shareLabel={t.dash.share}
-        emailLabel={t.dash.shareEmail}
-        viewLabel={t.dash.view}
+      <DashPageHeader
+        title={profile.display_name}
+        description={
+          ready && live
+            ? t.dash.pageReady
+            : ready && !live
+              ? t.dash.pausedPage
+              : t.dash.finishSetup
+        }
       />
-
-      {!ready ? (
-        <ul className="mx-auto mt-8 max-w-lg space-y-2 md:mx-0">
-          {steps.map((step) => (
-            <li key={step.label}>
-              <Link
-                href={step.href}
-                className="flex items-center justify-between rounded-2xl border border-line bg-void-2 px-4 py-3 text-sm"
-              >
-                <span>{step.label}</span>
-                <span className={step.done ? "text-signal" : "text-dim"}>
-                  {step.done ? t.dash.done : t.dash.open}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {needsBank ? (
-        <p className="mx-auto mt-6 max-w-lg rounded-xl border border-line bg-void-2 px-4 py-3 text-sm md:mx-0">
-          Deposits stay closed until you add a bank.{" "}
-          <Link href="/dashboard/settings" className="text-signal">
-            Add bank
-          </Link>
-        </p>
-      ) : null}
-      {!profile.plan_expires_at ? null : !paid && live ? (
-        <p className="mx-auto mt-6 max-w-lg rounded-xl border border-line bg-void-2 px-4 py-3 text-sm md:mx-0">
-          {daysLeft} day{daysLeft === 1 ? "" : "s"} left on the Held trial. Then{" "}
-          <Link href="/dashboard/billing" className="text-signal">
-            Starter $12 or Growth $29 a month
-          </Link>
-          .
-        </p>
-      ) : !live ? (
-        <p className="mx-auto mt-6 max-w-lg rounded-xl border border-line bg-void-2 px-4 py-3 text-sm md:mx-0">
-          The trial ended. Pay Held to keep taking deposits.{" "}
-          <Link href="/dashboard/billing" className="text-signal">
-            Billing
-          </Link>
-        </p>
-      ) : null}
-
-      {nextBooking ? (
-        <div className="mx-auto mt-8 max-w-lg rounded-2xl border border-line bg-void-2 px-4 py-4 md:mx-0">
-          <p className="text-xs uppercase tracking-[0.18em] text-dim">{t.dash.next}</p>
-          <p className="mt-2 font-medium">{nextBooking.customer_name as string}</p>
-          <p className="text-sm text-dim">
-            {nextName ?? "Package"} ·{" "}
-            {formatWhen(nextBooking.starts_at as string, timezone)}
-          </p>
-        </div>
-      ) : null}
 
       {range && summary ? (
         <HomeStats
@@ -263,7 +147,7 @@ export default async function DashboardHomePage({
           csvName={`held-${range.fromId}-to-${range.toId}.csv`}
         />
       ) : (
-        <div className="mx-auto mt-8 max-w-lg md:mx-0">
+        <div className="mt-8">
           <p className="text-sm text-dim">
             {(todayCount ?? 0) > 0
               ? `${todayCount} ${t.dash.bookingsToday}`

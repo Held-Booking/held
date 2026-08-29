@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { heldEmail } from "@/lib/email";
 import { sendMail } from "@/lib/mail";
 import { originFromRequest } from "@/lib/origin";
 import {
@@ -43,15 +44,17 @@ export async function POST(request: NextRequest) {
 
   const origin = originFromRequest(request);
   try {
+    const mail = heldEmail({
+      subject: "Your Held bookings",
+      preview: "A private link to every booking under this email. It works for 7 days.",
+      heading: "Your bookings are here.",
+      intro: "This link opens every booking under this email. No password. It works for 7 days.",
+      cta: { label: "Open your bookings", href: `${origin}/me/s/${token}` },
+      note: "If you did not ask for this, you can ignore the message.",
+    });
     await sendMail({
       to: email,
-      subject: "Your Held bookings",
-      text: [
-        "Open this link to see every booking under this email.",
-        "It works for 7 days. No password.",
-        "",
-        `${origin}/me/s/${token}`,
-      ].join("\n"),
+      ...mail,
     });
   } catch {
     // Same response either way so the form cannot probe who has bookings.

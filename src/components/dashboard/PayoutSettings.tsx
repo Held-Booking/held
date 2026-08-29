@@ -10,6 +10,7 @@ import {
   PAYSTACK_COUNTRIES,
 } from "@/lib/gateways";
 import { PasswordSettings } from "@/components/dashboard/PasswordSettings";
+import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import type { Messages } from "@/lib/i18n";
 
 type Bank = { name: string; code: string };
@@ -53,6 +54,8 @@ export function PayoutSettings({
   applePassLabel = "App password",
   appleSyncNote = null,
   passwordCopy,
+  hideChrome = false,
+  only,
 }: {
   country: string;
   currency: string;
@@ -92,6 +95,8 @@ export function PayoutSettings({
   email: string;
   displayName: string;
   slug: string;
+  hideChrome?: boolean;
+  only?: "profile" | "login" | "calendars" | "bank";
 }) {
   const paystackCountry = PAYSTACK_COUNTRIES.has(country.toUpperCase());
   const countryChoices = COUNTRIES.some((item) => item.id === country)
@@ -220,18 +225,26 @@ export function PayoutSettings({
     };
   }, [country, paystackCountry]);
 
+  const show = (section: "profile" | "login" | "calendars" | "bank") =>
+    !only || only === section;
+  const card = hideChrome
+    ? "space-y-4 overflow-hidden rounded-2xl border border-line bg-void p-4"
+    : "mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5";
+
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.32em] text-signal">
-        settings
-      </p>
-      <h1 className="mt-3 font-display text-3xl sm:text-4xl">Settings</h1>
-      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
-        Account, page, payout, and calendar. Clients never pick a gateway.
-      </p>
+      {hideChrome ? null : (
+        <DashPageHeader
+          title="Settings"
+          description="Account, page, payout, and calendar. Clients never pick a gateway."
+        />
+      )}
 
+      {show("profile") ? (
+      <>
       <form
-        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
+        id="account"
+        className={`${hideChrome ? "" : "mt-8"} scroll-mt-6 ${card}`}
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -242,7 +255,7 @@ export function PayoutSettings({
           });
         }}
       >
-        <h2 className="text-xl font-semibold tracking-tight lg:text-2xl">
+        <h2 className={hideChrome ? "text-base font-medium" : "text-xl font-semibold tracking-tight lg:text-2xl"}>
           Account
         </h2>
         <p className="text-sm text-dim">
@@ -284,29 +297,21 @@ export function PayoutSettings({
         </button>
       </form>
 
-      <div className="mt-10 h-px w-full bg-line" />
-
-      {passwordCopy ? (
-        <>
-          <div className="mt-8">
-            <PasswordSettings copy={passwordCopy} />
-          </div>
-        </>
-      ) : null}
-
       {error ? (
-        <p className="mt-6 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
+        <p className="mt-4 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
           {error}
         </p>
       ) : null}
       {saved ? (
-        <p className="mt-6 rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">
+        <p className="mt-4 rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">
           Settings saved.
         </p>
       ) : null}
 
+      {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
+
       <form
-        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
+        className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -343,10 +348,10 @@ export function PayoutSettings({
         </button>
       </form>
 
-      <div className="mt-10 h-px w-full bg-line" />
+      {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
       <form
-        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
+        className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -357,7 +362,7 @@ export function PayoutSettings({
           });
         }}
       >
-        <h2 className="font-display text-xl lg:text-2xl">Your page</h2>
+        {hideChrome ? null : <h2 className="font-display text-xl lg:text-2xl">Your page</h2>}
         <p className="text-sm text-dim">
           A short intro clients read before they book. Leave it blank if the name is enough.
         </p>
@@ -381,10 +386,10 @@ export function PayoutSettings({
         </button>
       </form>
 
-      <div className="mt-10 h-px w-full bg-line" />
+      {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
       <form
-        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
+        className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -395,7 +400,7 @@ export function PayoutSettings({
           });
         }}
       >
-        <h2 className="font-display text-xl lg:text-2xl">Photo</h2>
+        <h2 className={hideChrome ? "text-base font-medium" : "font-display text-xl lg:text-2xl"}>Photo</h2>
         <p className="text-sm text-dim">
           One face or mark on the booking page. JPG, PNG, or WebP. Under 1.5 MB.
         </p>
@@ -418,10 +423,10 @@ export function PayoutSettings({
         </button>
       </form>
 
-      <div className="mt-10 h-px w-full bg-line" />
+      {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
       <form
-        className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
+        className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
         action={(formData) => {
           setError(null);
           setSaved(false);
@@ -432,7 +437,7 @@ export function PayoutSettings({
           });
         }}
       >
-        <h2 className="font-display text-xl lg:text-2xl">WhatsApp</h2>
+        <h2 className={hideChrome ? "text-base font-medium" : "font-display text-xl lg:text-2xl"}>WhatsApp</h2>
         <p className="text-sm text-dim">
           Clients tap this after they pay. You get a chat link on each booking too.
         </p>
@@ -455,12 +460,20 @@ export function PayoutSettings({
           {pending ? "Saving..." : "Save WhatsApp"}
         </button>
       </form>
+      </>
+      ) : null}
 
-      <div className="mt-10 h-px w-full bg-line" />
+      {show("login") && passwordCopy ? (
+        <div id="login" className={hideChrome ? "" : "mt-8 scroll-mt-6"}>
+          <PasswordSettings copy={passwordCopy} />
+        </div>
+      ) : null}
 
+      {show("bank") ? (
+      <div id="bank" className="scroll-mt-6">
       {paystackCountry ? (
         <form
-          className="mt-8 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5"
+          className={`${hideChrome ? "" : "mt-8"} ${card}`}
           action={(formData) => {
             setError(null);
             setSaved(false);
@@ -561,9 +574,13 @@ export function PayoutSettings({
           </p>
         </div>
       )}
+      </div>
+      ) : null}
 
-      <div className="mt-10 h-px w-full bg-line" />
-      <div className="mt-8">
+      {show("calendars") ? (
+      <div id="calendars" className={hideChrome ? "space-y-8" : "mt-10 scroll-mt-6"}>
+      {hideChrome ? null : <div className="h-px w-full bg-line" />}
+      <div className={hideChrome ? "" : "mt-8"}>
         <h2 className="font-display text-xl lg:text-2xl">{googleTitle}</h2>
         <p className="mt-3 text-sm text-dim">
           {googleOn ? googleOnCopy : googleOffCopy}
@@ -740,6 +757,8 @@ export function PayoutSettings({
           </p>
         )}
       </div>
+      </div>
+      ) : null}
     </div>
   );
 }

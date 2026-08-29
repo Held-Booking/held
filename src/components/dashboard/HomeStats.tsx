@@ -66,16 +66,40 @@ export function HomeStats({
       : `${Math.round(summary.noShowRate * 100)}%`;
 
   return (
-    <section className="mt-10">
-      <div className="flex flex-col items-center gap-3 md:flex-row md:items-end md:justify-between">
+    <section className="mt-8">
+      <div className="flex flex-col gap-4 border-b border-line pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 className="font-display text-xl lg:text-2xl">The board</h2>
-          <p className="mt-1 text-sm text-dim">
-            {label}
-            {todayCount > 0 ? ` · ${todayCount} today` : ""}
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-dim">
+            Performance
           </p>
+          <h2 className="mt-1 font-display text-xl tracking-tight lg:text-2xl">
+            {label}
+          </h2>
+          {todayCount > 0 ? (
+            <p className="mt-1 text-sm text-dim">{todayCount} confirmed today</p>
+          ) : null}
         </div>
-        <ExportCsv csv={csv} filename={csvName} />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="hidden rounded-xl border border-line bg-void p-0.5 sm:inline-flex">
+            {FILTERS.map((item) => {
+              const on = rangeId === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={rangeHref(item.id)}
+                  aria-current={on ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-9 items-center rounded-[10px] px-3 text-sm",
+                    on ? "bg-void-2 font-medium text-paper shadow-sm" : "text-dim hover:text-paper",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+          <ExportCsv csv={csv} filename={csvName} />
+        </div>
       </div>
 
       <div className="mt-4 sm:hidden">
@@ -86,7 +110,7 @@ export function HomeStats({
           id="board-range"
           value={rangeId}
           onChange={(event) => router.push(rangeHref(event.target.value as DashRangeId))}
-          className="min-h-11 w-full rounded-xl border border-line bg-void-2 px-3 text-sm text-paper"
+          className="min-h-11 w-full rounded-xl border border-line bg-void px-3 text-sm text-paper"
         >
           {FILTERS.map((item) => (
             <option key={item.id} value={item.id}>
@@ -97,24 +121,6 @@ export function HomeStats({
             <option value="custom">Custom</option>
           ) : null}
         </select>
-      </div>
-      <div className="mt-4 hidden flex-wrap gap-1.5 sm:flex">
-        {FILTERS.map((item) => {
-          const on = rangeId === item.id;
-          return (
-            <Link
-              key={item.id}
-              href={rangeHref(item.id)}
-              aria-current={on ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-10 items-center rounded-full px-3 text-sm",
-                on ? "bg-paper text-void" : "border border-line text-dim hover:text-paper",
-              )}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
       </div>
 
       <form
@@ -129,7 +135,7 @@ export function HomeStats({
             type="date"
             name="from"
             defaultValue={fromId}
-            className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-void-2 px-3 text-sm text-paper sm:w-auto sm:rounded-full"
+            className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-void px-3 text-sm text-paper sm:w-auto"
           />
         </label>
         <label className="text-start text-xs text-dim">
@@ -138,19 +144,19 @@ export function HomeStats({
             type="date"
             name="to"
             defaultValue={toId}
-            className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-void-2 px-3 text-sm text-paper sm:w-auto sm:rounded-full"
+            className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-void px-3 text-sm text-paper sm:w-auto"
           />
         </label>
         <button
           type="submit"
           className={cn(
-            "min-h-11 rounded-xl px-4 text-sm sm:rounded-full",
+            "min-h-11 rounded-xl px-4 text-sm",
             rangeId === "custom"
               ? "bg-paper text-void"
               : "border border-line text-dim",
           )}
         >
-          Custom
+          Apply
         </button>
       </form>
 
@@ -158,7 +164,7 @@ export function HomeStats({
         Taken in is deposits plus rest paid, by visit date. Pending stays off the count.
       </p>
 
-      <ul className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line xl:grid-cols-4">
         <Card
           label="Taken in"
           value={formatMoney(summary.takenInCents / 100, currency)}
@@ -174,7 +180,7 @@ export function HomeStats({
           hint={
             summary.noShow > 0
               ? `${summary.noShow} of ${summary.completed + summary.noShow} closed`
-              : undefined
+              : "None in this range"
           }
         />
         <Card label="Most booked" value={summary.topPackage ?? "—"} />
@@ -184,6 +190,23 @@ export function HomeStats({
       <PackageBars rows={summary.packages} />
       <Recent rows={summary.recent} timezone={timezone} currency={currency} />
     </section>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const label = statusLabel(status);
+  const tone =
+    status === "completed"
+      ? "bg-signal/12 text-signal"
+      : status === "no_show"
+        ? "bg-paper/8 text-dim"
+        : status === "pending"
+          ? "border border-line text-dim"
+          : "bg-mist text-paper";
+  return (
+    <span className={cn("inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium", tone)}>
+      {label}
+    </span>
   );
 }
 
@@ -197,12 +220,12 @@ function Card({
   hint?: string;
 }) {
   return (
-    <li className="min-w-0 overflow-hidden rounded-2xl border border-line bg-void-2 p-4 md:text-start">
-      <p className="text-[10px] uppercase tracking-[0.16em] text-dim">{label}</p>
-      <p className="mt-2 break-words font-display text-xl leading-tight tracking-tight sm:text-2xl">
+    <li className="min-w-0 bg-void-2 p-3 sm:p-4 md:text-start">
+      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-dim">{label}</p>
+      <p className="mt-2 break-words font-medium text-[1.2rem] leading-tight tabular-nums tracking-tight sm:text-[1.65rem]">
         {value}
       </p>
-      {hint ? <p className="mt-1 text-xs text-dim">{hint}</p> : null}
+      {hint ? <p className="mt-1 break-words text-xs text-dim">{hint}</p> : null}
     </li>
   );
 }
@@ -370,7 +393,7 @@ function Recent({
   return (
     <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-4 text-start sm:p-5">
       <div className="flex flex-col items-center gap-1 md:flex-row md:items-baseline md:justify-between">
-        <h3 className="font-display text-lg">Recent</h3>
+        <h3 className="text-sm font-medium">Recent activity</h3>
         <Link href="/dashboard/bookings" className="text-sm text-signal">
           All bookings
         </Link>
@@ -396,7 +419,9 @@ function Recent({
                     <td className="py-3 pr-3 font-medium">{row.name}</td>
                     <td className="py-3 pr-3 text-dim">{row.packageName}</td>
                     <td className="py-3 pr-3 text-dim">{formatWhen(row.startsAt, timezone)}</td>
-                    <td className="py-3 pr-3 text-signal">{statusLabel(row.status)}</td>
+                    <td className="py-3 pr-3">
+                      <StatusBadge status={row.status} />
+                    </td>
                     <td className="py-3 text-end tabular-nums">
                       {formatMoney(takenInCents(row) / 100, currency)}
                     </td>
@@ -415,8 +440,8 @@ function Recent({
                   <p className="min-w-0 break-words text-[15px] font-medium leading-snug">
                     {row.name}
                   </p>
-                  <p className="shrink-0 text-xs uppercase tracking-[0.16em] text-signal">
-                    {statusLabel(row.status)}
+                  <p className="shrink-0">
+                    <StatusBadge status={row.status} />
                   </p>
                 </div>
                 <p className="mt-1 break-words text-sm leading-5 text-dim">

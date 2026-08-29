@@ -81,7 +81,6 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <CategoryEditor initial={categories} />
       <PackageEditor
         initial={initial}
         categories={categories}
@@ -90,6 +89,7 @@ export default async function ServicesPage() {
         zoomOn={Boolean(zoomRow?.zoom_refresh_token)}
         growth={planHasGrowth(profile)}
       />
+      <CategoryEditor initial={categories} />
       <PackageDraft
         currency={(profile.currency as string) || "NGN"}
         bio={profile.bio}

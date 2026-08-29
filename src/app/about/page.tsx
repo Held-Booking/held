@@ -90,7 +90,7 @@ export default function AboutPage() {
               . That inbox is for the product, not for a booking with a professional.
             </p>
             <p className="mt-3">
-              Anyone who sells a real hour. Held is for professionals across Africa. We grow by trade, then by city.
+              Professionals who take deposits in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Clients can book from anywhere. We grow by trade, then by city.
             </p>
           </section>
 

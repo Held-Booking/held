@@ -10,16 +10,18 @@ const OPTIONS = timeOptions();
 export function BlockEditor({
   initial,
   timezone,
+  compact = false,
 }: {
   initial: Array<{ id: string; startsAt: string; endsAt: string; reason: string }>;
   timezone: string;
+  compact?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="mt-14">
-      <h2 className="font-display text-2xl sm:text-3xl">Closed days</h2>
+    <div className={compact ? "mt-8" : "mt-14"}>
+      <h2 className={compact ? "text-base font-medium" : "font-display text-2xl sm:text-3xl"}>Closed days</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-dim lg:mx-0">
         Block a Saturday, a window, or a trip. Those times will not be offered.
       </p>

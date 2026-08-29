@@ -14,9 +14,13 @@ import { cn } from "@/lib/utils";
 export function LanguageSwitcher({
   current,
   className = "",
+  variant = "compact",
+  label,
 }: {
   current: Locale;
   className?: string;
+  variant?: "compact" | "field";
+  label?: string;
 }) {
   const id = useId();
   const router = useRouter();
@@ -24,8 +28,8 @@ export function LanguageSwitcher({
 
   return (
     <div className={className}>
-      <label className="sr-only" htmlFor={id}>
-        Language
+      <label className={variant === "field" ? "block text-sm text-dim" : "sr-only"} htmlFor={id}>
+        {label ?? "Language"}
       </label>
       <select
         id={id}
@@ -44,13 +48,15 @@ export function LanguageSwitcher({
           });
         }}
         className={cn(
-          "min-h-9 min-w-[3.25rem] appearance-none rounded-[12px] border-0 bg-transparent px-2.5 text-center text-[11px] font-semibold tracking-[0.14em] text-paper",
+          variant === "field"
+            ? "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-3 text-base text-paper"
+            : "min-h-9 min-w-[3.25rem] appearance-none rounded-[12px] border-0 bg-transparent px-2.5 text-center text-[11px] font-semibold tracking-[0.14em] text-paper",
           pending && "opacity-50",
         )}
       >
         {LOCALES.map((item) => (
           <option key={item} value={item}>
-            {LOCALE_CODES[item]}
+            {variant === "field" ? LOCALE_LABELS[item] : LOCALE_CODES[item]}
           </option>
         ))}
       </select>

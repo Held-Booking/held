@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardShell, type DashLabels } from "@/components/dashboard/DashboardShell";
 import { SetupNotice } from "@/components/dashboard/SetupNotice";
-import { dict } from "@/lib/i18n";
+import { loadDashRail } from "@/lib/dashboard-rail";
+import { dict, type Messages } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { NOINDEX } from "@/lib/seo";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
-import { loadVendor } from "@/lib/supabase/vendor";
+import { loadVendor, requireVendor } from "@/lib/supabase/vendor";
+import { getDashTheme } from "@/lib/theme-server";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { robots: NOINDEX };
@@ -16,11 +18,20 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const [lang, theme] = await Promise.all([getLang(), getDashTheme()]);
+  const t = dict(lang);
+  const labels = shellLabels(t.dash);
+
   if (!isSupabaseConfigured()) {
-    const lang = await getLang();
-    const t = dict(lang);
     return (
-      <DashboardShell lang={lang} labels={shellLabels(t.dash)}>
+      <DashboardShell
+        lang={lang}
+        labels={labels}
+        displayName="Held"
+        pageHref="/"
+        theme={theme}
+        rail={null}
+      >
         <SetupNotice
           title="Keys missing"
           body="Held needs a .env.local file with your Supabase URL and anon key. The URL must start with https://"
@@ -29,15 +40,18 @@ export default async function DashboardLayout({
     );
   }
 
-  const [{ user, profile, schemaError }, lang] = await Promise.all([
-    loadVendor(),
-    getLang(),
-  ]);
+  const { user, profile, schemaError } = await loadVendor();
   if (!user) redirect("/login");
   if (!profile && isMissingSchema(schemaError)) {
-    const t = dict(lang);
     return (
-      <DashboardShell lang={lang} labels={shellLabels(t.dash)}>
+      <DashboardShell
+        lang={lang}
+        labels={labels}
+        displayName="Held"
+        pageHref="/"
+        theme={theme}
+        rail={null}
+      >
         <SetupNotice
           title="Tables missing"
           body="The SQL has to run inside your Supabase project. sqliteonline.com is a different database, so those tables never existed here."
@@ -48,26 +62,48 @@ export default async function DashboardLayout({
 
   if (!profile?.slug) redirect("/onboarding");
 
-  const t = dict(lang);
+  const vendor = await requireVendor();
+  const rail = await loadDashRail({
+    supabase: vendor.supabase,
+    profile: vendor.profile,
+    labels: {
+      yourPage: t.dash.yourPage,
+      view: t.dash.view,
+      copy: t.dash.copy,
+      copied: t.dash.copied,
+      share: t.dash.share,
+      shareEmail: t.dash.shareEmail,
+      getStarted: t.dash.getStarted,
+      done: t.dash.done,
+      open: t.dash.open,
+      next: t.dash.next,
+      help: t.footer.help,
+      upgrade: t.dash.upgrade,
+      addPackage: t.dash.addPackage,
+      setHours: t.dash.setHours,
+      addBank: t.dash.addBank,
+      connectGoogle: t.dash.connectGoogle,
+      addWa: t.dash.addWa,
+      billing: t.dash.billing,
+    },
+  });
+
   return (
-    <DashboardShell lang={lang} labels={shellLabels(t.dash)}>
+    <DashboardShell
+      lang={lang}
+      labels={labels}
+      displayName={vendor.profile.display_name || "Held"}
+      photoUrl={vendor.profile.logo_url}
+      pageHref={`/book/${vendor.profile.slug}`}
+      theme={theme}
+      rail={rail}
+    >
       {children}
     </DashboardShell>
   );
 }
 
-function shellLabels(dash: {
-  today: string;
-  bookings: string;
-  packages: string;
-  storefront: string;
-  hours: string;
-  billing: string;
-  settings: string;
-  logout: string;
-  menu: string;
-  close: string;
-}) {
+function shellLabels(dash: Messages["dash"]): DashLabels {
   return {
     today: dash.today,
     bookings: dash.bookings,
@@ -79,5 +115,12 @@ function shellLabels(dash: {
     logout: dash.logout,
     menu: dash.menu,
     close: dash.close,
+    more: dash.more,
+    upgrade: dash.upgrade,
+    view: dash.view,
+    theme: dash.theme,
+    themeLight: dash.themeLight,
+    themeDark: dash.themeDark,
+    themeSystem: dash.themeSystem,
   };
 }

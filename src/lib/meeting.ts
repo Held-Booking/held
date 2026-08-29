@@ -25,6 +25,22 @@ function durationMin(start: string, end: string) {
   return Math.max(1, Math.round(ms / 60000));
 }
 
+async function persistZoomRefresh(
+  admin: Admin,
+  vendorId: string,
+  previous: string,
+  next?: string,
+) {
+  if (!next || next === previous) return;
+  await admin
+    .from("profiles")
+    .update({
+      zoom_refresh_token: next,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", vendorId);
+}
+
 async function stampMeeting(
   admin: Admin,
   bookingId: string,
@@ -110,16 +126,23 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
 
   if (kind === "zoom" && profile.zoom_refresh_token) {
     try {
+      const zoomToken = profile.zoom_refresh_token as string;
       if (zoomId) {
-        await updateZoomMeeting({
-          refreshToken: profile.zoom_refresh_token as string,
+        const updated = await updateZoomMeeting({
+          refreshToken: zoomToken,
           meetingId: zoomId,
           start: booking.starts_at as string,
           durationMin: minutes,
         });
+        await persistZoomRefresh(
+          admin,
+          booking.vendor_id as string,
+          zoomToken,
+          updated?.refresh,
+        );
       } else if (growth) {
         const created = await createZoomMeeting({
-          refreshToken: profile.zoom_refresh_token as string,
+          refreshToken: zoomToken,
           topic: title,
           start: booking.starts_at as string,
           durationMin: minutes,
@@ -128,6 +151,12 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
           zoomId = created.id;
           meetingUrl = created.joinUrl;
           meetingPass = created.password;
+          await persistZoomRefresh(
+            admin,
+            booking.vendor_id as string,
+            zoomToken,
+            created.refresh,
+          );
         }
       }
     } catch (err) {
@@ -280,8 +309,15 @@ export async function removeBookingMeeting(admin: Admin, bookingId: string) {
     .eq("id", booking.vendor_id)
     .maybeSingle();
   if (!profile?.zoom_refresh_token) return;
-  await deleteZoomMeeting({
-    refreshToken: profile.zoom_refresh_token as string,
+  const zoomToken = profile.zoom_refresh_token as string;
+  const deleted = await deleteZoomMeeting({
+    refreshToken: zoomToken,
     meetingId: booking.zoom_meeting_id as string,
   });
+  await persistZoomRefresh(
+    admin,
+    booking.vendor_id as string,
+    zoomToken,
+    deleted?.refresh,
+  );
 }

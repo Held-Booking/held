@@ -13,6 +13,7 @@ import {
   updateFaq,
   updateQuote,
 } from "@/app/dashboard/actions";
+import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import {
   ABOUT_MAX,
   ATTRIBUTION_MAX,
@@ -81,13 +82,10 @@ export function StorefrontEditor({
 
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.32em] text-signal">
-        page
-      </p>
-      <h1 className="mt-3 font-display text-3xl sm:text-4xl">Your page</h1>
-      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
-        Copy above the booking form. Name, intro, and photo stay in Settings.
-      </p>
+      <DashPageHeader
+        title="Your page"
+        description="Copy above the booking form. Name, intro, and photo stay in Settings."
+      />
 
       {error ? (
         <p className="mt-6 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">

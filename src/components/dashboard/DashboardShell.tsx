@@ -1,15 +1,27 @@
 "use client";
 
+import {
+  CalendarBlank,
+  GearSix,
+  House,
+  List,
+  Package,
+  SignOut,
+  Storefront,
+  X,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
-import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { DashRightRail } from "@/components/dashboard/DashRightRail";
+import type { DashRailModel } from "@/lib/dashboard-rail";
 import type { Locale } from "@/lib/i18n";
+import { paintDashTheme, type DashTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-type Labels = {
+export type DashLabels = {
   today: string;
   bookings: string;
   packages: string;
@@ -20,29 +32,56 @@ type Labels = {
   logout: string;
   menu: string;
   close: string;
+  more: string;
+  upgrade: string;
+  view: string;
+  theme: string;
+  themeLight: string;
+  themeDark: string;
+  themeSystem: string;
 };
 
+const PRIMARY = [
+  { href: "/dashboard", key: "today" as const, Icon: House },
+  { href: "/dashboard/bookings", key: "bookings" as const, Icon: CalendarBlank },
+  { href: "/dashboard/services", key: "packages" as const, Icon: Package },
+  { href: "/dashboard/storefront", key: "storefront" as const, Icon: Storefront },
+];
+
 export function DashboardShell({
-  lang,
+  lang: _lang,
   labels,
+  displayName,
+  photoUrl,
+  pageHref: _pageHref,
+  theme,
+  rail,
   children,
 }: {
   lang: Locale;
-  labels: Labels;
+  labels: DashLabels;
+  displayName: string;
+  photoUrl?: string | null;
+  pageHref: string;
+  theme: DashTheme;
+  rail: DashRailModel | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const panelId = useId();
   const [open, setOpen] = useState(false);
-  const links = [
-    { href: "/dashboard", label: labels.today },
-    { href: "/dashboard/bookings", label: labels.bookings },
-    { href: "/dashboard/services", label: labels.packages },
-    { href: "/dashboard/storefront", label: labels.storefront },
-    { href: "/dashboard/availability", label: labels.hours },
-    { href: "/dashboard/billing", label: labels.billing },
-    { href: "/dashboard/settings", label: labels.settings },
-  ];
+
+  useEffect(() => {
+    paintDashTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (theme !== "system") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => paintDashTheme("system");
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [theme]);
 
   useEffect(() => {
     setOpen(false);
@@ -61,143 +100,176 @@ export function DashboardShell({
     };
   }, [open]);
 
+  const nav = (
+    <nav className="flex flex-col gap-0.5">
+      {PRIMARY.map((item) => (
+        <SideLink
+          key={item.href}
+          href={item.href}
+          label={labels[item.key]}
+          Icon={item.Icon}
+          on={isOn(pathname, item.href)}
+        />
+      ))}
+    </nav>
+  );
+
+  const footer = (
+    <div className="space-y-0.5">
+      <SideLink
+        href="/dashboard/settings"
+        label={labels.settings}
+        Icon={GearSix}
+        on={pathname.startsWith("/dashboard/settings")}
+      />
+      <SignOutButton label={labels.logout} compact icon={<SignOut size={18} weight="fill" />} />
+    </div>
+  );
+
+  const identity = (
+    <div className="flex min-w-0 items-center gap-2.5 px-2 py-2">
+      <DashAvatar name={displayName} photoUrl={photoUrl} />
+      <p className="min-w-0 flex-1 truncate text-sm font-medium">{displayName}</p>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-dvh flex-1 flex-col overflow-x-clip bg-void md:flex-row">
-      <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-3 border-b border-line bg-void-2 px-5 md:hidden">
-        <Link href="/" className="inline-flex min-w-0 items-center">
-          <BrandWordmark className="text-[1.4rem]" />
+    <div
+      id="dash-app"
+      data-theme={theme}
+      data-theme-pref={theme}
+      className="flex h-dvh min-h-0 flex-col overflow-hidden bg-void text-paper lg:flex-row"
+    >
+      <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-void-2 px-3 pt-[env(safe-area-inset-top)] sm:px-4 lg:hidden">
+        <Link href="/dashboard" className="inline-flex min-w-0 items-center">
+          <BrandWordmark className="truncate text-[1.25rem] sm:text-[1.35rem]" />
         </Link>
         <button
           type="button"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-paper hover:bg-void"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-paper hover:bg-void"
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={open ? labels.close : labels.menu}
           onClick={() => setOpen(true)}
         >
-          <MenuGlyph />
+          <List size={20} weight="bold" />
         </button>
       </header>
+
+      {open ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-paper/20 lg:hidden"
+          aria-label={labels.close}
+          onClick={() => setOpen(false)}
+        />
+      ) : null}
 
       <div
         id={panelId}
         className={cn(
-          "fixed inset-0 z-50 flex flex-col bg-void-2 md:hidden",
-          open ? "pointer-events-auto" : "pointer-events-none",
+          "fixed inset-y-0 left-0 z-50 flex w-[min(19.5rem,88vw)] flex-col border-r border-line bg-void-2 pt-[env(safe-area-inset-top)] shadow-[8px_0_32px_-18px_rgba(7,26,49,0.35)] lg:hidden",
+          open ? "translate-x-0" : "-translate-x-full",
         )}
         aria-hidden={!open}
         {...(!open ? { inert: true } : {})}
-        style={{
-          transform: open ? "translateY(0)" : "translateY(-8px)",
-          opacity: open ? 1 : 0,
-          transition: "opacity 180ms ease, transform 180ms ease",
-        }}
+        style={{ transition: "transform 180ms ease" }}
       >
-        <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-5 pt-[env(safe-area-inset-top)]">
-          <Link href="/" className="inline-flex min-w-0 items-center">
-            <BrandWordmark className="text-[1.4rem]" />
-          </Link>
+        <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 px-2 sm:px-3">
+          <div className="min-w-0 flex-1">{identity}</div>
           <button
             type="button"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-paper"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-paper"
             aria-label={labels.close}
             tabIndex={open ? 0 : -1}
             onClick={() => setOpen(false)}
           >
-            <CloseGlyph />
+            <X size={18} weight="bold" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4">
-          <NavList links={links} pathname={pathname} rows />
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
+          {nav}
         </div>
-        <div className="shrink-0 space-y-3 border-t border-line bg-mist px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-          <LanguageSwitcher current={lang} className="text-center" />
-          <SignOutButton label={labels.logout} />
+        <div className="border-t border-line px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {footer}
         </div>
       </div>
 
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-void-2 px-5 py-6 md:flex">
-        <Link href="/" className="inline-flex items-center">
-          <BrandWordmark className="text-[1.5rem]" />
+      <aside className="hidden h-full w-[15.75rem] shrink-0 flex-col border-r border-line bg-void-2 px-3 py-4 lg:flex">
+        <Link href="/dashboard" className="mb-5 inline-flex px-2">
+          <BrandWordmark className="text-[1.45rem]" />
         </Link>
-        <NavList links={links} pathname={pathname} className="mt-8" />
-        <div className="mt-auto space-y-3 border-t border-line pt-4">
-          <LanguageSwitcher current={lang} className="text-start" />
-          <SignOutButton label={labels.logout} />
-        </div>
+        {identity}
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">{nav}</div>
+        <div className="mt-auto border-t border-line pt-3">{footer}</div>
       </aside>
 
-      <div className="min-w-0 flex-1 overflow-x-clip px-5 py-7 sm:px-8 sm:py-8 lg:px-10">
-        <div className="dash-canvas mx-auto w-full max-w-6xl text-center md:text-start">
-          {children}
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div className="min-h-0 min-w-0 flex-1 overflow-x-clip overflow-y-auto p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 lg:p-5">
+          <div className="mx-auto flex w-full min-w-0 max-w-[88rem] flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start lg:gap-5">
+            <div className="dash-stage dash-canvas min-w-0 flex-1 p-3 text-start sm:p-6 lg:p-7">
+              {children}
+            </div>
+            {rail ? (
+              <DashRightRail
+                rail={rail}
+                className="min-w-0 lg:sticky lg:top-0 lg:w-[18.5rem] lg:shrink-0"
+              />
+            ) : null}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function NavList({
-  links,
-  pathname,
-  className,
-  rows,
+function DashAvatar({ name, photoUrl }: { name: string; photoUrl?: string | null }) {
+  const [broken, setBroken] = useState(false);
+  const letter = name.trim().slice(0, 1).toUpperCase() || "H";
+  if (photoUrl && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photoUrl}
+        alt=""
+        className="size-8 shrink-0 rounded-full object-cover"
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+  return (
+    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-signal/15 text-xs font-semibold text-paper">
+      {letter}
+    </span>
+  );
+}
+
+function SideLink({
+  href,
+  label,
+  Icon,
+  on,
 }: {
-  links: Array<{ href: string; label: string }>;
-  pathname: string;
-  className?: string;
-  rows?: boolean;
+  href: string;
+  label: string;
+  Icon: typeof House;
+  on: boolean;
 }) {
   return (
-    <nav className={cn("flex flex-col", rows && "border-t border-line", className)}>
-      {links.map((link) => {
-        const on =
-          link.href === "/dashboard"
-            ? pathname === "/dashboard"
-            : pathname.startsWith(link.href);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            prefetch={false}
-            className={cn(
-              "flex min-h-11 items-center px-3 text-[15px]",
-              rows ? "border-b border-line" : "rounded-xl",
-              on ? "bg-paper text-void" : "text-dim hover:bg-void hover:text-paper",
-              rows && on && "bg-transparent font-medium text-paper",
-            )}
-          >
-            {link.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <Link
+      href={href}
+      prefetch={false}
+      className={cn(
+        "flex min-h-10 min-w-0 items-center gap-2.5 rounded-xl px-2.5 text-sm",
+        on ? "bg-signal/15 font-medium text-paper" : "text-dim hover:bg-void hover:text-paper",
+      )}
+    >
+      <Icon size={18} weight="fill" className="shrink-0" />
+      <span className="truncate">{label}</span>
+    </Link>
   );
 }
 
-function MenuGlyph() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
-      <path
-        d="M2.5 5h13 M2.5 9h13 M2.5 13h13"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function CloseGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-      <path
-        d="M2.5 2.5 L13.5 13.5 M13.5 2.5 L2.5 13.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+function isOn(pathname: string, href: string) {
+  return href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 }

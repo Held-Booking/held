@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { cancelPlan, startPlan } from "@/app/dashboard/actions";
 import { PRICE } from "@/lib/constants";
+import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import type { PlanTier } from "@/lib/plan";
 import { cn, formatMoney } from "@/lib/utils";
 
@@ -41,14 +42,10 @@ export function BillingPanel({
 
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.32em] text-signal">
-        billing
-      </p>
-      <h1 className="mt-3 font-display text-3xl sm:text-4xl">Held</h1>
-      <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
-        This is Held’s fee. It lands with Held, not in your bank. Client deposits stay on your account.
-        Switching starts a new Paystack plan. Existing packs, series, and portal data stay.
-      </p>
+      <DashPageHeader
+        title="Billing"
+        description="This is Held’s fee. It lands with Held, not in your bank. Client deposits stay on your account. Switching starts a new Paystack plan. Existing packs, series, and portal data stay."
+      />
 
       {error ? (
         <p className="mt-6 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
@@ -56,13 +53,24 @@ export function BillingPanel({
         </p>
       ) : null}
 
-      <p className="mt-6 text-sm">
-        {paid
-          ? `You are on ${tier === "growth" ? "Growth" : "Starter"} ${interval === "yearly" ? "yearly" : "monthly"}. Paid through ${expiresLabel}.`
-          : live
+      {paid ? (
+        <p className="mt-6 text-sm">
+          {`You are on ${tier === "growth" ? "Growth" : "Starter"} ${interval === "yearly" ? "yearly" : "monthly"}. Paid through ${expiresLabel}.`}
+        </p>
+      ) : (
+        <p
+          className={cn(
+            "mt-6 rounded-2xl border px-4 py-3 text-sm leading-relaxed",
+            live && daysLeft <= 7
+              ? "dash-trial-alert dash-trial-copy"
+              : "border-line",
+          )}
+        >
+          {live
             ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on the trial. Growth features are on until then.`
             : "The trial ended. Pay Held to keep taking deposits. Your dashboard stays open. The public link is paused."}
-      </p>
+        </p>
+      )}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <PlanCard

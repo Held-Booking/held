@@ -47,7 +47,7 @@ const HELP_FAQS = [
   },
   {
     q: "How do video calls work?",
-    a: "Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. When the deposit is paid, Held makes a join link and puts it in the mail, WhatsApp, and the calendar.",
+    a: "Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. On Growth, and during the 14-day trial, a paid booking can get a join link in the mail and on the calendar. Starter still takes in-person bookings with a deposit.",
   },
   {
     q: "Can I connect Google Calendar?",
@@ -131,9 +131,29 @@ export default function HelpPage() {
         .
       </p>
 
+      <h2 id="zoom" className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Zoom</h2>
+      <p>
+        Held is not Zoom. Zoom runs the call. Held only asks Zoom for a join link after a deposit is paid.
+      </p>
+      <p>
+        Add: sign in to Held, open Settings, then Calendars, then Connect Zoom. Sign in to Zoom and tap Allow. You return to Held. Join links are on Growth, and during the 14-day trial.
+      </p>
+      <p>
+        Use: in Packages, mark a package as a video call and pick Zoom. When a client pays the deposit, Held creates a Zoom meeting. The join link is in the confirmation mail and in reminders.
+      </p>
+      <p>
+        Remove from Held: Settings, Calendars, disconnect Zoom. Held stops creating meetings. Meetings already in Zoom stay there until you delete them in Zoom.
+      </p>
+      <p>
+        Remove from Zoom: Zoom App Marketplace, Manage, Added Apps, Held, Remove. Then disconnect Zoom in Held Settings too, so the page does not still say connected.
+      </p>
+      <p>
+        If Connect Zoom fails, open Held on https://www.bookheld.app, not a preview URL. Write to {CONTACT.email} from the email on the Held account. Support hours: {CONTACT.hours}. First reply is usually the same working day.
+      </p>
+
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do video calls work?</h2>
       <p>
-        Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. When the deposit is paid, Held makes a join link and puts it in the mail, WhatsApp, and the calendar. Held is not Zoom and not Google. Those tools run their own calls.
+        Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. On Growth, and during the 14-day trial, a paid booking can get a join link in the mail and on the calendar. Starter still takes in-person bookings with a deposit. Held is not Zoom and not Google. Those tools run their own calls.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I paid but it is not locked</h2>

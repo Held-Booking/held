@@ -37,7 +37,7 @@ export function CategoryEditor({ initial }: { initial: CategoryRow[] }) {
   }
 
   return (
-    <section className="mb-12">
+    <section className="mt-12">
       <p className="text-[10px] uppercase tracking-[0.32em] text-signal">
         categories
       </p>
