@@ -1,9 +1,6 @@
 import { listVendorSlots } from "@/lib/availability";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
-import {
-  removeBookingApple,
-  removeBookingMeeting,
-} from "@/lib/meeting";
+import { removeBookingMeeting } from "@/lib/meeting";
 import { timeToMinutes } from "@/lib/schedule";
 import {
   isRepeating,
@@ -200,7 +197,6 @@ async function clearBookingExtras(
     id: string;
     vendor_id: string;
     google_event_id?: string | null;
-    apple_event_href?: string | null;
     status: string;
   },
   tokens?: {
@@ -219,11 +215,6 @@ async function clearBookingExtras(
     } catch {
       // Calendar delete can fail without undoing cancel.
     }
-  }
-  try {
-    await removeBookingApple(admin, booking.id);
-  } catch {
-    // Calendar delete can fail without undoing cancel.
   }
   try {
     await removeBookingMeeting(admin, booking.id);

@@ -53,10 +53,6 @@ const HELP_FAQS = [
     q: "Can I connect Google Calendar?",
     a: "Yes. Open Settings after you have a page. New paid bookings can land on that calendar.",
   },
-  {
-    q: "Can I connect Apple Calendar?",
-    a: "Yes. Apple has no calendar login like Google. Make an app password at appleid.apple.com, then connect in Settings. Held is not Apple. Clients still get a calendar file after they pay.",
-  },
 ];
 
 export default function HelpPage() {
@@ -169,11 +165,6 @@ export default function HelpPage() {
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Google Calendar</h2>
       <p>
         Open Settings after you have a page. Connect Google there. New paid bookings can land on that calendar. If connect fails, use the same Google account you added as a test user while Google is in Testing.
-      </p>
-
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Apple Calendar</h2>
-      <p>
-        Apple has no calendar login like Google. Make an app password at appleid.apple.com, then connect in Settings with your Apple ID and that password. New paid bookings can land on that calendar. Held is not Apple. Clients still get a calendar file on the success page after they pay.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Who is Held?</h2>

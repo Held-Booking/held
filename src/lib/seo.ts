@@ -27,6 +27,25 @@ export function absUrl(path = "/") {
   return `${siteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/** Static PNG. Apps that skip routes without a file extension still unfurl this. */
+export const SHARE_IMAGE = {
+  url: "/og/held-1200x630.png",
+  width: 1200,
+  height: 630,
+  type: "image/png",
+  alt: `${BRAND.name}. ${BRAND.tagline}`,
+} as const;
+
+export function shareImage() {
+  return {
+    url: absUrl(SHARE_IMAGE.url),
+    width: SHARE_IMAGE.width,
+    height: SHARE_IMAGE.height,
+    type: SHARE_IMAGE.type,
+    alt: SHARE_IMAGE.alt,
+  };
+}
+
 export const NOINDEX: Metadata["robots"] = {
   index: false,
   follow: false,
@@ -71,11 +90,13 @@ export function pageMeta(input: {
         "ar_001",
         "zh_CN",
       ],
+      images: [shareImage()],
     },
     twitter: {
       card: "summary_large_image",
       title: fullTitle,
       description: input.description,
+      images: [shareImage().url],
     },
   };
 }
@@ -162,7 +183,7 @@ export function softwareNode() {
     name: BRAND.name,
     alternateName: [...BRAND_ALIASES],
     url: absUrl(),
-    image: absUrl("/opengraph-image"),
+    image: absUrl(SHARE_IMAGE.url),
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "AppointmentSchedulingApplication",
     operatingSystem: "Web",
@@ -174,7 +195,6 @@ export function softwareNode() {
       "Deposit at checkout",
       "No commission on the job",
       "Google Calendar sync",
-      "Apple Calendar sync",
       "WhatsApp after booking",
     ],
     offers: [
@@ -275,7 +295,7 @@ export function howToNode() {
         "@type": "HowToStep",
         position: 4,
         name: "The date is held",
-        text: "You both get mail. The booking can land on Google or Apple Calendar. The rest is due at the job unless they pay it earlier.",
+        text: "You both get mail. The booking can land on Google Calendar. The rest is due at the job unless they pay it earlier.",
       },
     ],
   };

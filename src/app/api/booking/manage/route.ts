@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listVendorSlots } from "@/lib/availability";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
-import { removeBookingApple, removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
+import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
 import { timeToMinutes } from "@/lib/schedule";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
@@ -32,7 +32,6 @@ export async function POST(request: NextRequest) {
 
   const admin = createAdminSupabase();
   const selects = [
-    "id, vendor_id, service_id, status, starts_at, ends_at, google_event_id, apple_event_href, series_id, services(name, duration_min)",
     "id, vendor_id, service_id, status, starts_at, ends_at, google_event_id, series_id, services(name, duration_min)",
     "id, vendor_id, service_id, status, starts_at, ends_at, google_event_id, services(name, duration_min)",
   ];
@@ -79,11 +78,6 @@ export async function POST(request: NextRequest) {
       } catch {
         // Calendar delete can fail without undoing cancel.
       }
-    }
-    try {
-      await removeBookingApple(admin, booking.id as string);
-    } catch {
-      // Calendar delete can fail without undoing cancel.
     }
     try {
       await removeBookingMeeting(admin, booking.id as string);

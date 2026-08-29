@@ -38,7 +38,6 @@ Canonical site: ${absUrl()}
 - Clients open [Your bookings](${absUrl("/me")}) with the email used at checkout. Held emails a link. That is not a professional account.
 - Held may email a reminder before the date, a balance note if a rest is due, and a book-again note after a visit.
 - A package marked as a video call can get a Google Meet or Zoom join link after the deposit is paid, if that account is connected. Held is not Zoom and not Google.
-- Apple Calendar can be connected with an Apple ID and an app password from appleid.apple.com. Held is not Apple.
 
 ## Optional
 - [Full brief](${absUrl("/llms-full.txt")})
@@ -61,9 +60,6 @@ Name, optional photo, packages, prices, open times, and a deposit at checkout. I
 
 ## Google Calendar
 Optional. If connected, new paid bookings can be written to the professional’s Google Calendar. A Google Meet package can also get a join link on that event.
-
-## Apple Calendar
-Optional. Apple has no calendar login like Google. If the professional connects with an Apple ID and an app password from appleid.apple.com, new paid bookings can be written to that calendar over CalDAV. Held is not Apple. Clients still get a calendar file after they pay.
 
 ## Zoom
 Optional. If connected, a Zoom package can get a join link when the deposit is paid. Held is not Zoom and not Google.

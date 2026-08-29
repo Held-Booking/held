@@ -17,9 +17,9 @@ import { listPublishedReviews, reviewsNode } from "@/lib/reviews";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = pageMeta({
-  title: "Held · Booking software. A deposit holds the date.",
+  title: "Booking Software for Professionals | Held",
   description:
-    "Held Software Limited makes booking software for professionals. Clients book a time on bookheld.app and pay a deposit. From $12 a month. No cut of the job. Live in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
+    "Clients choose a time and pay a deposit to hold the date. Held takes none of the job.",
   path: "/",
   absoluteTitle: true,
 });

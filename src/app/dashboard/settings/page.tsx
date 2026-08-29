@@ -32,24 +32,13 @@ export default async function SettingsPage({
   const origin = originFromHeaders(headerList);
   const googleOn = Boolean(profile.google_refresh_token);
   const zoomOn = Boolean(profile.zoom_refresh_token);
-  const appleOn = Boolean(profile.apple_caldav_url);
 
-  const empty = { data: null as { google_event_id?: string | null; apple_event_href?: string | null } | null, error: null as { message?: string } | null };
-  const [googleLast, appleLast, hours, blocks] = await Promise.all([
+  const empty = { data: null as { google_event_id?: string | null } | null, error: null as { message?: string } | null };
+  const [googleLast, hours, blocks] = await Promise.all([
     googleOn
       ? supabase
           .from("bookings")
           .select("google_event_id")
-          .eq("vendor_id", user.id)
-          .eq("status", "confirmed")
-          .order("starts_at", { ascending: false })
-          .limit(1)
-          .maybeSingle()
-      : Promise.resolve(empty),
-    appleOn
-      ? supabase
-          .from("bookings")
-          .select("apple_event_href")
           .eq("vendor_id", user.id)
           .eq("status", "confirmed")
           .order("starts_at", { ascending: false })
@@ -75,15 +64,6 @@ export default async function SettingsPage({
       : googleLast.data.google_event_id
         ? t.dash.googleWrote
         : t.dash.googleMiss;
-  const appleSyncNote = !appleOn
-    ? null
-    : appleLast.error
-      ? t.dash.appleWait
-      : !appleLast.data
-        ? t.dash.appleWait
-        : appleLast.data.apple_event_href
-          ? t.dash.appleWrote
-          : t.dash.appleMiss;
 
   const payout = {
     email: user.email ?? "",
@@ -114,15 +94,6 @@ export default async function SettingsPage({
     zoomOffCopy: t.dash.zoomOff,
     connectZoom: t.dash.connectZoom,
     zoomRedirectUri: zoomRedirectUri(origin),
-    appleOn,
-    appleTitle: t.dash.apple,
-    appleOnCopy: t.dash.appleOn,
-    appleOffCopy: t.dash.appleOff,
-    connectAppleLabel: t.dash.connectApple,
-    appleHintCopy: t.dash.appleHint,
-    appleIdLabel: t.dash.appleId,
-    applePassLabel: t.dash.applePass,
-    appleSyncNote,
     passwordCopy: t.auth,
     hideChrome: true as const,
   };

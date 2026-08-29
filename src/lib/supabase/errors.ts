@@ -96,12 +96,6 @@ export function dbErrorMessage(message?: string | null) {
   ) {
     return "Repeating series need supabase/migrations/020_recurring.sql in the Supabase SQL Editor.";
   }
-  if (
-    (message ?? "").toLowerCase().includes("apple_caldav") ||
-    (message ?? "").toLowerCase().includes("apple_event_href")
-  ) {
-    return "Apple Calendar needs supabase/migrations/022_apple_calendar.sql in the Supabase SQL Editor.";
-  }
   if (isMissingSchema(message)) {
     return "Database tables are missing. Run supabase/migrations/001_init.sql in the Supabase SQL Editor, not sqliteonline.";
   }

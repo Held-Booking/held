@@ -1,10 +1,5 @@
 import { upsertGoogleEvent } from "@/lib/google-calendar";
 import {
-  appleCredsFrom,
-  deleteAppleEvent,
-  upsertAppleEvent,
-} from "@/lib/apple-calendar";
-import {
   meetingMailLines,
   meetingPlace,
   parseMeetingKind,
@@ -51,7 +46,6 @@ async function stampMeeting(
     "meeting_passcode",
     "zoom_meeting_id",
     "meeting_url",
-    "apple_event_href",
   ];
   for (let attempt = 0; attempt <= droppable.length; attempt++) {
     const result = await admin.from("bookings").update(payload).eq("id", bookingId);
@@ -67,7 +61,6 @@ async function stampMeeting(
 
 export async function syncGoogleEvent(admin: Admin, bookingId: string) {
   const bookingSelects = [
-    "id, vendor_id, starts_at, ends_at, google_event_id, apple_event_href, customer_name, customer_email, meeting_url, meeting_passcode, zoom_meeting_id, services(name, location, meeting_kind)",
     "id, vendor_id, starts_at, ends_at, google_event_id, customer_name, customer_email, meeting_url, meeting_passcode, zoom_meeting_id, services(name, location, meeting_kind)",
     "id, vendor_id, starts_at, ends_at, google_event_id, customer_name, customer_email, services(name, location)",
     "id, vendor_id, starts_at, ends_at, google_event_id, customer_name, customer_email, services(name)",
@@ -87,7 +80,6 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
   if (!booking) return;
 
   const profileSelects = [
-    "display_name, google_refresh_token, google_calendar_id, timezone, zoom_refresh_token, apple_caldav_user, apple_caldav_password, apple_caldav_url, plan_status, plan_expires_at, plan_tier",
     "display_name, google_refresh_token, google_calendar_id, timezone, zoom_refresh_token, plan_status, plan_expires_at, plan_tier",
     "display_name, google_refresh_token, google_calendar_id, timezone, zoom_refresh_token, plan_status, plan_expires_at",
     "display_name, google_refresh_token, google_calendar_id, timezone, zoom_refresh_token",
@@ -164,9 +156,7 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
     }
   }
 
-  const apple = appleCredsFrom(profile);
-
-  if (!profile.google_refresh_token && !apple) {
+  if (!profile.google_refresh_token) {
     if (meetingUrl || zoomId) {
       await stampMeeting(admin, bookingId, {
         meeting_url: meetingUrl || null,
@@ -217,38 +207,6 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
     }
   }
 
-  if (apple) {
-    try {
-      const applePlace = meetingUrl || meetingPlace(kind, pack?.location);
-      const appleExtra = meetingMailLines(meetingUrl, meetingPass).join("\n");
-      const appleDesc = [
-        booking.customer_email
-          ? `Booked on Held. ${booking.customer_email}`
-          : "Booked on Held.",
-        appleExtra,
-      ]
-        .filter(Boolean)
-        .join("\n")
-        .trim();
-      const href = await upsertAppleEvent({
-        user: apple.user,
-        password: apple.password,
-        calendarUrl: apple.calendarUrl,
-        href: (booking.apple_event_href as string | null) || null,
-        bookingId,
-        title,
-        start: booking.starts_at as string,
-        end: booking.ends_at as string,
-        details: appleDesc,
-        location: applePlace || null,
-      });
-      if (href && href !== booking.apple_event_href) {
-        patch.apple_event_href = href;
-      }
-    } catch (err) {
-      console.error("Apple calendar failed", err);
-    }
-  }
   if (meetingUrl && meetingUrl !== booking.meeting_url) {
     patch.meeting_url = meetingUrl;
   }
@@ -261,39 +219,6 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
   if (Object.keys(patch).length > 0) {
     await stampMeeting(admin, bookingId, patch);
   }
-}
-
-export async function removeBookingApple(admin: Admin, bookingId: string) {
-  const selects = [
-    "vendor_id, apple_event_href",
-    "vendor_id",
-  ];
-  let booking: Record<string, unknown> | null = null;
-  for (const select of selects) {
-    const result = await admin
-      .from("bookings")
-      .select(select)
-      .eq("id", bookingId)
-      .maybeSingle();
-    if (!result.error) {
-      booking = result.data as Record<string, unknown> | null;
-      break;
-    }
-  }
-  const href = booking?.apple_event_href as string | null | undefined;
-  if (!href) return;
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("apple_caldav_user, apple_caldav_password, apple_caldav_url")
-    .eq("id", booking?.vendor_id)
-    .maybeSingle();
-  const apple = appleCredsFrom(profile);
-  if (!apple) return;
-  await deleteAppleEvent({
-    user: apple.user,
-    password: apple.password,
-    href,
-  });
 }
 
 export async function removeBookingMeeting(admin: Admin, bookingId: string) {

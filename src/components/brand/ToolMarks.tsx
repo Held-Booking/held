@@ -72,10 +72,6 @@ export function MailMark({ size = 48 }: { size?: number }) {
   return <LogoImg src="/images/gmail-mark.png" size={size} />;
 }
 
-export function AppleCalendarMark({ size = 48 }: { size?: number }) {
-  return <LogoImg src="/images/apple-calendar-mark.png" size={size} />;
-}
-
 export function ZoomMark({ size = 24 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} className="h-full w-full" aria-hidden>

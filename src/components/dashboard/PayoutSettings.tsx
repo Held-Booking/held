@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { disconnectApple, disconnectGoogle, disconnectZoom, connectApple, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
+import { disconnectGoogle, disconnectZoom, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
 import {
   COUNTRIES,
   countryMeta,
@@ -44,15 +44,6 @@ export function PayoutSettings({
   zoomOffCopy = "Connect Zoom to make a join link for Zoom packages.",
   connectZoom = "Connect Zoom",
   zoomRedirectUri = "https://www.bookheld.app/api/zoom/callback",
-  appleOn = false,
-  appleTitle = "Apple Calendar",
-  appleOnCopy = "New bookings land on your Apple Calendar.",
-  appleOffCopy = "Apple has no calendar login like Google. Make an app password at appleid.apple.com, then connect here.",
-  connectAppleLabel = "Connect Apple Calendar",
-  appleHintCopy = "Create an app password on appleid.apple.com. Held is not Apple.",
-  appleIdLabel = "Apple ID",
-  applePassLabel = "App password",
-  appleSyncNote = null,
   passwordCopy,
   hideChrome = false,
   only,
@@ -82,15 +73,6 @@ export function PayoutSettings({
   zoomOffCopy?: string;
   connectZoom?: string;
   zoomRedirectUri?: string;
-  appleOn?: boolean;
-  appleTitle?: string;
-  appleOnCopy?: string;
-  appleOffCopy?: string;
-  connectAppleLabel?: string;
-  appleHintCopy?: string;
-  appleIdLabel?: string;
-  applePassLabel?: string;
-  appleSyncNote?: string | null;
   passwordCopy?: Messages["auth"];
   email: string;
   displayName: string;
@@ -626,88 +608,6 @@ export function PayoutSettings({
           )
         ) : (
           <p className="mt-3 text-sm text-dim">Calendar connect is not on yet.</p>
-        )}
-      </div>
-
-      <div className="mt-10 h-px w-full bg-line" />
-      <div className="mt-8">
-        <h2 className="font-display text-xl lg:text-2xl">{appleTitle}</h2>
-        <p className="mt-3 text-sm text-dim">
-          {appleOn ? appleOnCopy : appleOffCopy}
-        </p>
-        {appleOn && appleSyncNote ? (
-          <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm text-paper">
-            {appleSyncNote}
-          </p>
-        ) : null}
-        {error ? (
-          <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
-            {error}
-          </p>
-        ) : null}
-        {appleOn ? (
-          <form
-            className="mt-4"
-            action={() => {
-              setError(null);
-              startTransition(async () => {
-                const result = await disconnectApple();
-                if (result?.error) setError(result.error);
-                else setSaved(true);
-              });
-            }}
-          >
-            <button
-              type="submit"
-              disabled={pending}
-              className="min-h-12 w-full rounded-full border border-line px-5 text-sm disabled:opacity-40 sm:w-auto"
-            >
-              Disconnect
-            </button>
-          </form>
-        ) : (
-          <form
-            className="mt-4 space-y-3 text-start"
-            action={(formData) => {
-              setError(null);
-              startTransition(async () => {
-                const result = await connectApple(formData);
-                if (result?.error) setError(result.error);
-                else setSaved(true);
-              });
-            }}
-          >
-            <p className="text-sm text-dim">{appleHintCopy}</p>
-            <label className="block text-sm text-dim">
-              {appleIdLabel}
-              <input
-                name="appleId"
-                type="email"
-                required
-                autoComplete="username"
-                placeholder="you@icloud.com"
-                className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-3 text-base text-paper"
-              />
-            </label>
-            <label className="block text-sm text-dim">
-              {applePassLabel}
-              <input
-                name="applePassword"
-                type="password"
-                required
-                autoComplete="off"
-                minLength={8}
-                className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-3 text-base text-paper"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={pending}
-              className="min-h-12 w-full rounded-full bg-paper px-5 text-sm font-medium text-void disabled:opacity-40 sm:w-auto"
-            >
-              {pending ? "Connecting..." : connectAppleLabel}
-            </button>
-          </form>
         )}
       </div>
 

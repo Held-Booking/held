@@ -1,6 +1,6 @@
 import { grantOnPaidBooking } from "@/lib/client-packages";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
-import { removeBookingApple, removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
+import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
 import type { PaymentProvider } from "@/lib/gateways";
 import { notifyBooking } from "@/lib/notify";
 import { pendingHoldGroup, seriesMemberIds } from "@/lib/series";
@@ -56,11 +56,6 @@ export async function fulfillPayment(input: {
       }
     }
     if (booking?.status === "confirmed") {
-      try {
-        await removeBookingApple(admin, input.bookingId);
-      } catch {
-        // Calendar delete can fail without undoing cancel.
-      }
       try {
         await removeBookingMeeting(admin, input.bookingId);
       } catch {

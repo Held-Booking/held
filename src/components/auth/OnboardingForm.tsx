@@ -175,7 +175,7 @@ export function OnboardingForm({
             </h1>
             <p className="mt-3 text-sm text-dim sm:text-base">
               {copy?.calBody ??
-                "Connect Google so paid bookings land there. Apple Calendar and Zoom are in Settings. You can skip this."}
+                "Connect Google so paid bookings land there. Zoom is in Settings. You can skip this."}
             </p>
             <div className="mt-8 flex flex-col gap-2.5">
               <button

@@ -30,7 +30,7 @@ export default function SecurityPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Calendar</h2>
       <p>
-        If you connect Google Calendar, we store a refresh token so new bookings can be written there. Virtual Google Meet packages can also get a join link on that event. You can disconnect Google in Settings. If you connect Apple Calendar, we store your Apple ID and an app password so new bookings can be written over CalDAV. Apple has no calendar login like Google. You can disconnect Apple in Settings. If you connect Zoom, we store a refresh token so Zoom packages can get a join link. You can disconnect Zoom in Settings.
+        If you connect Google Calendar, we store a refresh token so new bookings can be written there. Virtual Google Meet packages can also get a join link on that event. You can disconnect Google in Settings. If you connect Zoom, we store a refresh token so Zoom packages can get a join link. You can disconnect Zoom in Settings.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What the public page shows</h2>

@@ -79,7 +79,7 @@ export function BillingPanel({
           year={formatMoney(PRICE.yearly)}
           points={[
             "Your page, hours, and deposits",
-            "Google or Apple Calendar",
+            "Google Calendar",
             "WhatsApp after a booking",
           ]}
           current={current === "starter"}

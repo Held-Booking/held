@@ -11,6 +11,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import {
   absUrl,
   organizationNode,
+  shareImage,
   siteUrl,
   softwareNode,
   websiteNode,
@@ -74,17 +75,22 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: `${BRAND.name} · ${BRAND.tagline}`,
-    description: BRAND.description,
+    title: `Booking Software for Professionals | ${BRAND.name}`,
+    description:
+      "Clients choose a time and pay a deposit to hold the date. Held takes none of the job.",
     type: "website",
+    url: absUrl(),
     siteName: BRAND.name,
     locale: "en_US",
     alternateLocale: ["fr_FR", "es_ES", "pt_PT", "de_DE", "ar_001", "zh_CN"],
+    images: [shareImage()],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${BRAND.name} · ${BRAND.tagline}`,
-    description: BRAND.description,
+    title: `Booking Software for Professionals | ${BRAND.name}`,
+    description:
+      "Clients choose a time and pay a deposit to hold the date. Held takes none of the job.",
+    images: [shareImage().url],
   },
   appleWebApp: {
     capable: true,

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  AppleCalendarMark,
   GoogleCalendarMark,
   GoogleCloudMark,
   GoogleMark,
@@ -27,7 +26,6 @@ export function ToolsStrip({ copy }: { copy: Messages["home"] }) {
     { name: copy.connectGoogleAccount, mark: <GoogleMark size={LOGO} /> },
     { name: copy.connectCloud, mark: <GoogleCloudMark size={LOGO} /> },
     { name: copy.connectMail, mark: <MailMark size={LOGO} /> },
-    { name: copy.connectApple, mark: <AppleCalendarMark size={LOGO} /> },
     { name: copy.connectZoom, mark: <ZoomMark size={LOGO} /> },
   ];
   const reduce = useReducedMotion() === true;

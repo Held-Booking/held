@@ -103,7 +103,7 @@ export default async function HowItWorksPage() {
               <li>
                 <p className="font-medium text-paper">4. You both keep the day</p>
                 <p className="mt-1">
-                  Mail goes out. They can add the time to their calendar. You can connect Google or Apple Calendar so new bookings land there. WhatsApp is for the work, not for hunting a yes.
+                  Mail goes out. They can add the time to their calendar. You can connect Google Calendar so new bookings land there. WhatsApp is for the work, not for hunting a yes.
                 </p>
               </li>
             </ol>

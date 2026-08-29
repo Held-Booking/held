@@ -1014,46 +1014,6 @@ export async function disconnectZoom() {
   return { error: null };
 }
 
-export async function connectApple(formData: FormData) {
-  const { supabase, user, profile } = await requireVendor();
-  const { connectAppleCalendar } = await import("@/lib/apple-calendar");
-  const result = await connectAppleCalendar({
-    user: String(formData.get("appleId") ?? ""),
-    password: String(formData.get("applePassword") ?? ""),
-  });
-  if (result.error || !result.creds) return { error: result.error };
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      apple_caldav_user: result.creds.user,
-      apple_caldav_password: result.creds.password,
-      apple_caldav_url: result.creds.calendarUrl,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", user.id);
-  if (error) return { error: dbErrorMessage(error.message) };
-  refresh(profile.slug);
-  revalidatePath("/dashboard/settings");
-  return { error: null };
-}
-
-export async function disconnectApple() {
-  const { supabase, user, profile } = await requireVendor();
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      apple_caldav_user: null,
-      apple_caldav_password: null,
-      apple_caldav_url: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", user.id);
-  if (error) return { error: dbErrorMessage(error.message) };
-  refresh(profile.slug);
-  revalidatePath("/dashboard/settings");
-  return { error: null };
-}
-
 export async function savePhoto(formData: FormData) {
   const { supabase, user, profile } = await requireVendor();
   const file = formData.get("photo");

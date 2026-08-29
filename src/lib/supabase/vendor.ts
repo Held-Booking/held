@@ -4,7 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const PROFILE_FULL =
-  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id, zoom_refresh_token, apple_caldav_url";
+  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id, zoom_refresh_token";
 const PROFILE_CORE =
   "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id";
 const PROFILE_BASE =
@@ -33,7 +33,6 @@ export type VendorProfile = {
   google_refresh_token: string | null;
   google_calendar_id: string;
   zoom_refresh_token: string | null;
-  apple_caldav_url: string | null;
   bank_code: string | null;
   account_number: string | null;
   account_name: string | null;
@@ -129,7 +128,6 @@ export async function requireVendor() {
     google_refresh_token: maybe(profile, "google_refresh_token"),
     google_calendar_id: text(profile, "google_calendar_id", "primary") || "primary",
     zoom_refresh_token: maybe(profile, "zoom_refresh_token"),
-    apple_caldav_url: maybe(profile, "apple_caldav_url"),
     bank_code: payout?.bank_code ?? null,
     account_number: payout?.account_number ?? null,
     account_name: payout?.account_name ?? null,
