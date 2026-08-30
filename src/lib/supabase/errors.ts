@@ -96,6 +96,9 @@ export function dbErrorMessage(message?: string | null) {
   ) {
     return "Repeating series need supabase/migrations/020_recurring.sql in the Supabase SQL Editor.";
   }
+  if ((message ?? "").toLowerCase().includes("hold_token")) {
+    return "Checkout holds need supabase/migrations/024_hold_token.sql in the Supabase SQL Editor.";
+  }
   if (isMissingSchema(message)) {
     return "Database tables are missing. Run supabase/migrations/001_init.sql in the Supabase SQL Editor, not sqliteonline.";
   }

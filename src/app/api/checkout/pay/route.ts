@@ -6,6 +6,7 @@ import { planIsLive } from "@/lib/plan";
 import { pendingHoldGroup } from "@/lib/series";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { originFromRequest } from "@/lib/origin";
+import { dbErrorMessage } from "@/lib/supabase/errors";
 import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = createAdminSupabase();
-  const { data: booking } = await admin
+  const { data: booking, error: bookingError } = await admin
     .from("bookings")
     .select(
       "id, vendor_id, status, deposit_cents, customer_email, hold_until, hold_token, created_at",
@@ -38,6 +39,15 @@ export async function POST(request: NextRequest) {
     .eq("id", bookingId)
     .maybeSingle();
 
+  if (bookingError) {
+    return NextResponse.json(
+      {
+        error:
+          dbErrorMessage(bookingError.message) ?? "This hold is not valid.",
+      },
+      { status: 500 },
+    );
+  }
   if (!booking || booking.hold_token !== holdToken) {
     return NextResponse.json({ error: "This hold is not valid." }, { status: 404 });
   }

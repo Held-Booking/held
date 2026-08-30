@@ -151,7 +151,8 @@ export function BookingSurface({
     setPayError(null);
     setPaying(true);
     try {
-      if (!hold) {
+      let current = hold;
+      if (!current) {
         const res = await fetch("/api/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -177,21 +178,20 @@ export function BookingSurface({
           setPaying(false);
           return;
         }
-        setHold({
+        current = {
           bookingId: data.bookingId,
           holdToken: data.holdToken,
           holdUntil: data.holdUntil,
-        });
-        setPaying(false);
-        return;
+        };
+        setHold(current);
       }
 
       const res = await fetch("/api/checkout/pay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bookingId: hold.bookingId,
-          holdToken: hold.holdToken,
+          bookingId: current.bookingId,
+          holdToken: current.holdToken,
         }),
       });
       const data = (await res.json()) as { url?: string; error?: string };

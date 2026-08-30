@@ -7,6 +7,7 @@ import { holdUntilIso } from "@/lib/hold";
 import { phoneLooksValid } from "@/lib/phone";
 import { depositCents } from "@/lib/money";
 import { studioSubaccount } from "@/lib/checkout-paystack";
+import { dbErrorMessage } from "@/lib/supabase/errors";
 import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
@@ -281,41 +282,19 @@ export async function POST(request: NextRequest) {
   let { data: inserted, error: bookingError } = await admin
     .from("bookings")
     .insert(rows)
-    .select("id, hold_until, starts_at");
+    .select("id, hold_until, hold_token, starts_at");
 
   if (bookingError) {
-    const stripped = rows.map((row) => {
+    const withoutSeries = rows.map((row) => {
       const next = { ...row } as Record<string, unknown>;
       delete next.series_id;
       delete next.series_index;
-      delete next.hold_until;
-      delete next.hold_token;
       return next;
     });
     const retry = await admin
       .from("bookings")
-      .insert(seriesId ? stripped.slice(0, 1) : stripped)
-      .select("id, hold_until, starts_at");
-    inserted = retry.data as typeof inserted;
-    bookingError = retry.error;
-  }
-
-  if (bookingError) {
-    const bare = planned.occurrences.slice(0, 1).map((item) => ({
-      vendor_id: profile.id,
-      service_id: service.id,
-      customer_name: name,
-      customer_email: email,
-      customer_phone: phone || null,
-      starts_at: item.startsAt,
-      ends_at: item.endsAt,
-      status: "pending",
-      deposit_cents: unit,
-    }));
-    const retry = await admin
-      .from("bookings")
-      .insert(bare)
-      .select("id, created_at, starts_at");
+      .insert(seriesId ? withoutSeries.slice(0, 1) : withoutSeries)
+      .select("id, hold_until, hold_token, starts_at");
     inserted = retry.data as typeof inserted;
     bookingError = retry.error;
   }
@@ -325,7 +304,12 @@ export async function POST(request: NextRequest) {
       await admin.from("booking_series").delete().eq("id", seriesId);
     }
     return NextResponse.json(
-      { error: bookingError?.message ?? "Could not hold the time." },
+      {
+        error:
+          dbErrorMessage(bookingError?.message) ??
+          bookingError?.message ??
+          "Could not hold the time.",
+      },
       { status: 500 },
     );
   }
@@ -333,6 +317,24 @@ export async function POST(request: NextRequest) {
   const first = [...inserted].sort((a, b) =>
     String(a.starts_at ?? "").localeCompare(String(b.starts_at ?? "")),
   )[0];
+
+  if ((first as { hold_token?: string | null }).hold_token !== holdToken) {
+    await admin
+      .from("bookings")
+      .update({ status: "cancelled" })
+      .eq("id", first.id)
+      .eq("status", "pending");
+    if (seriesId) {
+      await admin.from("booking_series").delete().eq("id", seriesId);
+    }
+    return NextResponse.json(
+      {
+        error:
+          "Checkout holds need supabase/migrations/024_hold_token.sql in the Supabase SQL Editor.",
+      },
+      { status: 500 },
+    );
+  }
 
   return NextResponse.json({
     bookingId: first.id,

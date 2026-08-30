@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { holdIsLive, holdUntilIso } from "@/lib/hold";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { dbErrorMessage } from "@/lib/supabase/errors";
 import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
@@ -28,12 +29,21 @@ export async function POST(
   }
 
   const admin = createAdminSupabase();
-  const { data: booking } = await admin
+  const { data: booking, error: bookingError } = await admin
     .from("bookings")
     .select("id, status, hold_until, hold_token, created_at")
     .eq("id", bookingId)
     .maybeSingle();
 
+  if (bookingError) {
+    return NextResponse.json(
+      {
+        error:
+          dbErrorMessage(bookingError.message) ?? "This hold is not valid.",
+      },
+      { status: 500 },
+    );
+  }
   if (!booking || booking.hold_token !== holdToken) {
     return NextResponse.json({ error: "This hold is not valid." }, { status: 404 });
   }
