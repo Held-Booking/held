@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { heldEmail } from "@/lib/email";
 import { sendMail } from "@/lib/mail";
+import { publicAppUrl } from "@/lib/origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isResendConfigured } from "@/lib/supabase/config";
 import {
@@ -185,8 +186,7 @@ async function askHeldReview(vendorId: string) {
   const email = userData.user?.email;
   if (!email) return;
 
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "https://www.bookheld.app";
+  const origin = publicAppUrl();
   const name = (profile.display_name as string) || "there";
   await sendMail({
     to: email,

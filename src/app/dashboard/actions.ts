@@ -20,6 +20,7 @@ import {
 } from "@/lib/paystack";
 import { draftPackages, type DraftPackage } from "@/lib/package-draft";
 import { isPlanInterval, isPlanTier, planAmountCents, planHasGrowth } from "@/lib/plan";
+import { publicAppUrl } from "@/lib/origin";
 import { reviewTableMissing } from "@/lib/reviews";
 import {
   ABOUT_MAX,
@@ -804,8 +805,7 @@ export async function startPlan(formData: FormData) {
   if (!isPlanTier(tierRaw)) return { error: "Pick Starter or Growth." };
   if (!user.email) return { error: "Your account has no email." };
 
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  const origin = publicAppUrl();
   const reference = `hp_${user.id.replace(/-/g, "").slice(0, 12)}_${tierRaw[0]}${intervalRaw[0]}_${Date.now()}`;
 
   let url: string;

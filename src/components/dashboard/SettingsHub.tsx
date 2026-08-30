@@ -4,6 +4,7 @@ import {
   Bank,
   CalendarCheck,
   CaretRight,
+  ChatCircleText,
   Clock,
   LockKey,
   Palette,
@@ -24,7 +25,8 @@ export type SettingsPanel =
   | "calendars"
   | "bank"
   | "login"
-  | "appearance";
+  | "appearance"
+  | "review";
 
 const PANELS: SettingsPanel[] = [
   "account",
@@ -33,6 +35,7 @@ const PANELS: SettingsPanel[] = [
   "bank",
   "login",
   "appearance",
+  "review",
 ];
 
 function isPanel(value: string | null | undefined): value is SettingsPanel {
@@ -49,6 +52,7 @@ export function SettingsHub({
   calendars,
   bank,
   login,
+  review,
 }: {
   lang: Locale;
   theme: DashTheme;
@@ -67,6 +71,8 @@ export function SettingsHub({
     loginHint: string;
     appearance: string;
     appearanceHint: string;
+    review: string;
+    reviewHint: string;
     settingsHint: string;
     theme: string;
     themeLight: string;
@@ -79,6 +85,7 @@ export function SettingsHub({
   calendars: React.ReactNode;
   bank: React.ReactNode;
   login: React.ReactNode;
+  review: React.ReactNode;
 }) {
   const router = useRouter();
   const [panel, setPanel] = useState<SettingsPanel | null>(
@@ -109,6 +116,7 @@ export function SettingsHub({
       { id: "calendars" as const, title: labels.calendars, hint: labels.calendarsHint, Icon: CalendarCheck },
       { id: "bank" as const, title: labels.bank, hint: labels.bankHint, Icon: Bank },
       { id: "login" as const, title: labels.login, hint: labels.loginHint, Icon: LockKey },
+      { id: "review" as const, title: labels.review, hint: labels.reviewHint, Icon: ChatCircleText },
       { id: "appearance" as const, title: labels.appearance, hint: labels.appearanceHint, Icon: Palette },
     ],
     [labels],
@@ -126,7 +134,9 @@ export function SettingsHub({
             ? bank
             : panel === "login"
               ? login
-              : panel === "appearance"
+              : panel === "review"
+                ? review
+                : panel === "appearance"
                 ? (
                     <div className="space-y-6">
                       <DashThemeSwitch

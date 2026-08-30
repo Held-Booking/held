@@ -7,7 +7,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Contact",
   description:
-    "Write to Held Software Limited at hello@bookheld.app. If you booked someone, write to them. Held is not a party to that job.",
+    "Booked a professional? Write to them, not Held. Product support for Held Software Limited is hello@bookheld.app.",
   path: "/contact",
 });
 
@@ -17,9 +17,13 @@ export default function ContactPage() {
   return (
     <LegalPage kicker="held" title="Contact" path="/contact">
       <p>
-        Held is booking software. Who you write to depends on what you need.
+        Who you write to depends on what you need. Held is the booking software. Held is not the professional you booked.
       </p>
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Held</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Booked a professional?</h2>
+      <p>
+        Your booking is with the professional, not Held. For changes, cancellations, addresses, pricing, or questions about the actual service, contact the professional directly using the contact information on your booking.
+      </p>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Held product support</h2>
       <p>
         {CONTACT.legalName}
         <br />
@@ -37,11 +41,7 @@ export default function ContactPage() {
         . Use the email on your Held account so we can find the right page. Do not send client card numbers.
       </p>
       <p>
-        Support hours: {CONTACT.hours}. Email is backup in Nigeria. WhatsApp is the door we answer first once a Held Business number is live.
-      </p>
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">If you booked someone</h2>
-      <p>
-        Write to the professional you booked. Use the WhatsApp link on their page or the message that came after you paid. Held is not a party to that job and cannot change their hours, prices, or work.
+        Support hours: {CONTACT.hours}. Email is the support inbox.
       </p>
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">If you run a Held page</h2>
       <p>
@@ -49,7 +49,7 @@ export default function ContactPage() {
         <Link href="/forgot-password" className="text-signal">
           Reset password
         </Link>
-        {" "}on the log in page. We email a reset link to the address on the account. For payout, calendar, or billing questions, start in Settings and Billing.
+        . We email a reset link to the address on the account. For payout, calendar, or billing questions, start in Settings and Billing.
       </p>
       {socials.length > 0 ? (
         <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { BookBar } from "@/components/booking/BookBar";
 import { StorefrontBlocks } from "@/components/booking/StorefrontBlocks";
 import { HoldTimer } from "@/components/booking/HoldTimer";
@@ -693,13 +694,23 @@ export function BookingSurface({
                 </div>
               ) : (
                 <p className="rounded-[1.35rem] border border-dashed border-line px-4 py-6 text-center text-sm text-dim">
-                  {page.isDemo
-                    ? copy.demoOnly
-                    : !page.planLive
-                      ? copy.pausedPlan
-                      : page.bankReady
-                        ? copy.notOpen
-                        : copy.needBank}
+                  {page.isDemo ? (
+                    <>
+                      {copy.demoOnly}
+                      <Link
+                        href="/signup"
+                        className="mt-3 block font-medium text-signal hover:text-paper"
+                      >
+                        {nav?.start ?? "Create your own page"}
+                      </Link>
+                    </>
+                  ) : !page.planLive ? (
+                    copy.pausedPlan
+                  ) : page.bankReady ? (
+                    copy.notOpen
+                  ) : (
+                    copy.needBank
+                  )}
                 </p>
               )}
               {selected.intake.length > 0 ? (

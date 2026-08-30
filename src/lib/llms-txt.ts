@@ -6,7 +6,7 @@ export function llmsTxt() {
 
 > ${BRAND.description} ${BRAND.tagline} Starter $${PRICE.monthly}/month or $${PRICE.yearly}/year. Growth $${PRICE.growthMonthly}/month or $${PRICE.growthYearly}/year. $0 commission on the job.
 
-Held is booking software for professionals who still take clients in chat. A public page takes the booking. A deposit holds the date. Held is not a marketplace and not a party to the job.
+Held is booking software for professionals who still take clients in chat. A public page takes the booking. A deposit holds the date. Chat is for the conversation. Checkout is for the commitment. Held is not a marketplace and not a party to the job.
 
 Also known as: Held Software Limited, BookHeld, bookheld, bookheld.app.
 
@@ -21,8 +21,8 @@ Canonical site: ${absUrl()}
 - [Home](${absUrl()}/): What Held is and who it is for
 - [How it works](${absUrl("/how-it-works")}): Steps from link to held date
 - [About](${absUrl("/about")}): Held Software Limited. Booking software, not a payment company
-- [Pricing](${absUrl("/pricing")}): Starter $${PRICE.monthly}/month or $${PRICE.yearly}/year, Growth $${PRICE.growthMonthly}/month or $${PRICE.growthYearly}/year, 14 day trial, no cut of the job
-- [Demo](${absUrl("/book/kade")}): A sample booking page. It cannot take a real deposit
+- [Pricing](${absUrl("/pricing")}): Starter $${PRICE.monthly}/month or $${PRICE.yearly}/year, Growth $${PRICE.growthMonthly}/month or $${PRICE.growthYearly}/year. Try every Growth feature free for 14 days. No credit card required. After 14 days, choose Starter or Growth. Held never takes a percentage of bookings.
+- [Demo](${absUrl("/book/kade")}): A live example of a booking page. It cannot take a real deposit
 - [Help](${absUrl("/help")}): Short answers for professionals and clients
 - [Contact](${absUrl("/contact")}): ${CONTACT.email}
 - [Security](${absUrl("/security")}): How payments, login, and calendar tokens work
@@ -50,16 +50,16 @@ export function llmsFullTxt() {
 ${llmsTxt()}
 
 ## How money moves
-Held’s fee is billed in USD. Starter is $${PRICE.monthly} a month or $${PRICE.yearly} a year. Growth is $${PRICE.growthMonthly} a month or $${PRICE.growthYearly} a year, after 14 days. Client deposits run on Paystack to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Card and transfer fees belong to Paystack.
+Held’s fee is billed in USD. Starter is $${PRICE.monthly} a month or $${PRICE.yearly} a year. Growth is $${PRICE.growthMonthly} a month or $${PRICE.growthYearly} a year. Try every Growth feature free for 14 days. After 14 days, choose Starter or Growth. Client deposits run on Paystack to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held never takes a percentage of bookings. Card and transfer fees belong to Paystack.
 
 ## Who it is for
-Anyone whose diary still lives in chat. Consultants, tutors, trades, photographers, and others who lose days to a maybe.
+Anyone whose diary still lives in chat. Website designers, developers, consultants, tutors, trades, photographers, and others who lose days to a maybe.
 
 ## What a booking page contains
 Name, optional photo, packages, prices, open times, and a deposit at checkout. It does not show bank numbers or login details.
 
 ## Google Calendar
-Optional. If connected, new paid bookings can be written to the professional’s Google Calendar. A Google Meet package can also get a join link on that event.
+Optional. If connected, paid bookings and dates added by hand can be written to the professional’s Google Calendar. Existing upcoming dates are written after Connect, and when Settings opens. A Google Meet package can also get a join link on that event. The phone app must use the same Google account.
 
 ## Zoom
 Optional. If connected, a Zoom package can get a join link when the deposit is paid. Held is not Zoom and not Google.

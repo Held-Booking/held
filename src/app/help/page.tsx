@@ -8,50 +8,42 @@ import { faqNode, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Held booking help",
   description:
-    "Help for Held Software Limited booking pages on bookheld.app. Deposits, passwords, banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire, and what happens if a client cancels.",
+    "Answers for Held booking pages: deposits, commissions, rescheduling, cancellations, Google Calendar, Zoom, and the 14-day trial. For professionals and clients.",
   path: "/help",
 });
 
 const HELP_FAQS = [
   {
-    q: "What is Held?",
-    a: "Held is booking software by Held Software Limited. The site is bookheld.app. A deposit holds the date. Held is not a marketplace and not a payment company.",
+    q: "Does Held take a commission?",
+    a: "No. Held never takes a percentage of your bookings. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held’s fee, billed in USD. The deposit is yours.",
   },
   {
-    q: "Is a chat a booking?",
-    a: "No. A booking is held when the deposit is paid through checkout.",
+    q: "Where does my client’s deposit go?",
+    a: "Clients pay through Paystack. The payment goes to the professional’s bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held does not hold job money as escrow.",
   },
   {
-    q: "Can I try Held without paying?",
-    a: "Open the demo. It cannot take a real deposit. Your own page has 14 days, then Starter $12 or Growth $29 a month.",
+    q: "Why hasn’t my deposit arrived?",
+    a: "Stay on the success page and refresh once. Paystack sometimes confirms a few seconds after the bank says paid. If it still is not locked, write to hello@bookheld.app from the email used at checkout, with the payment reference. Do not send a second payment until we reply.",
   },
   {
-    q: "Where do deposits go?",
-    a: "To the professional’s bank, through Paystack, in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held takes none of the job.",
+    q: "How do I reschedule a booking?",
+    a: "Clients can use the manage link in the confirmation email, while that is still allowed. The deposit stays with the professional.",
   },
   {
-    q: "I cancelled. Where is the deposit?",
-    a: "The deposit stays with the professional unless you both agree otherwise outside Held. Held does not hold job money as escrow.",
+    q: "Can my client cancel?",
+    a: "Yes, from the manage link in their confirmation email, while that is still allowed. The deposit stays with the professional unless you both agree otherwise outside Held.",
   },
   {
-    q: "Does Held take a cut of the job?",
-    a: "No. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held’s fee, billed in USD, separate from the deposit.",
+    q: "What happens if a client doesn’t show?",
+    a: "The deposit already landed with you. Mark the visit as did not show in your dashboard. Held does not refund that deposit.",
   },
   {
-    q: "How do I see all my bookings?",
-    a: "Open Your bookings and enter the email you used at checkout. We email a link. No password. The same link is in the mail after you pay.",
+    q: "How do I connect Google Calendar?",
+    a: "Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar.",
   },
   {
-    q: "Will I get a reminder?",
-    a: "Yes. Held writes before the date. If a rest is still due, we write again. After the visit, we may write so you can book again. You can also open Your bookings.",
-  },
-  {
-    q: "How do video calls work?",
-    a: "Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. On Growth, and during the 14-day trial, a paid booking can get a join link in the mail and on the calendar. Starter still takes in-person bookings with a deposit.",
-  },
-  {
-    q: "Can I connect Google Calendar?",
-    a: "Yes. Open Settings after you have a page. New paid bookings can land on that calendar.",
+    q: "How do I connect Zoom?",
+    a: "Open Settings, then Calendars, then Connect Zoom. Join links are on Growth, and during the 14-day trial.",
   },
 ];
 
@@ -65,48 +57,54 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What is Held?</h2>
       <p>
-        Held is booking software by {CONTACT.legalName}. The site is bookheld.app. A deposit holds the date. Held is not a marketplace and not a payment company.
+        Held is booking software by {CONTACT.legalName}. Professionals get one page. Clients choose a service, pick a time, and pay a deposit. Held is not a marketplace and not a payment company.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Is a chat a booking?</h2>
-      <p>No. A booking is held when the deposit is paid through checkout.</p>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Is a reply in chat a booking?</h2>
+      <p>No. A reply in chat is not a booking. The date is held when the deposit is paid through checkout.</p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Can I try Held without paying?</h2>
       <p>
-        Open the{" "}
+        Try every Growth feature free for 14 days. No credit card required. After 14 days, choose Starter or Growth. Open the{" "}
         <Link href="/book/kade" className="text-signal">
-          demo
+          live example
         </Link>
-        . It cannot take a real deposit. Your own page has 14 days, then Starter $12 or Growth $29 a month.
+        . It cannot take a real deposit. Your own page can, after a bank is on file.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I forgot my password</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Does Held take a commission?</h2>
       <p>
-        Use{" "}
-        <Link href="/forgot-password" className="text-signal">
-          Reset password
-        </Link>
-        . We email a link to the address on the account.
+        No. Held never takes a percentage of your bookings. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held’s fee, billed in USD. The deposit is yours. Card and transfer fees belong to Paystack.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Where does my client’s deposit go?</h2>
+      <p>
+        Clients pay their deposit through Paystack. The payment goes to you, to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held does not hold job money as escrow.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Why hasn’t my deposit arrived?</h2>
+      <p>
+        Stay on the success page and refresh once. Paystack sometimes confirms a few seconds after the bank says paid. If it still is not locked, write to {CONTACT.email} from the email you used at checkout, with the payment reference. Do not send a second payment until we reply.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">The page will not take a deposit</h2>
       <p>
-        The professional needs a live Held plan, a payout bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire, and at least one package and open hours. The demo never charges.
+        The professional needs a live Held plan, a payout bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire, and at least one package and open hours. The demo never charges. After the 14-day trial, new deposits pause until Starter or Growth is paid.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Where do deposits go?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I reschedule a booking?</h2>
       <p>
-        To the professional’s bank through Paystack, in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held takes none of the job. Starter $12 or Growth $29 a month is Held’s fee, billed in USD, separate from the deposit. Card and transfer fees belong to Paystack.
+        Clients can use the manage link in the confirmation email, while moving the date is still allowed. The deposit stays with the professional.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I cancelled. Where is the deposit?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Can my client cancel?</h2>
       <p>
-        The deposit stays with the professional unless you both agree otherwise outside Held. Held does not hold job money as escrow.
+        Yes, from the manage link in their confirmation email, while that is still allowed. The deposit stays with the professional unless you both agree otherwise outside Held. Held does not hold job money as escrow.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Does Held take a cut?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What happens if a client doesn’t show?</h2>
       <p>
-        No. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held’s fee. The deposit is yours. Card and transfer fees belong to Paystack.
+        The deposit already landed with you through Paystack. Mark the visit as did not show in your dashboard. Held does not refund that deposit.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I see all my bookings?</h2>
@@ -124,18 +122,23 @@ export default function HelpPage() {
         <Link href="/me" className="text-signal">
           Your bookings
         </Link>
-        .
+        . Reminders are on Growth, and during the 14-day trial.
       </p>
 
-      <h2 id="zoom" className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Zoom</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I connect Google Calendar?</h2>
+      <p>
+        Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. If you connect after a booking, Held writes upcoming confirmed dates that were missing. Open the Google Calendar app with the same Google account you connected. If connect fails, use the same Google account you added as a test user while Google is in Testing.
+      </p>
+
+      <h2 id="zoom" className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I connect Zoom?</h2>
       <p>
         Held is not Zoom. Zoom runs the call. Held only asks Zoom for a join link after a deposit is paid.
       </p>
       <p>
-        Add: sign in to Held, open Settings, then Calendars, then Connect Zoom. Sign in to Zoom and tap Allow. You return to Held. Join links are on Growth, and during the 14-day trial.
+        Sign in to Held, open Settings, then Calendars, then Connect Zoom. Sign in to Zoom and tap Allow. You return to Held. Join links are on Growth, and during the 14-day trial.
       </p>
       <p>
-        Use: in Packages, mark a package as a video call and pick Zoom. When a client pays the deposit, Held creates a Zoom meeting. The join link is in the confirmation mail and in reminders.
+        In Packages, mark a package as a video call and pick Zoom. When a client pays the deposit, Held creates a Zoom meeting. The join link is in the confirmation mail and in reminders.
       </p>
       <p>
         Remove from Held: Settings, Calendars, disconnect Zoom. Held stops creating meetings. Meetings already in Zoom stay there until you delete them in Zoom.
@@ -152,19 +155,18 @@ export default function HelpPage() {
         Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. On Growth, and during the 14-day trial, a paid booking can get a join link in the mail and on the calendar. Starter still takes in-person bookings with a deposit. Held is not Zoom and not Google. Those tools run their own calls.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I paid but it is not locked</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I forgot my password</h2>
       <p>
-        Stay on the success page and refresh once. Paystack sometimes confirms a few seconds after the bank says paid. If it still says not locked, write to {CONTACT.email} from the email you used at checkout, with the payment reference. Do not send a second payment until we reply.
+        Use{" "}
+        <Link href="/forgot-password" className="text-signal">
+          Reset password
+        </Link>
+        . We email a link to the address on the account.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Bank not verifying</h2>
       <p>
         Use the same name on the Held page as on the bank account. Nigeria accounts need a matching NUBAN. If Paystack rejects the bank, wait for the error on Settings, fix the number, and save again. Write to {CONTACT.email} if it still fails after one correct save.
-      </p>
-
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Google Calendar</h2>
-      <p>
-        Open Settings after you have a page. Connect Google there. New paid bookings can land on that calendar. If connect fails, use the same Google account you added as a test user while Google is in Testing.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Who is Held?</h2>

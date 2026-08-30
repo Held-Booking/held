@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     template: `%s · ${BRAND.name}`,
   },
   description:
-    "Held is booking software by Held Software Limited. One page on bookheld.app, a deposit, and the date is held. From $12 a month. No cut of the job. Payouts in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
+    "Held gives professionals one booking page where clients choose a service, pick a time, and pay a deposit. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Held never takes a percentage of bookings. Available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   applicationName: BRAND.name,
   authors: [{ name: CONTACT.legalName, url: absUrl() }],
   creator: CONTACT.legalName,
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `Booking Software for Professionals | ${BRAND.name}`,
     description:
-      "Clients choose a time and pay a deposit to hold the date. Held takes none of the job.",
+      "Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Held never takes a percentage of the job.",
     type: "website",
     url: absUrl(),
     siteName: BRAND.name,
@@ -89,7 +89,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `Booking Software for Professionals | ${BRAND.name}`,
     description:
-      "Clients choose a time and pay a deposit to hold the date. Held takes none of the job.",
+      "Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Held never takes a percentage of the job.",
     images: [shareImage().url],
   },
   appleWebApp: {

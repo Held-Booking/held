@@ -221,6 +221,41 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
   }
 }
 
+/** Write upcoming confirmed bookings that never got a Google event (connect after the booking, or a failed write). */
+export async function backfillUpcomingGoogle(admin: Admin, vendorId: string) {
+  const selects = [
+    "id, google_event_id, starts_at",
+    "id, starts_at",
+  ];
+  const since = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  let rows: Array<{ id: string; google_event_id?: string | null }> = [];
+  for (const select of selects) {
+    const result = await admin
+      .from("bookings")
+      .select(select)
+      .eq("vendor_id", vendorId)
+      .eq("status", "confirmed")
+      .gte("starts_at", since)
+      .order("starts_at", { ascending: true })
+      .limit(20);
+    if (!result.error) {
+      rows = (result.data ?? []) as unknown as Array<{
+        id: string;
+        google_event_id?: string | null;
+      }>;
+      break;
+    }
+  }
+  for (const row of rows) {
+    if (row.google_event_id) continue;
+    try {
+      await syncGoogleEvent(admin, row.id);
+    } catch (err) {
+      console.error("Google backfill failed", err);
+    }
+  }
+}
+
 export async function removeBookingMeeting(admin: Admin, bookingId: string) {
   const { data: booking } = await admin
     .from("bookings")

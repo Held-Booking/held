@@ -163,6 +163,10 @@ export function HeroDemo({
             }
           }}
         >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[1.8rem] bg-void-2 sm:h-[1.95rem]"
+          />
           {tabs.map((item, index) => {
             const on = tab === index;
             return (
@@ -177,10 +181,8 @@ export function HeroDemo({
                 aria-label={item.label}
                 onClick={() => select(index)}
                 className={cn(
-                  "relative flex size-[3.55rem] items-center justify-center rounded-[1rem] transition-[transform,color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:size-[3.85rem] sm:rounded-[1.1rem]",
-                  on
-                    ? "text-[#f4f6fb] shadow-[0_10px_24px_rgba(7,26,49,0.2)]"
-                    : "bg-white text-dim shadow-[0_1px_2px_rgba(7,26,49,0.06)] hover:-translate-y-0.5 hover:bg-mist hover:text-paper hover:shadow-[0_8px_20px_rgba(7,26,49,0.1)]",
+                  "hero-tab relative z-10 flex size-[3.55rem] items-center justify-center rounded-[1rem] transition-[color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:size-[3.85rem] sm:rounded-[1.1rem]",
+                  on ? "hero-tab-on text-[#f4f6fb]" : "hero-tab-idle text-dim hover:text-paper",
                 )}
               >
                 {on ? (
@@ -207,7 +209,7 @@ export function HeroDemo({
           id={panelId}
           role="tabpanel"
           aria-labelledby={`${uid}-tab-${active.id}`}
-          className="relative z-10 -mt-3 overflow-hidden rounded-t-[1.35rem] bg-void-2 pt-5 sm:-mt-3.5 sm:rounded-t-[1.5rem] sm:pt-6"
+          className="relative z-10 -mt-[1.8rem] overflow-hidden rounded-t-[1.35rem] bg-void-2 pt-[2.35rem] sm:-mt-[1.95rem] sm:rounded-t-[1.5rem] sm:pt-[2.5rem]"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -235,7 +237,7 @@ export function HeroDemo({
                   href={`/book/${DEMO_SLUG}`}
                   className="mt-5 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-signal hover:text-paper"
                 >
-                  {copy.seeBooking}
+                  {copy.seeDemo}
                   <span aria-hidden className="rtl:rotate-180">
                     →
                   </span>

@@ -107,7 +107,7 @@ export function StorefrontEditor({
             name="heroLine"
             maxLength={HERO_LINE_MAX}
             defaultValue={heroLine}
-            placeholder="Hair and colour on Saturday."
+            placeholder="Sites and brand calls on weekdays."
             className={field}
           />
         </label>
@@ -132,7 +132,7 @@ export function StorefrontEditor({
             maxLength={ABOUT_MAX}
             rows={5}
             defaultValue={about}
-            placeholder="Who you are, where you work, who you take."
+            placeholder="I design sites in Lagos. Calls on weekdays. Deposits hold the hour."
             className={area}
           />
         </label>
@@ -256,7 +256,7 @@ export function StorefrontEditor({
                 name="detail"
                 maxLength={QUOTE_DETAIL_MAX}
                 defaultValue={editingQuote?.detail ?? ""}
-                placeholder="Bridal, parent, student"
+                placeholder="Founder, parent, student"
                 className={field}
               />
             </label>

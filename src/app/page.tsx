@@ -19,7 +19,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = pageMeta({
   title: "Booking Software for Professionals | Held",
   description:
-    "Clients choose a time and pay a deposit to hold the date. Held takes none of the job.",
+    "Held gives professionals one booking page where clients choose a service, pick a time, and pay a deposit so the date is actually booked. No percentage of the job.",
   path: "/",
   absoluteTitle: true,
 });
@@ -42,6 +42,7 @@ export default async function Home() {
     { t: t.home.step1, d: t.home.step1d },
     { t: t.home.step2, d: t.home.step2d },
     { t: t.home.step3, d: t.home.step3d },
+    { t: t.home.step4, d: t.home.step4d },
   ];
 
   return (
@@ -54,7 +55,11 @@ export default async function Home() {
         <SplitStory copy={t.home} />
         <FeatureAccordion copy={t.home} />
         <ToolsStrip copy={t.home} />
-        <VoiceOfHeld reviews={reviews} />
+        <VoiceOfHeld
+          reviews={reviews}
+          kicker={t.home.voiceKicker}
+          title={t.home.voiceTitle}
+        />
         <HomeFaq title={t.home.faqTitle} items={faqs} />
         <WorksMarquee copy={t.home} steps={steps} />
       </main>

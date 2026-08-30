@@ -5,6 +5,7 @@ import { holdIsLive } from "@/lib/hold";
 import { planIsLive } from "@/lib/plan";
 import { pendingHoldGroup } from "@/lib/series";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { originFromRequest } from "@/lib/origin";
 import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
@@ -97,8 +98,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || request.nextUrl.origin;
+  const origin = originFromRequest(request);
 
   const group = await pendingHoldGroup(
     admin,

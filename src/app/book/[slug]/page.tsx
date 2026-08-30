@@ -26,7 +26,7 @@ export async function generateMetadata({
   }
   const name = page.name;
   const description = page.isDemo
-    ? `Demo booking page for ${name}. Pick a package and a time. This demo cannot take a real deposit.`
+    ? `See a live Held booking page. Pick a package and a time. This example cannot take a real deposit.`
     : `Book ${name} on Held at bookheld.app. Choose a package and a time, then pay a deposit to hold the date.`;
   return pageMeta({
     title: page.isDemo ? `Demo · ${name}` : `Book ${name}`,

@@ -189,7 +189,7 @@ export function softwareNode() {
     operatingSystem: "Web",
     description: BRAND.description,
     keywords:
-      "Held, Held Software Limited, bookheld, bookheld.app, booking software, booking page with deposit, WhatsApp booking, Nigeria",
+      "Held, Held Software Limited, bookheld, bookheld.app, booking software, booking page with deposit, website designer booking, WhatsApp booking, Nigeria",
     featureList: [
       "Public booking page",
       "Deposit at checkout",
@@ -270,32 +270,32 @@ export function howToNode() {
     "@type": "HowTo",
     name: "How to take bookings with a deposit on Held",
     description:
-      "Create a public booking page, share one link, and take a deposit so the date is held.",
+      "Share one booking page. Clients choose a service, pick a time, and pay a deposit so the date is actually booked.",
     step: [
       {
         "@type": "HowToStep",
         position: 1,
-        name: "Create your page",
-        text: "Sign up, name the page, add packages, hours, and a payout bank.",
+        name: "Share your link",
+        text: "Send your Held link in WhatsApp, Instagram, email, or anywhere clients find you.",
         url: absUrl("/signup"),
       },
       {
         "@type": "HowToStep",
         position: 2,
-        name: "Share one link",
-        text: "Put your Held link in WhatsApp, Instagram, or your bio. That is the booking door.",
+        name: "They choose",
+        text: "Your client chooses the service, date, and time.",
       },
       {
         "@type": "HowToStep",
         position: 3,
-        name: "They pay to hold the date",
-        text: "The client picks a package and a time, then pays a deposit. A chat reply is not a booking.",
+        name: "They pay",
+        text: "The deposit confirms the booking. A reply in chat is not a booking.",
       },
       {
         "@type": "HowToStep",
         position: 4,
-        name: "The date is held",
-        text: "You both get mail. The booking can land on Google Calendar. The rest is due at the job unless they pay it earlier.",
+        name: "You get on with the work",
+        text: "The booking lands in your schedule. The client gets confirmation.",
       },
     ],
   };
@@ -304,22 +304,22 @@ export function howToNode() {
 export const HOME_FAQS = [
   {
     q: "Is a chat a booking?",
-    a: "No. A booking is held when the deposit is paid.",
+    a: "No. A reply in chat is not a booking. The date is held when the deposit is paid.",
   },
   {
-    q: "Do you take a cut of the job?",
-    a: "No. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held. The deposit is theirs.",
+    q: "Does Held take a percentage of my bookings?",
+    a: "No. Your money stays yours. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held’s fee, billed in USD. The deposit is yours.",
   },
   {
     q: "What happens after the 14 days?",
-    a: "The dashboard stays open. New deposits pause until Held is paid.",
+    a: "After 14 days, choose Starter or Growth. The dashboard stays open. New deposits pause until a plan is paid.",
   },
   {
     q: "Where can I take deposits?",
-    a: "Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.",
+    a: "Held is currently available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.",
   },
   {
     q: "Can I try it first?",
-    a: "Open the demo. It cannot take a real deposit. Your own page can, after a bank is on file.",
+    a: "Try every Growth feature free for 14 days. No credit card required. Open the demo to see a live example. It cannot take a real deposit. Your own page can, after a bank is on file.",
   },
 ] as const;

@@ -144,6 +144,6 @@ export function trialWarningMail(input: {
       { label: "Growth", value: `$${PRICE.growthMonthly} a month, or $${PRICE.growthYearly} a year` },
     ],
     cta: { label: "Continue with Held", href: input.billingUrl },
-    note: "Held takes none of the job. The subscription is separate from client deposits.",
+    note: "Held never takes a percentage of your bookings. The subscription is separate from client deposits.",
   });
 }

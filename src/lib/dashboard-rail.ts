@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import { pagePathLabel } from "@/lib/page-url";
+import { publicAppUrl } from "@/lib/origin";
 import { planDaysLeft, planIsLive } from "@/lib/plan";
 import { requireVendor, type VendorProfile } from "@/lib/supabase/vendor";
 import { formatWhen } from "@/lib/when";
@@ -68,8 +69,7 @@ export const loadDashRail = cache(async function loadDashRail({
     billing: string;
   };
 }): Promise<DashRailModel> {
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  const origin = publicAppUrl();
   const pageUrl = `${origin}/book/${profile.slug}`;
   const name = profile.display_name || "Held";
   const shareText = `Book with ${name}: ${pageUrl}`;
@@ -188,7 +188,7 @@ export const loadDashRail = cache(async function loadDashRail({
     planTitle: labels.billing,
     planBody:
       planBody ??
-      "Starter $12 or Growth $29 a month. Held takes none of the job.",
+      "Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Held never takes a percentage of your bookings.",
     planUrgent: Boolean(!paid && live && daysLeft <= 7),
   };
 });

@@ -1,8 +1,8 @@
 export const BRAND = {
   name: "Held",
-  tagline: "Hold the date. Take the deposit.",
+  tagline: "Hold the date.",
   description:
-    "Booking software for professionals. Clients choose a time and pay a deposit to hold the date.",
+    "Booking software for professionals. Clients choose a service, pick a time, and pay a deposit so the date is actually booked.",
 } as const;
 
 export const BRAND_ALIASES = [

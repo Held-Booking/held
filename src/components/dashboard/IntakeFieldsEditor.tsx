@@ -122,7 +122,7 @@ export function IntakeFieldsEditor({ initial }: { initial: IntakeField[] }) {
                   })
                 }
                 rows={4}
-                placeholder={"Home\nStudio"}
+                placeholder={"Zoom\nStudio"}
                 className={`${fieldClass} min-h-[6.5rem] py-3`}
               />
             </label>

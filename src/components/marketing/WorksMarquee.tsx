@@ -1,13 +1,15 @@
 "use client";
 
-import { CalendarGlyph, LinkShareIcon } from "@/components/brand/ProductIcons";
+import { CalendarGlyph, ClockGlyph, LinkShareIcon } from "@/components/brand/ProductIcons";
 import { PaystackMark } from "@/components/brand/ToolMarks";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { DEMO_SLUG } from "@/lib/constants";
 import type { Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-const HOLD_MS = 15_000;
+const HOLD_MS = 10_000;
 const MOTION_S = 2.6;
 const WASH = ["works-wash-a", "works-wash-b", "works-wash-c"];
 
@@ -22,6 +24,7 @@ export function WorksMarquee({
     <LinkShareIcon key="link" size={20} />,
     <CalendarGlyph key="time" size={20} />,
     <PaystackMark key="pay" size={22} />,
+    <ClockGlyph key="work" size={20} />,
   ];
   const reduce = useReducedMotion() === true;
   const stageRef = useRef<HTMLDivElement>(null);
@@ -30,7 +33,7 @@ export function WorksMarquee({
   const [snap, setSnap] = useState(false);
   const [stepPx, setStepPx] = useState(0);
   const loop = !reduce && steps.length > 1;
-  const slides = loop ? [...steps, steps[0]] : steps;
+  const slides = loop ? [...steps, ...steps] : steps;
   const shown = active % steps.length;
 
   useEffect(() => {
@@ -50,7 +53,7 @@ export function WorksMarquee({
   }, [slides.length]);
 
   useEffect(() => {
-    if (reduce || paused || steps.length < 2) return;
+    if (paused || steps.length < 2) return;
     if (loop && active === steps.length) {
       const id = window.setTimeout(() => {
         setSnap(true);
@@ -62,7 +65,7 @@ export function WorksMarquee({
       setActive((index) => (loop ? index + 1 : (index + 1) % steps.length));
     }, HOLD_MS);
     return () => window.clearTimeout(id);
-  }, [active, loop, paused, reduce, steps.length]);
+  }, [active, loop, paused, steps.length]);
 
   useEffect(() => {
     if (!snap) return;
@@ -86,7 +89,7 @@ export function WorksMarquee({
             {copy.chatNotBooking}
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-sm text-dim sm:text-base">
-            {copy.ifTheyBook}
+            {copy.worksLead}
           </p>
         </div>
 
@@ -110,7 +113,6 @@ export function WorksMarquee({
               {slides.map((step, i) => {
                 const source = i % steps.length;
                 const on = source === shown;
-                const hold = i < slides.length - 1;
                 return (
                   <li key={`${step.t}-${i}`} className="works-slide">
                     <article
@@ -122,7 +124,7 @@ export function WorksMarquee({
                       <div
                         className={cn(
                           "pointer-events-none absolute inset-0 rounded-[1.5rem]",
-                          WASH[source],
+                          WASH[source % WASH.length],
                         )}
                       />
                       <header className="relative flex min-h-11 items-center gap-3">
@@ -133,11 +135,6 @@ export function WorksMarquee({
                           {step.t}
                         </h3>
                       </header>
-                      {hold ? (
-                        <span className="works-hold" aria-hidden>
-                          <span />
-                        </span>
-                      ) : null}
                       <p className="relative mt-3 text-sm leading-relaxed text-dim">
                         {step.d}
                       </p>
@@ -161,6 +158,24 @@ export function WorksMarquee({
                 )}
               />
             ))}
+          </div>
+        </div>
+
+        <div className="mt-10 text-center">
+          <p className="font-display text-[clamp(1.35rem,3vw,1.85rem)] leading-tight text-paper">
+            {copy.ctaLead}
+          </p>
+          <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <ButtonLink href="/signup" className="w-full sm:w-auto">
+              {copy.getPage}
+            </ButtonLink>
+            <ButtonLink
+              href={`/book/${DEMO_SLUG}`}
+              variant="ghost"
+              className="w-full sm:w-auto"
+            >
+              {copy.seeLive}
+            </ButtonLink>
           </div>
         </div>
       </div>

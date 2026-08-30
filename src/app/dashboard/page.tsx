@@ -13,8 +13,10 @@ import {
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
+import { publicAppUrl } from "@/lib/origin";
 import { planHasGrowth, planIsLive } from "@/lib/plan";
 import { reviewTableMissing } from "@/lib/reviews";
+import { isServiceRoleConfigured } from "@/lib/supabase/config";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { addCalendarDays, instantFromZoned, zonedParts } from "@/lib/timezone";
 import { formatMoney } from "@/lib/utils";
@@ -43,11 +45,23 @@ export default async function DashboardHomePage({
   const dayStart = instantFromZoned(todayId, 0, timezone);
   const dayEnd = instantFromZoned(addCalendarDays(todayId, 1), 0, timezone);
 
+  const googleBackfill =
+    profile.google_refresh_token && isServiceRoleConfigured()
+      ? (async () => {
+          try {
+            const { createAdminSupabase } = await import("@/lib/supabase/admin");
+            const { backfillUpcomingGoogle } = await import("@/lib/meeting");
+            await backfillUpcomingGoogle(createAdminSupabase(), user.id);
+          } catch {
+            // Home still renders if Google write fails.
+          }
+        })()
+      : Promise.resolve();
+
   const [
     { count: packageCount },
     { count: hourCount },
     { count: todayCount },
-    { count: confirmedCount },
   ] = await Promise.all([
     supabase
       .from("services")
@@ -64,11 +78,7 @@ export default async function DashboardHomePage({
       .eq("status", "confirmed")
       .gte("starts_at", dayStart.toISOString())
       .lt("starts_at", dayEnd.toISOString()),
-    supabase
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .eq("vendor_id", user.id)
-      .eq("status", "confirmed"),
+    googleBackfill,
   ]);
 
   const rangeRows = range
@@ -88,36 +98,19 @@ export default async function DashboardHomePage({
   const needsBank =
     PAYSTACK_COUNTRIES.has(country) && !profile.paystack_subaccount;
   const live = planIsLive(profile.plan_expires_at);
-  const paid =
-    profile.plan_status === "active" || profile.plan_status === "canceled";
   const hasPackages = (packageCount ?? 0) > 0;
   const hasHours = (hourCount ?? 0) > 0;
   const ready = hasPackages && hasHours && !needsBank;
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
-  const pageUrl = `${origin}/book/${profile.slug}`;
+  const pageUrl = `${publicAppUrl()}/book/${profile.slug}`;
 
   let showReview = false;
-  if (paid || (confirmedCount ?? 0) > 0) {
-    const reviewRow = await supabase
-      .from("held_reviews")
-      .select("id")
-      .eq("vendor_id", user.id)
-      .maybeSingle();
-    const flags = await supabase
-      .from("profiles")
-      .select("review_prompt_hidden_at")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (
-      !reviewTableMissing(reviewRow.error?.message) &&
-      !reviewTableMissing(flags.error?.message) &&
-      !reviewRow.data &&
-      !(flags.data as { review_prompt_hidden_at?: string | null } | null)
-        ?.review_prompt_hidden_at
-    ) {
-      showReview = true;
-    }
+  const reviewRow = await supabase
+    .from("held_reviews")
+    .select("id")
+    .eq("vendor_id", user.id)
+    .maybeSingle();
+  if (!reviewTableMissing(reviewRow.error?.message) && !reviewRow.data) {
+    showReview = true;
   }
 
   return (
@@ -164,8 +157,25 @@ export default async function DashboardHomePage({
       )}
 
       {showReview ? (
-        <ReviewAsk displayName={(profile.display_name as string) || ""} />
-      ) : null}
+        <div className="mt-8">
+          <ReviewAsk displayName={(profile.display_name as string) || ""} />
+          <p className="mx-auto mt-3 max-w-md text-sm text-dim lg:mx-0">
+            <Link href="/dashboard/settings?panel=review" className="text-signal">
+              {t.dash.review}
+            </Link>
+            {" · "}
+            {t.dash.reviewHint}
+          </p>
+        </div>
+      ) : (
+        <p className="mt-8 text-sm text-dim">
+          <Link href="/dashboard/settings?panel=review" className="text-signal">
+            {t.dash.review}
+          </Link>
+          {" · "}
+          {t.dash.reviewHint}
+        </p>
+      )}
       <CopyDraft
         name={(profile.display_name as string) || "Held"}
         pageUrl={pageUrl}

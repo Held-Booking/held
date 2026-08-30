@@ -68,6 +68,14 @@ export async function GET(request: NextRequest) {
       })
       .eq("id", userId);
     if (error) throw new Error(error.message);
+    if (isServiceRoleConfigured()) {
+      try {
+        const { backfillUpcomingGoogle } = await import("@/lib/meeting");
+        await backfillUpcomingGoogle(db, userId);
+      } catch (err) {
+        console.error("Google backfill after connect failed", err);
+      }
+    }
   } catch (err) {
     settings.searchParams.set("google", "token");
     const reason = err instanceof Error ? err.message : "";

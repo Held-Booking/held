@@ -44,7 +44,7 @@ export function BillingPanel({
     <div>
       <DashPageHeader
         title="Billing"
-        description="This is Held’s fee. It lands with Held, not in your bank. Client deposits stay on your account. Switching starts a new Paystack plan. Existing packs, series, and portal data stay."
+        description="Held’s subscription is separate from client deposits. Held never takes a percentage of your bookings. Switching starts a new Paystack plan. Existing packs, series, and portal data stay."
       />
 
       {error ? (
@@ -67,7 +67,7 @@ export function BillingPanel({
           )}
         >
           {live
-            ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on the trial. Growth features are on until then.`
+            ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on the trial. Every Growth feature is on until then.`
             : "The trial ended. Pay Held to keep taking deposits. Your dashboard stays open. The public link is paused."}
         </p>
       )}

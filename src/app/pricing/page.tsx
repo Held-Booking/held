@@ -38,6 +38,9 @@ export default async function PricingPage() {
           <p className="mt-4 text-base text-dim sm:mt-5 sm:text-lg">
             {t.pricing.trial}
           </p>
+          <p className="mt-2 text-sm text-dim sm:text-base">
+            {t.pricing.trialAfter}
+          </p>
         </Reveal>
 
         <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2">
@@ -54,6 +57,7 @@ export default async function PricingPage() {
             <p className="mt-2 text-sm text-dim">
               {fill(t.pricing.orYear, { price: formatMoney(PRICE.yearly) })}
             </p>
+            <p className="mt-3 text-sm text-dim">{t.pricing.starterHint}</p>
             <ul className="mt-6 space-y-3 text-base text-paper">
               <li>{t.pricing.page}</li>
               <li>{t.pricing.deposits}</li>
@@ -76,7 +80,9 @@ export default async function PricingPage() {
             <p className="mt-2 text-sm text-dim">
               {fill(t.pricing.orYear, { price: formatMoney(PRICE.growthYearly) })}
             </p>
-            <ul className="mt-6 space-y-3 text-base text-paper">
+            <p className="mt-3 text-sm text-dim">{t.pricing.growthHint}</p>
+            <p className="mt-4 text-sm font-medium text-paper">{t.pricing.growthPlus}</p>
+            <ul className="mt-3 space-y-3 text-base text-paper">
               <li>{t.pricing.growthPortal}</li>
               <li>{t.pricing.growthRepeat}</li>
               <li>{t.pricing.growthBoard}</li>

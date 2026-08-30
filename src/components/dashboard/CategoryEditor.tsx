@@ -43,7 +43,7 @@ export function CategoryEditor({ initial }: { initial: CategoryRow[] }) {
       </p>
       <h2 className="mt-3 font-display text-2xl sm:text-3xl">Categories</h2>
       <p className="mx-auto mt-3 max-w-lg text-sm text-dim md:mx-0">
-        Group packages on your public page. Hair, nails, or visits. Optional.
+        Group packages on your public page. Sites, sessions, or visits. Optional.
       </p>
 
       {error ? (
@@ -157,7 +157,7 @@ export function CategoryEditor({ initial }: { initial: CategoryRow[] }) {
               minLength={2}
               maxLength={40}
               defaultValue={editing?.name ?? ""}
-              placeholder="Hair, nails, visits"
+              placeholder="Sites, photo, visits"
               className={field}
             />
           </label>

@@ -277,7 +277,7 @@ async function createHeldPlan(tier: PlanTier, interval: PlanInterval) {
         interval: paystackInterval,
         amount: planAmountCents(interval, tier),
         currency: PLAN_CURRENCY,
-        description: "Held booking page. No cut of the job.",
+        description: "Held booking page. Held never takes a percentage of bookings.",
       }),
     });
     return result.data.plan_code;

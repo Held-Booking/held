@@ -17,7 +17,15 @@ function wrapDelta(index: number, active: number, total: number) {
   return delta;
 }
 
-export function VoiceOfHeld({ reviews }: { reviews: PublishedReview[] }) {
+export function VoiceOfHeld({
+  reviews,
+  kicker = "from people who use Held",
+  title = "Less chasing. More booked days.",
+}: {
+  reviews: PublishedReview[];
+  kicker?: string;
+  title?: string;
+}) {
   const reduce = useReducedMotion() === true;
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -51,10 +59,10 @@ export function VoiceOfHeld({ reviews }: { reviews: PublishedReview[] }) {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_70%_at_50%_0%,var(--signal-dim),transparent_70%)]" />
       <Reveal className="relative mx-auto max-w-6xl">
         <p className="text-center text-[10px] uppercase tracking-[0.32em] text-signal">
-          from people who use Held
+          {kicker}
         </p>
         <h2 className="font-display mt-3 text-center text-[clamp(1.75rem,5vw,3.25rem)] leading-none tracking-tight">
-          results.
+          {title}
         </h2>
 
         <div

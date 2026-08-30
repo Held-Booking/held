@@ -239,7 +239,7 @@ export function PackageEditor({
             required
             minLength={2}
             defaultValue={editing?.name ?? ""}
-            placeholder="Cut, lesson, set, visit"
+            placeholder="Site build, cut, lesson, visit"
             className={field}
           />
         </label>
@@ -259,7 +259,7 @@ export function PackageEditor({
             name="location"
             maxLength={120}
             defaultValue={editing?.location ?? ""}
-            placeholder="Studio, home visit, or a street"
+            placeholder="Studio, Zoom, or a street"
             className={field}
           />
         </label>

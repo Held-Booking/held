@@ -1,6 +1,7 @@
 import { heldEmail } from "@/lib/email";
 import { parseStoredIntake } from "@/lib/intake";
 import { sendMail } from "@/lib/mail";
+import { publicAppUrl } from "@/lib/origin";
 import { createPortalToken } from "@/lib/portal";
 import { planHasGrowth } from "@/lib/plan";
 import { formatMoney } from "@/lib/utils";
@@ -67,8 +68,7 @@ export async function notifyBooking(bookingId: string) {
   const amount = formatMoney((claimed.deposit_cents as number) / 100, currency);
   const studioName = (studio.display_name as string) || "them";
   const clientName = (claimed.customer_name as string) || "there";
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  const origin = publicAppUrl();
   const pageUrl = `${origin}/book/${studio.slug}`;
   const token = claimed.manage_token as string | null | undefined;
   const manageUrl = token

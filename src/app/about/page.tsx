@@ -10,9 +10,9 @@ import { formatMoney } from "@/lib/utils";
 import { absUrl, faqNode, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Held Software Limited",
+  title: "About Held",
   description:
-    "Held Software Limited is the Nigerian company behind Held, the booking software at bookheld.app. A deposit holds the date. Not a marketplace. Not a payment company.",
+    "Held exists because a reply in chat is not a booking. Professionals publish one page. Clients choose a service, pick a time, and pay a deposit. Held Software Limited, Nigeria.",
   path: "/about",
 });
 
@@ -29,11 +29,11 @@ const ABOUT_FAQS = [
   },
   {
     q: "Is Held a marketplace?",
-    a: "No. Held is software you run. From $12 a month. The deposit is yours. Held takes none of the job.",
+    a: "No. You bring the client. You keep the booking. Held provides the booking page. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. The deposit is yours.",
   },
   {
-    q: "Where can I take deposits?",
-    a: "Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.",
+    q: "Where is Held available?",
+    a: "Held is currently available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.",
   },
 ];
 
@@ -48,9 +48,9 @@ export default function AboutPage() {
               "@type": "AboutPage",
               "@id": `${absUrl("/about")}#page`,
               url: absUrl("/about"),
-              name: "Held Software Limited",
+              name: "About Held",
               description:
-                "Held Software Limited makes booking software for professionals. A deposit holds the date. Held takes none of the job.",
+                "Held is booking software for professionals. Clients choose a service, pick a time, and pay a deposit so the date is actually booked.",
               isPartOf: { "@id": `${absUrl()}/#website` },
               about: { "@id": `${absUrl()}/#org` },
               mainEntity: { "@id": `${absUrl()}/#app` },
@@ -61,36 +61,35 @@ export default function AboutPage() {
       />
       <main className="held-shell held-below-nav mx-auto flex w-full max-w-2xl flex-1 flex-col rounded-[1.75rem] px-5 pb-16 text-center sm:rounded-[2.25rem] sm:px-10 lg:text-start">
         <Reveal>
-          <Breadcrumbs items={[{ name: "Held Software Limited", path: "/about" }]} />
+          <Breadcrumbs items={[{ name: "About Held", path: "/about" }]} />
           <p className="mt-6 text-[10px] uppercase tracking-[0.32em] text-signal">
             held
           </p>
-          <h1 className="mt-3 font-display text-3xl sm:text-6xl">Held Software Limited</h1>
+          <h1 className="mt-3 font-display text-3xl sm:text-6xl">Why Held exists</h1>
           <p className="mt-4 text-sm leading-relaxed text-dim sm:text-lg">
-            Held is booking software. Professionals publish a page. Clients pick a time and pay a deposit. The date is then real.
+            Professionals were spending their days negotiating bookings in chat. A yes in WhatsApp still was not a booking.
           </p>
         </Reveal>
 
         <Reveal delay={0.05} className="mt-10 space-y-8 text-sm leading-relaxed text-dim sm:text-base">
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Who makes it
+              The problem
             </h2>
             <p className="mt-3">
-              {CONTACT.legalName} builds and operates Held. The product name is {BRAND.name}. RC {CONTACT.rcNumber}. Registered in Nigeria.
+              “Are you free Saturday?” “Yes.” “Okay, I’ll confirm.” Then nothing. The professional had already protected the time. The client had not committed to it.
             </p>
             <p className="mt-3">
-              {CONTACT.addressShort}
+              Held was built to make that commitment simple. Choose a service. Choose a time. Pay a deposit. Hold the date.
             </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+              What Held believes
+            </h2>
             <p className="mt-3">
-              Support hours: {CONTACT.hours}. Write to{" "}
-              <a href={`mailto:${CONTACT.email}`} className="text-signal">
-                {CONTACT.email}
-              </a>
-              . That inbox is for the product, not for a booking with a professional.
-            </p>
-            <p className="mt-3">
-              Professionals who take deposits in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Clients can book from anywhere. We grow by trade, then by city.
+              A reply in chat is not a booking. Chat is for the conversation. Checkout is for the commitment. Do not block the time for a maybe.
             </p>
           </section>
 
@@ -99,7 +98,10 @@ export default function AboutPage() {
               What Held is
             </h2>
             <p className="mt-3">
-              Software as a service. You get a public booking page, packages, hours, and checkout for a deposit. Held’s fee is Starter at {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, or Growth at {formatMoney(PRICE.growthMonthly)} a month or {formatMoney(PRICE.growthYearly)} a year, billed in USD. Held takes none of the job.
+              Booking software for professionals who sell their time. You get one public page for services, prices, availability, and a deposit. {CONTACT.legalName} builds and operates it. The product name is {BRAND.name}. RC {CONTACT.rcNumber}. Registered in Nigeria.
+            </p>
+            <p className="mt-3">
+              Held’s fee is Starter at {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, or Growth at {formatMoney(PRICE.growthMonthly)} a month or {formatMoney(PRICE.growthYearly)} a year, billed in USD. Held never takes a percentage of your bookings.
             </p>
           </section>
 
@@ -108,16 +110,26 @@ export default function AboutPage() {
               What Held is not
             </h2>
             <p className="mt-3">
-              Not a marketplace. Not an employer. Not a bank. Not a payment service provider. Client deposits go through Paystack to the professional’s bank. Held does not hold that money as escrow and is not a party to the job.
+              Not a marketplace. Not an employer. Not a bank. Not a payment company. You bring the client. You keep the booking. Client deposits go through Paystack to the professional’s bank. Held does not hold that money as escrow and is not a party to the job.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Where it works
+              Where Held is available
             </h2>
             <p className="mt-3">
-              Open a page in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Deposits run on Paystack to your bank. Clients can book from anywhere. Read{" "}
+              Held is currently available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere. We launch where payments work reliably, then expand from there.
+            </p>
+            <p className="mt-3">
+              {CONTACT.addressShort}. Support hours: {CONTACT.hours}. Write to{" "}
+              <a href={`mailto:${CONTACT.email}`} className="text-signal">
+                {CONTACT.email}
+              </a>
+              . That inbox is for the product, not for a booking with a professional.
+            </p>
+            <p className="mt-3">
+              Read{" "}
               <Link href="/how-it-works" className="text-signal">
                 How it works
               </Link>
@@ -142,7 +154,7 @@ export default function AboutPage() {
 
         <Reveal className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start">
           <ButtonLink href="/signup" className="w-full sm:w-auto">
-            Get your page
+            Get your booking page
           </ButtonLink>
           <ButtonLink href="/how-it-works" variant="ghost" className="w-full sm:w-auto">
             How it works

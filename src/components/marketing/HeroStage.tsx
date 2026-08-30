@@ -4,6 +4,7 @@ import Link from "next/link";
 import { EnvelopeGlyph } from "@/components/brand/ProductIcons";
 import { GoogleSignup } from "@/components/marketing/GoogleSignup";
 import { HeroDemo } from "@/components/marketing/HeroDemo";
+import { DEMO_SLUG } from "@/lib/constants";
 import type { Messages } from "@/lib/i18n";
 
 export function HeroStage({
@@ -20,7 +21,7 @@ export function HeroStage({
           <p className="text-xs font-medium tracking-tight text-signal sm:text-[13px]">
             {copy.eyebrow}
           </p>
-          <h1 className="mx-auto mt-3 max-w-[16ch] text-[clamp(2.35rem,7.4vw,3.85rem)] font-medium leading-[1.06] tracking-[-0.045em] text-paper">
+          <h1 className="mx-auto mt-3 max-w-[24ch] text-[clamp(2.2rem,6.8vw,3.65rem)] font-medium leading-[1.08] tracking-[-0.045em] text-paper">
             {copy.hold}{" "}
             <span className="text-signal">{copy.theDate}</span>
           </h1>
@@ -41,7 +42,15 @@ export function HeroStage({
               {copy.email}
             </Link>
           </div>
-          <p className="mt-2.5 text-xs text-dim">{copy.noCard}</p>
+          <p className="mt-3">
+            <Link
+              href={`/book/${DEMO_SLUG}`}
+              className="text-sm font-medium text-signal hover:text-paper"
+            >
+              {copy.seeLive}
+            </Link>
+          </p>
+          <p className="mt-2 text-xs text-dim">{copy.noCard}</p>
         </div>
 
         <div className="mt-12 sm:mt-16 lg:mt-20">

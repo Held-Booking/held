@@ -7,7 +7,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Security",
     description:
-    "How Held handles Paystack deposits, login, calendar credentials, and account deletion. We do not store full card numbers.",
+    "How Held handles Paystack deposits, login, calendar credentials, and account deletion. Your card details do not pass through Held.",
   path: "/security",
 });
 
@@ -15,12 +15,12 @@ export default function SecurityPage() {
   return (
     <LegalPage kicker="held" title="Security" path="/security">
       <p>
-        Held is booking software. We store what we need to run a page and a deposit. We do not store full card numbers.
+        Held is booking software. We store what we need to run a page and a deposit. Your card details do not pass through Held. We do not store full card numbers.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Payments</h2>
       <p>
-        Cards and transfers go through Paystack. Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Held never sees the full card.
+        Payments are processed by Paystack. Held does not store full card numbers. Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Accounts</h2>

@@ -36,18 +36,18 @@ export function AuthForm({
   }, []);
   const title =
     mode === "signup"
-      ? (copy?.getPage ?? "Get your page")
+      ? (copy?.getPage ?? "Get your booking page")
       : (copy?.welcome ?? "Welcome back");
   const body =
     mode === "signup"
-      ? (copy?.getBody ?? "One link. Clients pay to keep the day.")
+      ? (copy?.getBody ?? "One link. Clients pay a deposit to hold the date.")
       : (copy?.wait ?? "Your dates are waiting.");
   const action =
     mode === "signup" ? (copy?.create ?? "Create page") : (copy?.logIn ?? "Log in");
   const alt =
     mode === "signup"
       ? (copy?.havePage ?? "Already have a page? Log in")
-      : (copy?.newHere ?? "New here? Get your page");
+      : (copy?.newHere ?? "New here? Get your booking page");
   const altHref = mode === "signup" ? "/login" : "/signup";
 
   return (
@@ -185,7 +185,7 @@ export function AuthForm({
             variant="ghost"
             className="mt-4 w-full"
           >
-            {copy?.tryDemo ?? "Try the demo instead"}
+            {copy?.tryDemo ?? "See a live example"}
           </ButtonLink>
           <nav className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-xs text-dim md:pb-0">
             <Link href="/pricing" className="hover:text-signal">

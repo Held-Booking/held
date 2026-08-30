@@ -15,26 +15,26 @@ import { faqNode, howToNode, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "How Held booking works",
   description:
-    "How Held works: one booking page, a deposit, and the date is held. Share a bookheld.app link. No marketplace cut. For professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
+    "Share one booking page. Clients choose a service, pick a time, and pay a deposit. Chat stays the conversation. Checkout is the commitment. For professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   path: "/how-it-works",
 });
 
 const FAQS = [
   {
     q: "Is Held like Calendly?",
-    a: "Calendly is a calendar. Held is a booking page with a deposit. The money is what stops a maybe from eating the day.",
+    a: "Calendly is a calendar and scheduling tool. Held is a booking page that combines scheduling with a deposit. The deposit is what turns a maybe into a booking.",
   },
   {
-    q: "Is Held like Fresha or Booksy?",
-    a: "Those are marketplaces. They take a cut of the job. Held is software you run. From $12 a month. The deposit is yours.",
+    q: "Is Held like WhatsApp?",
+    a: "WhatsApp is where you talk to the client. Held is where they book. Chat can stay the conversation. Checkout is for the commitment. Held does not replace WhatsApp.",
   },
   {
-    q: "Can clients still message me?",
-    a: "Yes. After they pay, they can open WhatsApp. Chat is for the job. Checkout is for the date.",
+    q: "Is Held a marketplace?",
+    a: "No. Held is not a marketplace competing for your clients. You bring the client. You keep the booking. Held provides the booking page, the schedule, and the deposit. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. The deposit is yours.",
   },
   {
     q: "What if they do not show?",
-    a: "The deposit already landed with you through Paystack. Held does not hold it as escrow.",
+    a: "The deposit already landed with you through Paystack. Held does not hold it as escrow. You mark the visit in your dashboard. Refunds, if any, are between you and the client.",
   },
 ];
 
@@ -56,25 +56,25 @@ export default async function HowItWorksPage() {
           </p>
           <h1 className="mt-3 font-display text-3xl sm:text-6xl">How it works</h1>
           <p className="mt-4 text-sm leading-relaxed text-dim sm:text-lg">
-            People still book serious time in WhatsApp and Instagram. Then they vanish. Held is one page that takes the booking and a deposit so the date is real.
+            A reply in chat is not a booking. Held is one link where clients choose a service, pick a time, and pay a deposit so the date is actually booked.
           </p>
         </Reveal>
 
         <Reveal delay={0.05} className="mt-10 space-y-8 text-sm leading-relaxed text-dim sm:text-base">
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              The problem
+              A reply in chat is not a booking
             </h2>
             <p className="mt-3">
-              A reply in chat is not a booking. It is a maybe. You blocked the afternoon. They did not come. You lost the work and the hours you spent typing the same answers.
+              They said Saturday works. You blocked the afternoon. Then they disappeared. Held changes the rule: no deposit, no booking.
             </p>
           </section>
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              What Held is
+              Chat is for the conversation. Checkout is for the commitment.
             </h2>
             <p className="mt-3">
-              Booking software for professionals. You get a public page. Clients pick a package, a time, and pay a deposit to hold it. Held is not a marketplace, not an employer, and not a party to the job.
+              Held does not need to replace WhatsApp, Instagram, or email. Those stay where you talk. Your Held link is where they choose, pay, and hold the date.
             </p>
           </section>
           <section>
@@ -83,55 +83,55 @@ export default async function HowItWorksPage() {
             </h2>
             <ol className="mt-4 space-y-4 text-start">
               <li>
-                <p className="font-medium text-paper">1. Build the page</p>
+                <p className="font-medium text-paper">1. Share your link</p>
                 <p className="mt-1">
-                  Name, packages, hours, timezone, and a payout bank. 14 days to set it up.
+                  Send your Held link in WhatsApp, Instagram, email, or anywhere clients find you.
                 </p>
               </li>
               <li>
-                <p className="font-medium text-paper">2. Share one link</p>
+                <p className="font-medium text-paper">2. They choose</p>
                 <p className="mt-1">
-                  Put it in your bio, your WhatsApp status, or the first reply you send instead of “are you free Saturday?”
+                  Your client chooses the service, date, and time.
                 </p>
               </li>
               <li>
-                <p className="font-medium text-paper">3. They pay to hold the date</p>
+                <p className="font-medium text-paper">3. They pay</p>
                 <p className="mt-1">
-                  Checkout is the lock. Card, transfer, or USSD where Paystack allows it. Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
+                  The deposit confirms the booking. Card, transfer, or USSD where Paystack allows it. Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
                 </p>
               </li>
               <li>
-                <p className="font-medium text-paper">4. You both keep the day</p>
+                <p className="font-medium text-paper">4. You get on with the work</p>
                 <p className="mt-1">
-                  Mail goes out. They can add the time to their calendar. You can connect Google Calendar so new bookings land there. WhatsApp is for the work, not for hunting a yes.
+                  The booking lands in your schedule. The client gets confirmation. You can connect Google Calendar so new bookings land there. WhatsApp stays for the work, not for hunting a yes.
                 </p>
               </li>
             </ol>
           </section>
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Who we start with
+              If you sell your time
             </h2>
             <p className="mt-3">
-              Anyone who sells a real hour. Public coverage is Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. We add a trade, then a city. We do not add the US to look bigger.
+              Photographers, tutors, coaches, consultants, designers, developers, beauty professionals, technicians, and other appointment-based professionals. Held is currently available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere. We launch where payments work reliably, then expand from there.
             </p>
           </section>
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Money
+              Your money stays yours
             </h2>
             <p className="mt-3">
-              Held is Starter at {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, or Growth at {formatMoney(PRICE.growthMonthly)} a month or {formatMoney(PRICE.growthYearly)} a year, billed in USD. That is Held’s fee. The deposit is the client’s payment to you. We never take a cut of the job. Processor fees stay with the processor.
+              Clients pay their deposit through Paystack. The payment goes to you. Held never takes a percentage of your bookings. Held is Starter at {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, or Growth at {formatMoney(PRICE.growthMonthly)} a month or {formatMoney(PRICE.growthYearly)} a year, billed in USD. Processor fees stay with Paystack.
             </p>
           </section>
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Try it without paying
+              Try every Growth feature first
             </h2>
             <p className="mt-3">
-              Open the{" "}
+              Try every Growth feature free for 14 days. No credit card required. After 14 days, choose Starter or Growth. Open the{" "}
               <Link href={`/book/${DEMO_SLUG}`} className="text-signal">
-                demo
+                live example
               </Link>
               . It cannot take a real deposit. Your own page can, after a bank is on file.
             </p>
@@ -142,10 +142,10 @@ export default async function HowItWorksPage() {
 
         <Reveal className="mt-4 flex flex-col items-center gap-3 sm:flex-row lg:justify-start">
           <ButtonLink href="/signup" className="w-full sm:w-auto">
-            Get your page
+            Get your booking page
           </ButtonLink>
-          <ButtonLink href="/pricing" variant="ghost" className="w-full sm:w-auto">
-            See pricing
+          <ButtonLink href={`/book/${DEMO_SLUG}`} variant="ghost" className="w-full sm:w-auto">
+            See a live example
           </ButtonLink>
         </Reveal>
       </main>

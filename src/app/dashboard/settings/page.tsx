@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BlockEditor } from "@/components/dashboard/BlockEditor";
 import { HoursEditor } from "@/components/dashboard/HoursEditor";
+import { ReviewAsk } from "@/components/dashboard/ReviewAsk";
 import { PayoutSettings } from "@/components/dashboard/PayoutSettings";
 import { SettingsHub } from "@/components/dashboard/SettingsHub";
 import { dict } from "@/lib/i18n";
@@ -8,7 +9,7 @@ import { googleRedirectUri } from "@/lib/google-calendar";
 import { getLang } from "@/lib/i18n/server";
 import { originFromHeaders } from "@/lib/origin";
 import { headers } from "next/headers";
-import { isGoogleConfigured, isZoomConfigured } from "@/lib/supabase/config";
+import { isGoogleConfigured, isServiceRoleConfigured, isZoomConfigured } from "@/lib/supabase/config";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { getDashTheme } from "@/lib/theme-server";
 import { zoomRedirectUri } from "@/lib/zoom";
@@ -34,7 +35,7 @@ export default async function SettingsPage({
   const zoomOn = Boolean(profile.zoom_refresh_token);
 
   const empty = { data: null as { google_event_id?: string | null } | null, error: null as { message?: string } | null };
-  const [googleLast, hours, blocks] = await Promise.all([
+  const [googleLast, hours, blocks, reviewRow] = await Promise.all([
     googleOn
       ? supabase
           .from("bookings")
@@ -55,13 +56,38 @@ export default async function SettingsPage({
       .eq("vendor_id", user.id)
       .gte("ends_at", new Date().toISOString())
       .order("starts_at", { ascending: true }),
+    supabase
+      .from("held_reviews")
+      .select("body, display_name, trade, city, rating, publish")
+      .eq("vendor_id", user.id)
+      .maybeSingle(),
   ]);
+
+  let lastGoogle = googleLast;
+  if (googleOn && isServiceRoleConfigured()) {
+    try {
+      const { createAdminSupabase } = await import("@/lib/supabase/admin");
+      const { backfillUpcomingGoogle } = await import("@/lib/meeting");
+      await backfillUpcomingGoogle(createAdminSupabase(), user.id);
+      const again = await supabase
+        .from("bookings")
+        .select("google_event_id")
+        .eq("vendor_id", user.id)
+        .eq("status", "confirmed")
+        .order("starts_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!again.error) lastGoogle = again;
+    } catch {
+      // Settings still opens if Google write fails.
+    }
+  }
 
   const googleSyncNote = !googleOn
     ? null
-    : !googleLast.data
+    : !lastGoogle.data
       ? t.dash.googleWait
-      : googleLast.data.google_event_id
+      : lastGoogle.data.google_event_id
         ? t.dash.googleWrote
         : t.dash.googleMiss;
 
@@ -124,6 +150,8 @@ export default async function SettingsPage({
         loginHint: t.dash.loginHint,
         appearance: t.dash.appearance,
         appearanceHint: t.dash.appearanceHint,
+        review: t.dash.review,
+        reviewHint: t.dash.reviewHint,
         theme: t.dash.theme,
         themeLight: t.dash.themeLight,
         themeDark: t.dash.themeDark,
@@ -154,6 +182,24 @@ export default async function SettingsPage({
       calendars={<PayoutSettings {...payout} only="calendars" />}
       bank={<PayoutSettings {...payout} only="bank" />}
       login={<PayoutSettings {...payout} only="login" />}
+      review={
+        <ReviewAsk
+          displayName={(profile.display_name as string) || ""}
+          allowDismiss={false}
+          initial={
+            reviewRow.data
+              ? {
+                  body: String(reviewRow.data.body ?? ""),
+                  displayName: String(reviewRow.data.display_name ?? ""),
+                  trade: String(reviewRow.data.trade ?? ""),
+                  city: String(reviewRow.data.city ?? ""),
+                  rating: Number(reviewRow.data.rating ?? 5),
+                  publish: Boolean(reviewRow.data.publish),
+                }
+              : null
+          }
+        />
+      }
     />
   );
 }

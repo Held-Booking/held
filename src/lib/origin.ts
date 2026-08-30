@@ -1,14 +1,25 @@
 import { headers } from "next/headers";
 
+/** Apex bookheld.app does not answer. Mail and checkout must use www. */
+function withHeldWww(raw: string) {
+  try {
+    const url = new URL(raw);
+    if (url.hostname === "bookheld.app") url.hostname = "www.bookheld.app";
+    return url.origin;
+  } catch {
+    return raw.replace(/\/$/, "");
+  }
+}
+
 export function originFromHeaders(h: Headers, fallback?: string) {
   const host = (h.get("x-forwarded-host") || h.get("host") || "")
     .split(",")[0]
     .trim();
   if (!host) {
-    return (
+    return withHeldWww(
       fallback?.replace(/\/$/, "") ||
-      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
-      "http://localhost:3000"
+        process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+        "http://localhost:3000",
     );
   }
   const proto = (
@@ -32,9 +43,9 @@ export function originFromRequest(request: {
 }
 
 export function publicAppUrl() {
-  return (
+  return withHeldWww(
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
-    "https://www.bookheld.app"
+      "https://www.bookheld.app",
   );
 }
 
