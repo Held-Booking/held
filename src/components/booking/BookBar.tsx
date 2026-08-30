@@ -30,6 +30,7 @@ export function BookBar({
           {yours ? (
             <Link
               href="/me"
+              rel="nofollow"
               className="text-sm text-dim hover:text-paper"
             >
               {yours}

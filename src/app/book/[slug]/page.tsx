@@ -4,10 +4,28 @@ import { BookingSurface } from "@/components/booking/BookingSurface";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { absUrl, pageMeta } from "@/lib/seo";
+import { absUrl, breadcrumbNode, pageMeta, professionalServiceNode } from "@/lib/seo";
 import { loadVendorPage } from "@/lib/vendor-page";
 
 export const dynamic = "force-dynamic";
+
+function bookDescription(
+  name: string,
+  isDemo: boolean,
+  packages: Array<{ name: string }>,
+) {
+  if (isDemo) {
+    return "See a live Held booking page. Pick a package and a time. This example cannot take a real deposit.";
+  }
+  const named = packages
+    .map((item) => item.name.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  if (named.length > 0) {
+    return `Book ${name} on Held. ${named.join(", ")}. Choose a time and pay a deposit to hold the date.`;
+  }
+  return `Book ${name} on Held at bookheld.app. Choose a package and a time, then pay a deposit to hold the date.`;
+}
 
 export async function generateMetadata({
   params,
@@ -24,14 +42,12 @@ export async function generateMetadata({
       index: false,
     });
   }
-  const name = page.name;
-  const description = page.isDemo
-    ? `See a live Held booking page. Pick a package and a time. This example cannot take a real deposit.`
-    : `Book ${name} on Held at bookheld.app. Choose a package and a time, then pay a deposit to hold the date.`;
+  const index = page.isDemo || (page.planLive && page.packages.length > 0);
   return pageMeta({
-    title: page.isDemo ? `Demo · ${name}` : `Book ${name}`,
-    description,
+    title: page.isDemo ? `Demo · ${page.name}` : `Book ${page.name}`,
+    description: bookDescription(page.name, page.isDemo, page.packages),
     path: `/book/${slug}`,
+    index,
   });
 }
 
@@ -45,20 +61,28 @@ export default async function BookPage({
   if (!page) notFound();
   const lang = await getLang();
   const t = dict(lang);
+  const description = bookDescription(page.name, page.isDemo, page.packages);
   return (
     <>
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "ProfessionalService",
+        data={breadcrumbNode([
+          { name: "Held", path: "/" },
+          { name: page.name, path: `/book/${page.slug}` },
+        ])}
+      />
+      <JsonLd
+        data={professionalServiceNode({
           name: page.name,
-          url: absUrl(`/book/${page.slug}`),
-          description:
-            page.blurb ||
-            `Book ${page.name} on Held. Pay a deposit to hold the date.`,
-          image: page.photo || undefined,
-          areaServed: page.country,
-        }}
+          slug: page.slug,
+          description,
+          image: page.photo,
+          country: page.country,
+          currency: page.currency,
+          packages: page.packages.map((item) => ({
+            name: item.name,
+            price: item.price,
+          })),
+        })}
       />
       {page.storefront.faqs.length > 0 ? (
         <JsonLd

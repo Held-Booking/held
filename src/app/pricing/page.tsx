@@ -12,7 +12,7 @@ import { faqNode, pageMeta } from "@/lib/seo";
 import { formatMoney } from "@/lib/utils";
 
 export const metadata: Metadata = pageMeta({
-  title: "Held pricing",
+  title: "Booking software pricing",
   description:
     "Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Booking software with a deposit. No marketplace. No commission. Deposits go to your bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire.",
   path: "/pricing",

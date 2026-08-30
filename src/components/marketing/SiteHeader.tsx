@@ -210,7 +210,6 @@ export function SiteHeader({
             ))}
           </AccordionRow>
           <DrawerLink href="/pricing" label={labels.pricing} />
-          <DrawerLink href="/me" label={sections.bookings} />
         </nav>
 
         <div className="shrink-0 border-t border-line bg-mist px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">

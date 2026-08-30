@@ -5,7 +5,7 @@ import { CONTACT, SOCIAL_PROFILES } from "@/lib/constants";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Contact",
+  title: "Contact Held",
   description:
     "Booked a professional? Write to them, not Held. Product support for Held Software Limited is hello@bookheld.app.",
   path: "/contact",

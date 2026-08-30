@@ -54,7 +54,7 @@ export default async function HowItWorksPage() {
           <p className="mt-6 text-[10px] uppercase tracking-[0.32em] text-signal">
             held
           </p>
-          <h1 className="mt-3 font-display text-3xl sm:text-6xl">How it works</h1>
+          <h1 className="mt-3 font-display text-3xl sm:text-6xl">How Held booking works</h1>
           <p className="mt-4 text-sm leading-relaxed text-dim sm:text-lg">
             A reply in chat is not a booking. Held is one link where clients choose a service, pick a time, and pay a deposit so the date is actually booked.
           </p>

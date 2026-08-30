@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { NOINDEX } from "@/lib/seo";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Reset password",
-  robots: NOINDEX,
-};
+  description: "Reset the password for your Held booking page.",
+  path: "/forgot-password",
+  index: false,
+});
 
 export default async function ForgotPasswordPage() {
   const lang = await getLang();

@@ -103,7 +103,6 @@ export function SiteFooter({
             </FooterGroup>
             <FooterGroup title={labels.support}>
               <FooterLink href="/help" label={labels.help} />
-              <FooterLink href="/me" label={labels.bookings} />
               <FooterLink href="/security" label={labels.security} />
             </FooterGroup>
             <FooterGroup title={labels.legal}>

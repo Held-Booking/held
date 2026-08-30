@@ -1,7 +1,24 @@
 import type { NextConfig } from "next";
 
+const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async headers() {
+    return [
+      { source: "/login", headers: NOINDEX },
+      { source: "/signup", headers: NOINDEX },
+      { source: "/forgot-password", headers: NOINDEX },
+      { source: "/onboarding", headers: NOINDEX },
+      { source: "/me", headers: NOINDEX },
+      { source: "/me/:path*", headers: NOINDEX },
+      { source: "/dashboard", headers: NOINDEX },
+      { source: "/dashboard/:path*", headers: NOINDEX },
+      { source: "/auth/:path*", headers: NOINDEX },
+      { source: "/book/:slug/success", headers: NOINDEX },
+      { source: "/book/:slug/manage/:token", headers: NOINDEX },
+    ];
+  },
   async redirects() {
     return [
       {

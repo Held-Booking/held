@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { NOINDEX } from "@/lib/seo";
+import { pageMeta } from "@/lib/seo";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Sign up",
-  description: "Get your Held booking page. Try every Growth feature free for 14 days. No credit card required.",
-  robots: NOINDEX,
-};
+  description:
+    "Get your Held booking page. Try every Growth feature free for 14 days. No credit card required.",
+  path: "/signup",
+  index: false,
+});
 
 export default async function SignupPage() {
   const lang = await getLang();

@@ -187,6 +187,7 @@ export function softwareNode() {
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "AppointmentSchedulingApplication",
     operatingSystem: "Web",
+    countriesSupported: ["NG", "GH", "KE", "ZA", "CI"],
     description: BRAND.description,
     keywords:
       "Held, Held Software Limited, bookheld, bookheld.app, booking software, booking page with deposit, website designer booking, WhatsApp booking, Nigeria",
@@ -264,6 +265,46 @@ export function breadcrumbNode(items: Array<{ name: string; path: string }>) {
   };
 }
 
+export function professionalServiceNode(input: {
+  name: string;
+  slug: string;
+  description: string;
+  image?: string | null;
+  country: string;
+  currency: string;
+  packages: Array<{ name: string; price: number }>;
+}) {
+  const url = absUrl(`/book/${input.slug}`);
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    "@id": `${url}#business`,
+    name: input.name,
+    url,
+    description: input.description,
+    image: input.image || undefined,
+    areaServed: input.country,
+    parentOrganization: { "@id": `${absUrl()}/#org` },
+    ...(input.packages.length > 0
+      ? {
+          hasOfferCatalog: {
+            "@type": "OfferCatalog",
+            name: "Packages",
+            itemListElement: input.packages.slice(0, 20).map((pkg) => ({
+              "@type": "Offer",
+              itemOffered: {
+                "@type": "Service",
+                name: pkg.name,
+              },
+              price: String(pkg.price),
+              priceCurrency: input.currency,
+            })),
+          },
+        }
+      : {}),
+  };
+}
+
 export function howToNode() {
   return {
     "@context": "https://schema.org",
@@ -277,7 +318,7 @@ export function howToNode() {
         position: 1,
         name: "Share your link",
         text: "Send your Held link in WhatsApp, Instagram, email, or anywhere clients find you.",
-        url: absUrl("/signup"),
+        url: absUrl("/how-it-works"),
       },
       {
         "@type": "HowToStep",

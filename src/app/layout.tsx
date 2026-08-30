@@ -56,6 +56,7 @@ export const metadata: Metadata = {
     "booking software",
     "booking page with deposit",
     "appointment booking software",
+    "booking software with deposit",
     "WhatsApp booking",
     "booking software Nigeria",
     "no commission booking",

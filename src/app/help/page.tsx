@@ -110,7 +110,7 @@ export default function HelpPage() {
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I see all my bookings?</h2>
       <p>
         Open{" "}
-        <Link href="/me" className="text-signal">
+        <Link href="/me" rel="nofollow" className="text-signal">
           Your bookings
         </Link>
         {" "}and enter the email you used at checkout. We email a link. No password. The same link is in the mail after you pay.
@@ -119,7 +119,7 @@ export default function HelpPage() {
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Will I get a reminder?</h2>
       <p>
         Yes. Held writes before the date. If a rest is still due, we write again. After the visit, we may write so you can book again. You can also open{" "}
-        <Link href="/me" className="text-signal">
+        <Link href="/me" rel="nofollow" className="text-signal">
           Your bookings
         </Link>
         . Reminders are on Growth, and during the 14-day trial.

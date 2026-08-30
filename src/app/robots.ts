@@ -19,7 +19,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/", "/login", "/signup", "/forgot-password"],
         disallow: PRIVATE,
       },
       {
@@ -34,7 +34,7 @@ export default function robots(): MetadataRoute.Robots {
           "Applebot-Extended",
           "CCBot",
         ],
-        allow: "/",
+        allow: ["/", "/login", "/signup", "/forgot-password"],
         disallow: PRIVATE,
       },
     ],
