@@ -226,13 +226,13 @@ function StoryItem({
       <motion.article
         layout={layout}
         transition={{ layout: { duration: 0.7, ease: EASE } }}
-        className="relative z-10 flex min-h-[22rem] w-full max-w-[44rem] flex-col overflow-hidden rounded-[1.65rem] bg-void-2 p-1.5 shadow-[0_18px_50px_-28px_rgba(7,26,49,0.35)] sm:h-[22.5rem] sm:min-h-0 sm:rounded-[2rem] sm:p-2"
+        className="relative z-10 flex min-h-0 w-full max-w-[44rem] flex-col overflow-hidden rounded-[1.65rem] bg-void-2 p-1.5 shadow-[0_18px_50px_-28px_rgba(7,26,49,0.35)] sm:h-[22.5rem] sm:rounded-[2rem] sm:p-2"
         aria-live="polite"
       >
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             key={row.id}
-            className="flex min-h-0 min-w-0 flex-1 flex-col-reverse sm:flex-row"
+            className="flex min-h-0 min-w-0 flex-1 flex-col-reverse sm:flex-row sm:items-stretch"
             custom={dir}
             initial={reduce ? false : { opacity: 0, x: dir * 28 }}
             animate={{ opacity: 1, x: 0 }}
@@ -314,7 +314,7 @@ function Portrait({
       className={cn(
         "relative overflow-hidden",
         featured
-          ? "h-36 w-full shrink-0 rounded-[1.25rem] sm:h-full sm:w-[min(46%,19rem)] sm:rounded-[1.55rem]"
+          ? "mx-auto mt-1 aspect-square w-[min(100%,12.5rem)] shrink-0 self-center rounded-[1.35rem] sm:mx-0 sm:mt-0 sm:aspect-auto sm:h-full sm:w-[min(46%,19rem)] sm:self-stretch sm:rounded-[1.55rem]"
           : "h-full w-full rounded-[1.15rem] sm:rounded-[1.35rem]",
         `voice-wash-${washIndex(row)}`,
       )}
@@ -324,14 +324,14 @@ function Portrait({
         <img
           src={photo}
           alt={featured ? row.displayName : ""}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover object-[center_22%] sm:object-center"
           onError={() => setBroken(true)}
         />
       ) : (
         <span
           className={cn(
             "pointer-events-none absolute inset-0 flex items-center justify-center font-display text-white/20",
-            featured ? "text-[6.5rem] sm:text-[8.5rem]" : "text-[3.4rem]",
+            featured ? "text-[5.5rem] sm:text-[8.5rem]" : "text-[3.4rem]",
           )}
           aria-hidden
         >
@@ -339,7 +339,7 @@ function Portrait({
         </span>
       )}
       {featured && (row.trade || row.city) ? (
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-4 pb-4 pt-10">
+        <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-black/55 to-transparent px-4 pb-4 pt-10 sm:block">
           {row.trade ? (
             <p className="text-sm font-medium text-white">{row.trade}</p>
           ) : null}
