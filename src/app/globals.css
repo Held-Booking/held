@@ -313,6 +313,33 @@ html[lang="zh"] .font-display {
     0 18px 40px -24px rgba(7, 26, 49, 0.18);
 }
 
+.voice-stage {
+  background:
+    radial-gradient(90% 80% at 8% 12%, rgba(11, 99, 246, 0.22), transparent 56%),
+    radial-gradient(80% 70% at 96% 88%, rgba(126, 180, 255, 0.32), transparent 52%),
+    radial-gradient(55% 45% at 78% 10%, rgba(255, 255, 255, 0.7), transparent 50%),
+    linear-gradient(165deg, #d9e6f8 0%, #eef1f6 44%, #f3eee8 100%);
+}
+
+.voice-wash-0 {
+  background: linear-gradient(165deg, #4d8dff 0%, #0a326e 78%);
+}
+.voice-wash-1 {
+  background: linear-gradient(165deg, #c48a55 0%, #5a3418 78%);
+}
+.voice-wash-2 {
+  background: linear-gradient(165deg, #3d8f6e 0%, #163d32 78%);
+}
+.voice-wash-3 {
+  background: linear-gradient(165deg, #6b7cc4 0%, #1c2348 78%);
+}
+.voice-wash-4 {
+  background: linear-gradient(165deg, #2f6f9e 0%, #0e2a44 78%);
+}
+.voice-wash-5 {
+  background: linear-gradient(165deg, #6a7280 0%, #1d2430 78%);
+}
+
 .tools-stage {
   position: relative;
   overflow: hidden;

@@ -7,17 +7,44 @@ import { publicCity, type PublishedReview } from "@/lib/review-public";
 export type { PublishedReview } from "@/lib/review-public";
 export { publicCity } from "@/lib/review-public";
 
+function publicPhoto(url: unknown) {
+  const value = String(url ?? "").trim();
+  if (!value) return null;
+  if (!/^https?:\/\//i.test(value)) return null;
+  return value;
+}
+
 export async function listPublishedReviews(): Promise<PublishedReview[]> {
   if (!isSupabaseConfigured()) return [];
   try {
     const supabase = await createServerSupabase();
     const { data, error } = await supabase
       .from("held_reviews")
-      .select("id, body, display_name, trade, city, rating")
+      .select("id, vendor_id, body, display_name, trade, city, rating")
       .eq("publish", true)
       .order("created_at", { ascending: false })
       .limit(8);
     if (error) return [];
+
+    const vendorIds = [
+      ...new Set(
+        (data ?? [])
+          .map((row) => String(row.vendor_id ?? "").trim())
+          .filter(Boolean),
+      ),
+    ];
+    const photos = new Map<string, string>();
+    if (vendorIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, logo_url")
+        .in("id", vendorIds);
+      for (const profile of profiles ?? []) {
+        const url = publicPhoto(profile.logo_url);
+        if (url) photos.set(String(profile.id), url);
+      }
+    }
+
     return (data ?? [])
       .map((row) => ({
         id: row.id as string,
@@ -26,6 +53,7 @@ export async function listPublishedReviews(): Promise<PublishedReview[]> {
         trade: String(row.trade ?? "").trim(),
         city: publicCity(String(row.city ?? "")),
         rating: Number(row.rating) || 5,
+        photo: photos.get(String(row.vendor_id ?? "")) ?? null,
       }))
       .filter((row) => row.body.length >= 8 && row.displayName.length > 0);
   } catch {
@@ -62,6 +90,7 @@ export function reviewsNode(reviews: PublishedReview[]) {
       author: {
         "@type": "Person",
         name: row.displayName,
+        ...(row.photo ? { image: row.photo } : {}),
       },
     })),
   };

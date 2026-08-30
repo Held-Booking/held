@@ -4,17 +4,36 @@ import { Reveal } from "@/components/fx/Reveal";
 import type { PublishedReview } from "@/lib/review-public";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const HOLD_MS = 6500;
+const HOLD_MS = 8000;
+const EASE = [0.22, 1, 0.36, 1] as const;
+const WASH_COUNT = 6;
 
-function wrapDelta(index: number, active: number, total: number) {
-  if (total < 2) return 0;
-  let delta = index - active;
-  const half = Math.floor(total / 2);
-  if (delta > half) delta -= total;
-  if (delta < -half) delta += total;
-  return delta;
+function whoLine(row: PublishedReview) {
+  return [row.trade, row.city].filter(Boolean).join(" · ");
+}
+
+function washIndex(row: PublishedReview) {
+  const trade = row.trade.toLowerCase();
+  if (/photo|video|film|creat/.test(trade)) return 0;
+  if (/beauty|hair|barber|nail|spa/.test(trade)) return 1;
+  if (/tutor|teach|coach|train|lesson/.test(trade)) return 2;
+  if (/dj|music|event/.test(trade)) return 3;
+  if (/design|web|tech|dev|consult/.test(trade)) return 4;
+  if (/fit|gym|yoga/.test(trade)) return 5;
+  let n = 0;
+  for (const char of row.id) n = (n * 31 + char.charCodeAt(0)) >>> 0;
+  return n % WASH_COUNT;
+}
+
+function offsetsFor(total: number, depth: number) {
+  if (total < 2 || depth === 0) return [0];
+  const left = Math.min(depth, Math.floor((total - 1) / 2));
+  const right = Math.min(depth, total - 1 - left);
+  const offsets: number[] = [];
+  for (let distance = -left; distance <= right; distance += 1) offsets.push(distance);
+  return offsets;
 }
 
 export function VoiceOfHeld({
@@ -28,45 +47,55 @@ export function VoiceOfHeld({
 }) {
   const reduce = useReducedMotion() === true;
   const [active, setActive] = useState(0);
+  const [dir, setDir] = useState(1);
   const [paused, setPaused] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const rows = reviews;
   const total = rows.length;
+
+  const go = (index: number) => {
+    const next = (index + total) % total;
+    if (next === active) return;
+    let step = next - active;
+    if (step > total / 2) step -= total;
+    if (step < -total / 2) step += total;
+    setDir(step >= 0 ? 1 : -1);
+    setActive(next);
+  };
 
   useEffect(() => {
     if (reduce || paused || total < 2) return;
     const id = window.setTimeout(() => {
+      setDir(1);
       setActive((index) => (index + 1) % total);
     }, HOLD_MS);
     return () => window.clearTimeout(id);
   }, [active, paused, reduce, total]);
 
-  const pills = useMemo(() => {
-    if (total < 2) return [];
-    return rows
-      .map((row, index) => ({ row, index, delta: wrapDelta(index, active, total) }))
-      .filter((item) => item.delta !== 0 && Math.abs(item.delta) <= 2)
-      .sort((a, b) => a.delta - b.delta);
-  }, [active, rows, total]);
-
   if (total === 0) return null;
 
-  const featured = rows[active] ?? rows[0];
-  const leftPills = pills.filter((item) => item.delta < 0);
-  const rightPills = pills.filter((item) => item.delta > 0);
+  const offsets = offsetsFor(total, 2);
 
   return (
-    <section className="relative z-10 overflow-hidden px-3 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_70%_at_50%_0%,var(--signal-dim),transparent_70%)]" />
-      <Reveal className="relative mx-auto max-w-6xl">
-        <p className="text-center text-[10px] uppercase tracking-[0.32em] text-signal">
-          {kicker}
-        </p>
-        <h2 className="font-display mt-3 text-center text-[clamp(1.75rem,5vw,3.25rem)] leading-none tracking-tight">
-          {title}
-        </h2>
+    <section
+      className="relative z-10 px-3 py-10 sm:px-4 lg:px-6 lg:py-16"
+      aria-labelledby="held-voices-title"
+    >
+      <div className="voice-stage mx-auto max-w-6xl rounded-[1.75rem] px-3 py-10 sm:rounded-[2.5rem] sm:px-6 sm:py-14 lg:rounded-[2.75rem] lg:px-8">
+        <Reveal>
+          <p className="text-center text-[10px] font-medium uppercase tracking-[0.28em] text-signal">
+            {kicker}
+          </p>
+          <h2
+            id="held-voices-title"
+            className="font-display mx-auto mt-3 max-w-xl text-center text-[clamp(1.7rem,4vw,2.85rem)] leading-[1.12] text-paper"
+          >
+            {title}
+          </h2>
+        </Reveal>
 
         <div
-          className="mt-10 flex items-center justify-center gap-0 sm:mt-12"
+          className="mt-10 flex flex-col items-center sm:mt-12"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocusCapture={() => setPaused(true)}
@@ -75,143 +104,250 @@ export function VoiceOfHeld({
               setPaused(false);
             }
           }}
+          onTouchStart={(event) => {
+            touch.current = {
+              x: event.touches[0]?.clientX ?? 0,
+              y: event.touches[0]?.clientY ?? 0,
+            };
+          }}
+          onTouchEnd={(event) => {
+            if (!touch.current || total < 2) return;
+            const point = event.changedTouches[0];
+            const dx = (point?.clientX ?? 0) - touch.current.x;
+            const dy = (point?.clientY ?? 0) - touch.current.y;
+            touch.current = null;
+            if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
+            go(active + (dx < 0 ? 1 : -1));
+          }}
         >
-          <div className="hidden items-center md:flex">
-            {leftPills.map((item, i) => (
-              <span key={item.row.id} className="flex items-center">
-                {i > 0 ? <Rail /> : null}
-                <StoryPill
-                  row={item.row}
-                  far={Math.abs(item.delta) > 1}
-                  onSelect={() => setActive(item.index)}
-                />
-                <Rail />
-              </span>
-            ))}
-          </div>
-
-          <article className="relative z-10 w-full max-w-[52rem] overflow-hidden rounded-[1.75rem] bg-void-2 sm:rounded-[2rem]">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={featured.id}
-                className="grid min-h-[16rem] md:grid-cols-[minmax(0,1.05fr)_minmax(14rem,0.9fr)] sm:min-h-[18rem]"
-                initial={reduce ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <div className="flex flex-col justify-between px-6 py-7 text-start sm:px-8 sm:py-8">
-                  {featured.trade ? (
-                    <p className="font-display text-[clamp(1.35rem,3.2vw,2.1rem)] leading-[1.15] tracking-tight text-paper">
-                      {featured.trade}
-                    </p>
-                  ) : (
-                    <p className="text-[10px] uppercase tracking-[0.22em] text-signal">
-                      a held date
-                    </p>
+          <div
+            className="flex w-full items-center justify-center gap-0 outline-none"
+            role="group"
+            aria-roledescription="carousel"
+            aria-label={title}
+            tabIndex={total > 1 ? 0 : undefined}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight") {
+                event.preventDefault();
+                go(active + 1);
+              }
+              if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                go(active - 1);
+              }
+            }}
+          >
+            {offsets.map((distance) => {
+              const index = (active + distance + total) % total;
+              const row = rows[index]!;
+              const far = Math.abs(distance) > 1;
+              return (
+                <div
+                  key={`slot-${distance}`}
+                  className={cn(
+                    "items-center",
+                    distance === 0
+                      ? "flex min-w-0 flex-1 justify-center lg:flex-none"
+                      : far
+                        ? "hidden xl:flex"
+                        : "hidden lg:flex",
                   )}
-                  <p className="mt-5 text-[1.05rem] leading-relaxed text-paper sm:text-lg">
-                    “{featured.body}”
-                  </p>
-                  <p className="mt-8 text-sm text-dim">
-                    <span className="font-medium text-paper">{featured.displayName}</span>
-                    {featured.city ? ` / ${featured.city}` : ""}
-                  </p>
+                >
+                  {distance > 0 ? <Connector /> : null}
+                  <StoryItem
+                    row={row}
+                    active={distance === 0}
+                    far={far}
+                    dir={dir}
+                    reduce={reduce}
+                    onSelect={() => go(index)}
+                  />
+                  {distance < 0 ? <Connector /> : null}
                 </div>
-                <Portrait row={featured} />
-              </motion.div>
-            </AnimatePresence>
-          </article>
-
-          <div className="hidden items-center md:flex">
-            {rightPills.map((item, i) => (
-              <span key={item.row.id} className="flex items-center">
-                <Rail />
-                <StoryPill
-                  row={item.row}
-                  far={Math.abs(item.delta) > 1}
-                  onSelect={() => setActive(item.index)}
-                />
-                {i < rightPills.length - 1 ? <Rail /> : null}
-              </span>
-            ))}
+              );
+            })}
           </div>
+
+          {total > 1 ? (
+            <div className="mt-8 flex items-center justify-center gap-2">
+              {rows.map((row, index) => {
+                const on = index === active;
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    aria-label={`Show review from ${row.displayName}`}
+                    aria-current={on ? "true" : undefined}
+                    className={cn(
+                      "h-2 rounded-full transition-[width,background-color] duration-500",
+                      on ? "w-7 bg-signal" : "w-2 bg-paper/20 hover:bg-paper/40",
+                    )}
+                    onClick={() => go(index)}
+                  />
+                );
+              })}
+            </div>
+          ) : null}
         </div>
-
-        {total > 1 ? (
-          <div className="mt-8 flex items-center justify-center gap-2">
-            {rows.map((row, index) => (
-              <button
-                key={row.id}
-                type="button"
-                aria-label={`Show review from ${row.displayName}`}
-                aria-current={index === active ? "true" : undefined}
-                className={cn(
-                  "h-2 rounded-full transition-all",
-                  index === active ? "w-6 bg-signal" : "w-2 bg-line hover:bg-dim",
-                )}
-                onClick={() => setActive(index)}
-              />
-            ))}
-          </div>
-        ) : null}
-      </Reveal>
+      </div>
     </section>
   );
 }
 
-function Rail() {
-  return <span aria-hidden className="h-px w-6 shrink-0 bg-line sm:w-8" />;
-}
-
-function StoryPill({
-  row,
-  far,
-  onSelect,
-}: {
-  row: PublishedReview;
-  far?: boolean;
-  onSelect: () => void;
-}) {
+function Connector() {
   return (
-    <button
-      type="button"
-      aria-label={`Show review from ${row.displayName}`}
-      onClick={onSelect}
-      className={cn(
-        "relative shrink-0 overflow-hidden rounded-full bg-mist text-paper transition-transform hover:scale-[1.03]",
-        far ? "h-28 w-11" : "h-40 w-14",
-      )}
-    >
-      <span className="absolute inset-0 flex items-center justify-center font-display text-xl">
-        {initials(row.displayName)}
-      </span>
-    </button>
-  );
-}
-
-function Portrait({ row }: { row: PublishedReview }) {
-  return (
-    <div className="relative min-h-[12rem] bg-mist md:min-h-full">
-      <span className="absolute inset-0 flex items-center justify-center font-display text-[6.5rem] leading-none text-paper/15">
-        {initials(row.displayName)}
-      </span>
-      <div className="absolute inset-x-0 bottom-0 bg-paper/90 px-5 py-4 text-start text-void">
-        <p className="text-sm font-medium">{row.displayName}</p>
-        <p className="mt-0.5 text-xs text-void/70">
-          {[row.trade, row.city].filter(Boolean).join(" · ") || "Held"}
-        </p>
-      </div>
+    <div className="flex w-5 shrink-0 items-center sm:w-8 lg:w-10" aria-hidden>
+      <span className="h-px flex-1 bg-white/80" />
+      <span className="h-1.5 w-1.5 rounded-full border border-white bg-white/30" />
+      <span className="h-px flex-1 bg-white/80" />
     </div>
   );
 }
 
-function initials(name: string) {
+function StoryItem({
+  row,
+  active,
+  far,
+  dir,
+  reduce,
+  onSelect,
+}: {
+  row: PublishedReview;
+  active: boolean;
+  far: boolean;
+  dir: number;
+  reduce: boolean;
+  onSelect: () => void;
+}) {
+  const layout = reduce ? false : true;
+
+  if (active) {
+    return (
+      <motion.article
+        layout={layout}
+        transition={{ layout: { duration: 0.7, ease: EASE } }}
+        className="relative z-10 flex min-h-[22rem] w-full max-w-[44rem] flex-col overflow-hidden rounded-[1.65rem] bg-void-2 p-1.5 shadow-[0_18px_50px_-28px_rgba(7,26,49,0.35)] sm:h-[22.5rem] sm:min-h-0 sm:rounded-[2rem] sm:p-2"
+        aria-live="polite"
+      >
+        <AnimatePresence mode="wait" initial={false} custom={dir}>
+          <motion.div
+            key={row.id}
+            className="flex min-h-0 min-w-0 flex-1 flex-col-reverse sm:flex-row"
+            custom={dir}
+            initial={reduce ? false : { opacity: 0, x: dir * 28 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduce ? undefined : { opacity: 0, x: dir * -24 }}
+            transition={{ duration: 0.5, ease: EASE }}
+          >
+            <div className="flex min-w-0 flex-1 flex-col justify-between px-5 py-5 sm:px-8 sm:py-7">
+              <blockquote
+                className={cn(
+                  "font-display text-paper",
+                  row.body.length > 180
+                    ? "text-[1.05rem] leading-snug sm:text-xl"
+                    : row.body.length > 90
+                      ? "text-[1.25rem] leading-[1.25] sm:text-[1.65rem]"
+                      : "text-[1.45rem] leading-[1.16] sm:text-[1.9rem] lg:text-[2.15rem]",
+                )}
+              >
+                {row.body}
+              </blockquote>
+              <footer className="mt-6">
+                <p className="text-sm font-medium tracking-tight text-paper">
+                  {row.displayName}
+                </p>
+                {whoLine(row) ? (
+                  <p className="mt-0.5 text-xs text-dim">{whoLine(row)}</p>
+                ) : null}
+              </footer>
+            </div>
+            <Portrait row={row} featured />
+          </motion.div>
+        </AnimatePresence>
+      </motion.article>
+    );
+  }
+
   return (
-    name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "H"
+    <motion.button
+      type="button"
+      layout={layout}
+      transition={{ layout: { duration: 0.7, ease: EASE } }}
+      aria-label={`Show review from ${row.displayName}`}
+      onClick={onSelect}
+      className={cn(
+        "relative shrink-0 overflow-hidden rounded-[1.35rem] bg-void-2 p-1 shadow-[0_10px_28px_-18px_rgba(7,26,49,0.3)] sm:rounded-[1.6rem]",
+        far
+          ? "h-[11.5rem] w-[3.15rem] lg:h-[13rem] lg:w-[3.4rem]"
+          : "h-[15.5rem] w-[3.65rem] sm:h-[17.5rem] sm:w-[4rem]",
+      )}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={row.id}
+          className="h-full w-full"
+          initial={reduce ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduce ? undefined : { opacity: 0 }}
+          transition={{ duration: 0.35 }}
+        >
+          <Portrait row={row} />
+        </motion.div>
+      </AnimatePresence>
+    </motion.button>
+  );
+}
+
+function Portrait({
+  row,
+  featured = false,
+}: {
+  row: PublishedReview;
+  featured?: boolean;
+}) {
+  const [broken, setBroken] = useState(false);
+  const letter = row.displayName.trim().charAt(0).toUpperCase() || "H";
+  const photo = row.photo && !broken ? row.photo : null;
+
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden",
+        featured
+          ? "h-36 w-full shrink-0 rounded-[1.25rem] sm:h-full sm:w-[min(46%,19rem)] sm:rounded-[1.55rem]"
+          : "h-full w-full rounded-[1.15rem] sm:rounded-[1.35rem]",
+        `voice-wash-${washIndex(row)}`,
+      )}
+    >
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photo}
+          alt={featured ? row.displayName : ""}
+          className="absolute inset-0 h-full w-full object-cover"
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <span
+          className={cn(
+            "pointer-events-none absolute inset-0 flex items-center justify-center font-display text-white/20",
+            featured ? "text-[6.5rem] sm:text-[8.5rem]" : "text-[3.4rem]",
+          )}
+          aria-hidden
+        >
+          {letter}
+        </span>
+      )}
+      {featured && (row.trade || row.city) ? (
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-4 pb-4 pt-10">
+          {row.trade ? (
+            <p className="text-sm font-medium text-white">{row.trade}</p>
+          ) : null}
+          {row.city ? (
+            <p className="mt-0.5 text-xs text-white/70">{row.city}</p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

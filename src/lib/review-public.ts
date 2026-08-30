@@ -5,6 +5,7 @@ export type PublishedReview = {
   trade: string;
   city: string;
   rating: number;
+  photo: string | null;
 };
 
 /** Ilorin is the company seat only. Reviews and marketing never name it. */

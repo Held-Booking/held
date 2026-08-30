@@ -1056,6 +1056,7 @@ export async function savePhoto(formData: FormData) {
   }
 
   refresh(profile.slug);
+  revalidatePath("/");
   return { error: null };
 }
 
