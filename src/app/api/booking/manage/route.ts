@@ -10,6 +10,8 @@ import {
 } from "@/lib/supabase/config";
 import { addCalendarDays, instantFromZoned } from "@/lib/timezone";
 import { cancelRemainingSeries } from "@/lib/series";
+import { dbErrorMessage } from "@/lib/supabase/errors";
+import { formatWhen } from "@/lib/when";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
@@ -138,7 +140,7 @@ export async function POST(request: NextRequest) {
       ? instantFromZoned(addCalendarDays(dateId, 1), endMin - 24 * 60, timezone)
       : instantFromZoned(dateId, endMin, timezone);
 
-  await admin
+  const { error: moved } = await admin
     .from("bookings")
     .update({
       starts_at: startsAt.toISOString(),
@@ -146,11 +148,20 @@ export async function POST(request: NextRequest) {
     })
     .eq("id", booking.id);
 
-  try {
-    await syncGoogleEvent(admin, booking.id as string);
-  } catch {
-    // Calendar and meeting updates are extra.
+  if (moved) {
+    return NextResponse.json(
+      {
+        error:
+          dbErrorMessage(moved.message) ?? "Could not save that time.",
+      },
+      { status: 500 },
+    );
   }
 
-  return NextResponse.json({ ok: true });
+  const calendar = await syncGoogleEvent(admin, booking.id as string);
+  return NextResponse.json({
+    ok: true,
+    when: formatWhen(startsAt.toISOString(), timezone),
+    calendarError: calendar.ok ? null : calendar.error ?? null,
+  });
 }

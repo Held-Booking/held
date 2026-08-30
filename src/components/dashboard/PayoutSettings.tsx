@@ -567,7 +567,7 @@ export function PayoutSettings({
         <p className="mt-3 text-sm text-dim">
           {googleOn ? googleOnCopy : googleOffCopy}
         </p>
-        {googleOn && googleSyncNote ? (
+        {googleSyncNote ? (
           <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm text-paper">
             {googleSyncNote}
           </p>

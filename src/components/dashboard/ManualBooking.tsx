@@ -130,6 +130,10 @@ export function ManualBooking({
         setError(result.error);
         return;
       }
+      if (result.notice) {
+        setError(result.notice);
+        return;
+      }
       close();
     });
   }

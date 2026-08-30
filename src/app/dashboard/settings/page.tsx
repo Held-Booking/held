@@ -32,6 +32,32 @@ export default async function SettingsPage({
   const t = dict(lang);
   const origin = originFromHeaders(headerList);
   const googleOn = Boolean(profile.google_refresh_token);
+  let googleLive: boolean | null = googleOn ? null : false;
+  if (googleOn && profile.google_refresh_token) {
+    try {
+      const { probeGoogleCalendar } = await import("@/lib/google-calendar");
+      await probeGoogleCalendar(profile.google_refresh_token);
+      googleLive = true;
+    } catch (err) {
+      googleLive = false;
+      const message = err instanceof Error ? err.message : "";
+      const { isDeadGoogleAuth } = await import("@/lib/google-calendar");
+      if (isDeadGoogleAuth(message) && isServiceRoleConfigured()) {
+        try {
+          const { createAdminSupabase } = await import("@/lib/supabase/admin");
+          await createAdminSupabase()
+            .from("profiles")
+            .update({
+              google_refresh_token: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", user.id);
+        } catch {
+          // Settings still opens.
+        }
+      }
+    }
+  }
   const zoomOn = Boolean(profile.zoom_refresh_token);
 
   const empty = { data: null as { google_event_id?: string | null } | null, error: null as { message?: string } | null };
@@ -64,7 +90,7 @@ export default async function SettingsPage({
   ]);
 
   let lastGoogle = googleLast;
-  if (googleOn && isServiceRoleConfigured()) {
+  if (googleOn && googleLive !== false && isServiceRoleConfigured()) {
     try {
       const { createAdminSupabase } = await import("@/lib/supabase/admin");
       const { backfillUpcomingGoogle } = await import("@/lib/meeting");
@@ -83,13 +109,16 @@ export default async function SettingsPage({
     }
   }
 
-  const googleSyncNote = !googleOn
-    ? null
-    : !lastGoogle.data
-      ? t.dash.googleWait
-      : lastGoogle.data.google_event_id
-        ? t.dash.googleWrote
-        : t.dash.googleMiss;
+  const googleSyncNote =
+    googleLive === false
+      ? t.dash.googleDead
+      : !googleOn
+        ? null
+        : !lastGoogle.data
+          ? t.dash.googleWait
+          : lastGoogle.data.google_event_id
+            ? t.dash.googleWrote
+            : t.dash.googleMiss;
 
   const payout = {
     email: user.email ?? "",
@@ -104,7 +133,7 @@ export default async function SettingsPage({
     accountName: profile.account_name || "",
     connected: Boolean(profile.paystack_subaccount),
     photo: profile.logo_url || "",
-    googleOn,
+    googleOn: googleOn && googleLive !== false,
     googleReady: isGoogleConfigured(),
     googleTitle: t.dash.google,
     googleOnCopy: t.dash.googleOn,

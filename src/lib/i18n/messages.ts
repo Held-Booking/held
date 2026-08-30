@@ -248,6 +248,8 @@ const en = {
     cancel: "Cancel booking",
     cancelNote: "The deposit stays with the professional.",
     save: "Save new time",
+    pickTime: "Pick a time, then save.",
+    saving: "Saving...",
     rest: "Pay remaining {amount}",
     restPaid: "The rest is paid.",
     remaining: "{count} sessions left to book",
@@ -393,6 +395,8 @@ const en = {
     googleWrote: "The last booking was written to Google Calendar. Open the app with the same Google account.",
     googleMiss:
       "Calendar is connected, but the last booking was not written. Disconnect, connect again, then take a real deposit or add a date by hand.",
+    googleDead:
+      "Google is no longer accepting this connection. Tokens from a Testing app last 7 days. Publish the app in Google Cloud, or add this Google account as a test user, then Connect Google again.",
     connectGoogle: "Connect Google",
     zoom: "Zoom",
     zoomOn:
@@ -659,6 +663,8 @@ const fr: typeof en = {
     cancel: "Annuler la réservation",
     cancelNote: "L’acompte reste au professionnel.",
     save: "Enregistrer le nouvel horaire",
+    pickTime: "Choisissez une heure, puis enregistrez.",
+    saving: "Enregistrement...",
     rest: "Payer le reste {amount}",
     restPaid: "Le reste est payé.",
     remaining: "{count} séances encore à réserver",
@@ -803,6 +809,8 @@ const fr: typeof en = {
     googleWrote: "La dernière réservation a été écrite dans Google Agenda. Ouvrez l’app avec le même compte Google.",
     googleMiss:
       "L’agenda est connecté, mais la dernière réservation n’y figure pas. Déconnectez, reconnectez, puis prenez un vrai acompte ou ajoutez une date à la main.",
+    googleDead:
+      "Google n’accepte plus cette connexion. Un projet en mode Testing expire au bout de 7 jours. Publiez l’app dans Google Cloud, ou ajoutez ce compte comme test user, puis reconnectez Google.",
     connectGoogle: "Connecter Google",
     zoom: "Zoom",
     zoomOn: "Sur Growth, et pendant les 14 jours d’essai, les forfaits Zoom reçoivent un lien quand la réservation est payée.",
@@ -1068,6 +1076,8 @@ const es: typeof en = {
     cancel: "Cancelar reserva",
     cancelNote: "El depósito se queda con el profesional.",
     save: "Guardar la nueva hora",
+    pickTime: "Elige una hora y luego guarda.",
+    saving: "Guardando...",
     rest: "Pagar el resto {amount}",
     restPaid: "El resto está pagado.",
     remaining: "{count} sesiones por reservar",
@@ -1212,6 +1222,8 @@ const es: typeof en = {
     googleWrote: "La última reserva se escribió en Google Calendar. Abre la app con la misma cuenta de Google.",
     googleMiss:
       "El calendario está conectado, pero la última reserva no se escribió. Desconecta, vuelve a conectar y toma un depósito real o añade una fecha a mano.",
+    googleDead:
+      "Google ya no acepta esta conexión. En modo Testing el token dura 7 días. Publica la app en Google Cloud, o añade esta cuenta como usuario de prueba, y vuelve a conectar Google.",
     connectGoogle: "Conectar Google",
     zoom: "Zoom",
     zoomOn: "En Growth, y durante los 14 días de prueba, los paquetes Zoom reciben un enlace cuando se paga la reserva.",
@@ -1477,6 +1489,8 @@ const pt: typeof en = {
     cancel: "Cancelar reserva",
     cancelNote: "O depósito fica com o profissional.",
     save: "Guardar a nova hora",
+    pickTime: "Escolha uma hora e depois guarde.",
+    saving: "A guardar...",
     rest: "Pagar o resto {amount}",
     restPaid: "O resto está pago.",
     remaining: "{count} sessões por reservar",
@@ -1621,6 +1635,8 @@ const pt: typeof en = {
     googleWrote: "A última reserva foi escrita no Google Calendar. Abra a app com a mesma conta Google.",
     googleMiss:
       "O calendário está ligado, mas a última reserva não foi escrita. Desligue, ligue de novo e tome um depósito real ou acrescente uma data à mão.",
+    googleDead:
+      "O Google já não aceita esta ligação. Em Testing o token dura 7 dias. Publique a app no Google Cloud, ou acrescente esta conta como test user, e volte a ligar o Google.",
     connectGoogle: "Ligar o Google",
     zoom: "Zoom",
     zoomOn: "No Growth, e nos 14 dias de teste, os pacotes Zoom recebem um link quando a reserva é paga.",
@@ -1886,6 +1902,8 @@ const de: typeof en = {
     cancel: "Buchung stornieren",
     cancelNote: "Die Anzahlung bleibt beim Profi.",
     save: "Neue Zeit speichern",
+    pickTime: "Bitte eine Zeit wählen, dann speichern.",
+    saving: "Speichern...",
     rest: "Rest {amount} zahlen",
     restPaid: "Der Rest ist bezahlt.",
     remaining: "{count} Sitzungen noch zu buchen",
@@ -2030,6 +2048,8 @@ const de: typeof en = {
     googleWrote: "Die letzte Buchung steht in Google Kalender. Öffnen Sie die App mit demselben Google-Konto.",
     googleMiss:
       "Der Kalender ist verbunden, aber die letzte Buchung fehlt. Trennen, neu verbinden, dann eine echte Anzahlung nehmen oder ein Datum von Hand eintragen.",
+    googleDead:
+      "Google akzeptiert diese Verbindung nicht mehr. Im Testing-Modus gilt das Token 7 Tage. App in Google Cloud veröffentlichen oder dieses Konto als Testnutzer eintragen, dann Google neu verbinden.",
     connectGoogle: "Google verbinden",
     zoom: "Zoom",
     zoomOn: "Auf Growth und in den 14 Tagen Test erhalten Zoom Pakete einen Link, wenn die Buchung bezahlt ist.",
@@ -2295,6 +2315,8 @@ const ar: typeof en = {
     cancel: "إلغاء الحجز",
     cancelNote: "العربون يبقى لدى المهني.",
     save: "حفظ الوقت الجديد",
+    pickTime: "اختر وقتا ثم احفظ.",
+    saving: "جارٍ الحفظ...",
     rest: "ادفع الباقي {amount}",
     restPaid: "الباقي مدفوع.",
     remaining: "{count} جلسات متبقية للحجز",
@@ -2439,6 +2461,8 @@ const ar: typeof en = {
     googleWrote: "كُتب آخر حجز في تقويم غوغل. افتح التطبيق بنفس حساب غوغل.",
     googleMiss:
       "التقويم متصل، لكن آخر حجز لم يُكتب. افصل ثم اربط من جديد، ثم خذ عربونا حقيقيا أو أضف موعدا يدويا.",
+    googleDead:
+      "غوغل لم يعد يقبل هذا الربط. في وضع الاختبار ينتهي الرمز بعد 7 أيام. انشر التطبيق في Google Cloud أو أضف هذا الحساب كمستخدم تجريبي ثم اربط غوغل من جديد.",
     connectGoogle: "ربط غوغل",
     zoom: "Zoom",
     zoomOn: "على Growth وخلال 14 يوم التجربة، باقات Zoom تحصل على رابط عند دفع الحجز.",
@@ -2703,6 +2727,8 @@ const zh: typeof en = {
     cancel: "取消预约",
     cancelNote: "定金归专业人士所有。",
     save: "保存新时间",
+    pickTime: "请先选择时间，再保存。",
+    saving: "保存中...",
     rest: "支付余款 {amount}",
     restPaid: "余款已付。",
     remaining: "还可预约 {count} 节",
@@ -2844,6 +2870,8 @@ const zh: typeof en = {
     googleWait: "已连接。即将到来的预约（已付定金或手工添加）会写入此日历。请用同一个账号在手机上打开 Google 日历。演示页不会写入事件。",
     googleWrote: "上一笔预约已写入 Google 日历。请用同一个 Google 账号打开应用。",
     googleMiss: "日历已连接，但上一笔预约没有写入。断开后重新连接，再收一笔真实定金，或手工加一个日期。",
+    googleDead:
+      "Google 已不再接受此连接。测试模式下令牌只有 7 天。请在 Google Cloud 发布应用，或把此账号加为测试用户，然后重新连接 Google。",
     connectGoogle: "连接 Google",
     zoom: "Zoom",
     zoomOn: "在 Growth 和 14 天试用期内，Zoom 套餐在付款后会得到加入链接。",

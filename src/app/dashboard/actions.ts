@@ -1295,14 +1295,18 @@ export async function createManualBooking(input: {
       String(a.starts_at).localeCompare(String(b.starts_at)),
     )[0];
     for (const row of inserted.data) {
-      await afterManualBooking(
+      const notice = await afterManualBooking(
         row.id as string,
         Boolean(input.notify && input.depositPaid && row.id === first.id),
         false,
       );
+      if (notice && row.id === first.id) {
+        refresh(profile.slug);
+        return { error: null, notice };
+      }
     }
     refresh(profile.slug);
-    return { error: null };
+    return { error: null, notice: null };
   }
 
   const startMin = timeToMinutes(start);
@@ -1338,42 +1342,51 @@ export async function createManualBooking(input: {
     if (again.error || !again.data) {
       return { error: dbErrorMessage(error?.message ?? again.error?.message ?? "Could not save.") };
     }
-    await afterManualBooking(
+    const notice = await afterManualBooking(
       again.data.id as string,
       input.notify && input.depositPaid,
       input.depositPaid,
     );
     refresh(profile.slug);
-    return { error: null };
+    return { error: null, notice };
   }
 
-  await afterManualBooking(booking.id as string, input.notify, input.depositPaid);
+  const notice = await afterManualBooking(booking.id as string, input.notify, input.depositPaid);
   refresh(profile.slug);
-  return { error: null };
+  return { error: null, notice };
 }
 
 async function afterManualBooking(
   bookingId: string,
   notify: boolean,
   grantPack: boolean,
-) {
+): Promise<string | null> {
+  let calendarError: string | null = null;
   try {
     const { createAdminSupabase } = await import("@/lib/supabase/admin");
     const { syncGoogleEvent } = await import("@/lib/payment-fulfill");
     const admin = createAdminSupabase();
-    await syncGoogleEvent(admin, bookingId);
+    const calendar = await syncGoogleEvent(admin, bookingId);
+    if (!calendar.ok && !calendar.skipped) {
+      calendarError = `The date is saved. Google Calendar did not update. ${calendar.error ?? "Reconnect Google in Settings."}`;
+    }
     if (grantPack) {
       const { grantOnPaidBooking } = await import("@/lib/client-packages");
       await grantOnPaidBooking(admin, bookingId);
     }
   } catch (err) {
     console.error("Post-booking extras failed", err);
+    calendarError =
+      err instanceof Error
+        ? err.message
+        : "The date is saved. Google Calendar did not update.";
   }
-  if (!notify) return;
+  if (!notify) return calendarError;
   try {
     const { notifyBooking } = await import("@/lib/notify");
     await notifyBooking(bookingId);
   } catch {
     // Booking is saved. Mail can fail without undoing that.
   }
+  return calendarError;
 }

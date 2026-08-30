@@ -1,4 +1,4 @@
-import { upsertGoogleEvent } from "@/lib/google-calendar";
+import { isDeadGoogleAuth, upsertGoogleEvent } from "@/lib/google-calendar";
 import {
   meetingMailLines,
   meetingPlace,
@@ -59,7 +59,27 @@ async function stampMeeting(
   }
 }
 
-export async function syncGoogleEvent(admin: Admin, bookingId: string) {
+export type CalendarSyncResult = {
+  ok: boolean;
+  skipped?: boolean;
+  error?: string;
+  eventId?: string;
+};
+
+async function clearDeadGoogle(admin: Admin, vendorId: string) {
+  await admin
+    .from("profiles")
+    .update({
+      google_refresh_token: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", vendorId);
+}
+
+export async function syncGoogleEvent(
+  admin: Admin,
+  bookingId: string,
+): Promise<CalendarSyncResult> {
   const bookingSelects = [
     "id, vendor_id, starts_at, ends_at, google_event_id, customer_name, customer_email, meeting_url, meeting_passcode, zoom_meeting_id, services(name, location, meeting_kind)",
     "id, vendor_id, starts_at, ends_at, google_event_id, customer_name, customer_email, services(name, location)",
@@ -77,7 +97,7 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
       break;
     }
   }
-  if (!booking) return;
+  if (!booking) return { ok: false, error: "Booking not found." };
 
   const profileSelects = [
     "display_name, google_refresh_token, google_calendar_id, timezone, zoom_refresh_token, plan_status, plan_expires_at, plan_tier",
@@ -97,7 +117,7 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
       break;
     }
   }
-  if (!profile) return;
+  if (!profile) return { ok: false, error: "Page not found." };
   const growth = planHasGrowth(profile);
 
   const service = booking.services as
@@ -164,7 +184,7 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
         zoom_meeting_id: zoomId || null,
       });
     }
-    return;
+    return { ok: true, skipped: true };
   }
 
   const place = meetingUrl || meetingPlace(kind, pack?.location);
@@ -195,6 +215,9 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
         location: place || null,
         conference: kind === "meet" && !meetingUrl && growth,
       });
+      if (!event?.id) {
+        return { ok: false, error: "Google Calendar did not create the event." };
+      }
 
       if (kind === "meet" && event?.hangoutLink) {
         meetingUrl = event.hangoutLink;
@@ -202,23 +225,40 @@ export async function syncGoogleEvent(admin: Admin, bookingId: string) {
       if (event?.id && event.id !== booking.google_event_id) {
         patch.google_event_id = event.id;
       }
+      if (Object.keys(patch).length > 0 || meetingUrl || zoomId) {
+        if (meetingUrl && meetingUrl !== booking.meeting_url) {
+          patch.meeting_url = meetingUrl;
+        }
+        if (meetingPass && meetingPass !== booking.meeting_passcode) {
+          patch.meeting_passcode = meetingPass;
+        }
+        if (zoomId && zoomId !== booking.zoom_meeting_id) {
+          patch.zoom_meeting_id = zoomId;
+        }
+        if (Object.keys(patch).length > 0) {
+          await stampMeeting(admin, bookingId, patch);
+        }
+      }
+      return { ok: true, eventId: event.id };
     } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Google Calendar failed.";
       console.error("Google calendar failed", err);
+      if (isDeadGoogleAuth(message)) {
+        await clearDeadGoogle(admin, booking.vendor_id as string);
+      }
+      return { ok: false, error: message };
     }
   }
 
-  if (meetingUrl && meetingUrl !== booking.meeting_url) {
-    patch.meeting_url = meetingUrl;
+  if (meetingUrl || zoomId) {
+    await stampMeeting(admin, bookingId, {
+      meeting_url: meetingUrl || null,
+      meeting_passcode: meetingPass || null,
+      zoom_meeting_id: zoomId || null,
+    });
   }
-  if (meetingPass && meetingPass !== booking.meeting_passcode) {
-    patch.meeting_passcode = meetingPass;
-  }
-  if (zoomId && zoomId !== booking.zoom_meeting_id) {
-    patch.zoom_meeting_id = zoomId;
-  }
-  if (Object.keys(patch).length > 0) {
-    await stampMeeting(admin, bookingId, patch);
-  }
+  return { ok: true, skipped: true };
 }
 
 /** Write upcoming confirmed bookings that never got a Google event (connect after the booking, or a failed write). */

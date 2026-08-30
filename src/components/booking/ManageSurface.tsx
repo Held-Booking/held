@@ -129,6 +129,10 @@ export function ManageSurface({
 
   async function run(action: "cancel" | "reschedule" | "cancel_series") {
     if (busy) return;
+    if (action === "reschedule" && (!day || !slot)) {
+      setError(copy.pickTime);
+      return;
+    }
     setError(null);
     setNote(null);
     setBusy(true);
@@ -143,13 +147,22 @@ export function ManageSurface({
           start: slot,
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        when?: string;
+        calendarError?: string | null;
+      };
       if (!res.ok) {
         setError(data.error ?? "Could not update this booking.");
         setBusy(false);
         return;
       }
-      window.location.reload();
+      if (data.calendarError) {
+        setNote(data.calendarError);
+      }
+      const next = new URL(window.location.href);
+      next.searchParams.set("moved", Date.now().toString());
+      window.location.assign(next.toString());
     } catch {
       setError("Could not update this booking.");
       setBusy(false);
@@ -326,8 +339,16 @@ export function ManageSurface({
                 disabled={busy || !day || !slot}
                 className="mt-4 min-h-12 w-full rounded-full border border-line text-sm disabled:opacity-40"
               >
-                {copy.save}
+                {busy ? copy.saving : copy.save}
               </button>
+              {!slot ? (
+                <p className="mt-2 text-xs text-dim">{copy.pickTime}</p>
+              ) : null}
+              {error ? (
+                <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
+                  {error}
+                </p>
+              ) : null}
             </section>
 
             <button

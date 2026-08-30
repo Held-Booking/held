@@ -70,7 +70,8 @@ export async function listVendorSlots(
     if (except?.starts_at) {
       const stamp = new Date(except.starts_at as string).getTime();
       windows = windows.filter(
-        (row: { startsAt: string }) => new Date(row.startsAt).getTime() !== stamp,
+        (row: { startsAt: string }) =>
+          Math.abs(new Date(row.startsAt).getTime() - stamp) > 1000,
       );
     }
   }

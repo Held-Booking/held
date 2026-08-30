@@ -1,5 +1,6 @@
 import { isGoogleConfigured } from "@/lib/supabase/config";
 import { publicAppUrl } from "@/lib/origin";
+import { zonedParts } from "@/lib/timezone";
 
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN = "https://oauth2.googleapis.com/token";
@@ -91,6 +92,28 @@ function googleErrorMessage(json: unknown, status: number) {
   return `Google Calendar ${status}`;
 }
 
+export function isDeadGoogleAuth(message?: string | null) {
+  const text = (message ?? "").toLowerCase();
+  return (
+    text.includes("invalid_grant") ||
+    text.includes("invalid_token") ||
+    text.includes("token has been expired or revoked") ||
+    text.includes("unauthorized")
+  );
+}
+
+function pad2(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+function googleDateTime(iso: string, timeZone: string) {
+  const parts = zonedParts(new Date(iso), timeZone);
+  return {
+    dateTime: `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}T${pad2(parts.hour)}:${pad2(parts.minute)}:00`,
+    timeZone,
+  };
+}
+
 function meetUrlFromEvent(json: {
   hangoutLink?: string;
   conferenceData?: { entryPoints?: Array<{ entryPointType?: string; uri?: string }> };
@@ -121,8 +144,8 @@ export async function upsertGoogleEvent(input: {
   const body: Record<string, unknown> = {
     summary: input.title,
     description: input.description ?? "",
-    start: { dateTime: input.start, timeZone },
-    end: { dateTime: input.end, timeZone },
+    start: googleDateTime(input.start, timeZone),
+    end: googleDateTime(input.end, timeZone),
     status: "confirmed",
     transparency: "opaque",
     reminders: { useDefault: true },
@@ -165,6 +188,19 @@ export async function upsertGoogleEvent(input: {
   const id = json.id ?? input.eventId ?? "";
   if (!id) return null;
   return { id, hangoutLink: meetUrlFromEvent(json) };
+}
+
+export async function probeGoogleCalendar(refreshToken: string) {
+  const token = await accessToken(refreshToken);
+  const res = await fetch(
+    `${CAL}/calendars/primary/events?maxResults=1&singleEvents=true`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(googleErrorMessage(json, res.status));
+  }
+  return true;
 }
 
 export async function deleteGoogleEvent(input: {
