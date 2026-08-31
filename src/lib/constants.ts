@@ -40,9 +40,9 @@ export function heldWhatsappNumber() {
   return (process.env.NEXT_PUBLIC_HELD_WHATSAPP ?? CONTACT.whatsapp).trim();
 }
 
-/** Held’s three public profiles. Paste live URLs when the accounts exist. */
+/** Held’s public profiles. Empty strings stay off the site. */
 export const SOCIAL = {
-  linkedin: "",
+  linkedin: "https://www.linkedin.com/company/held-software-limited",
   instagram: "",
   youtube: "",
 } as const;

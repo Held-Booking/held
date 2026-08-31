@@ -1,0 +1,32 @@
+LinkedIn Featured — title, description, thumbnail
+Size: 1200×627 (1.91:1). Upload the matching JPG. Keep titles as below (under 60 characters).
+Descriptions are written to stand alone in the first ~120 characters.
+
+How to add
+  Profile → Featured → + Add featured → Add a link
+  Paste the URL. When the card appears, replace Title, Description, and Thumbnail.
+
+
+1. Home
+   URL:          https://www.bookheld.app
+   Thumbnail:    featured/1-held-home-1200x627.jpg
+   Title:        Held
+   Description:  Clients choose a service, pick a time, and pay a deposit so the date is actually booked.
+
+2. How it works
+   URL:          https://www.bookheld.app/how-it-works
+   Thumbnail:    featured/2-how-it-works-1200x627.jpg
+   Title:        How Held booking works
+   Description:  Share one link. They choose, pay a deposit, and the date is booked. Chat stays the conversation.
+
+3. About
+   URL:          https://www.bookheld.app/about
+   Thumbnail:    featured/3-about-1200x627.jpg
+   Title:        About Held
+   Description:  Why Held exists. Held Software Limited, Nigeria. Booking software, not a marketplace.
+
+4. Company Page
+   URL:          https://www.linkedin.com/company/held-software-limited
+   Thumbnail:    featured/4-company-page-1200x627.jpg
+   Title:        Held Software Limited
+   Description:  The Nigerian company that makes Held. Booking software for professionals.

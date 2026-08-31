@@ -1,4 +1,4 @@
-import { BRAND, CONTACT, PRICE } from "@/lib/constants";
+import { BRAND, CONTACT, PRICE, SOCIAL } from "@/lib/constants";
 import { absUrl } from "@/lib/seo";
 
 export function llmsTxt() {
@@ -16,6 +16,7 @@ Address: ${CONTACT.addressShort}
 Email: ${CONTACT.email}
 Hours: ${CONTACT.hours}
 Canonical site: ${absUrl()}
+${SOCIAL.linkedin ? `LinkedIn: ${SOCIAL.linkedin}` : ""}
 
 ## Product
 - [Home](${absUrl()}/): What Held is and who it is for

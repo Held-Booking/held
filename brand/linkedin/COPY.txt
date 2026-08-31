@@ -1,0 +1,101 @@
+Held — LinkedIn Company Page
+Paste these fields. Do not invent extra claims.
+
+==================================================
+IMAGES (this folder)
+==================================================
+Logo:   held-linkedin-logo-400.png     (upload this; 720 is a sharper spare)
+Cover:  held-linkedin-cover-4200x700.png
+Spare:  held-linkedin-cover-1128x191.png  (only if the form still asks for the old size)
+Post:   held-linkedin-post-1200x627.jpg   (first post / share image)
+
+Logo is the weekmark on cream. LinkedIn shows it small and rounded — do not use the wordmark as the logo.
+Cover is a thin strip. Text sits in the middle so mobile crop and top/bottom clip do not cut Held.
+
+==================================================
+CREATE PAGE
+==================================================
+Page type:            Company
+Company name:         Held
+LinkedIn public URL:  linkedin.com/company/held
+                      (if taken: bookheld or held-software)
+Website:              https://www.bookheld.app
+Industry:             Software Development
+Company size:         1 employee  (change later; do not invent a headcount)
+Company type:         Privately held
+Headquarters:         Ilorin, Kwara, Nigeria
+  City:               Ilorin
+  State/region:       Kwara
+  Country:            Nigeria
+
+Tagline (120 character max):
+Hold the date.
+
+If the form feels empty with only that, use this instead (51 characters):
+Hold the date. Booking software for professionals.
+
+Do not put prices, countries, or Paystack in the tagline.
+
+==================================================
+ABOUT  (2,000 character max)
+First ~150 characters show before “see more”. That opening is the live product line.
+==================================================
+Held is booking software for professionals. Clients choose a service, pick a time, and pay a deposit so the date is actually booked.
+
+A reply in chat is not a booking. Held is one public page for services, prices, availability, and a deposit. You share the link. They book. Chat stays the conversation. Checkout is the commitment.
+
+Held is not a marketplace. You bring the client. You keep the booking. Client deposits go through Paystack to the professional’s bank. Held never takes a percentage of bookings. Held is not a bank, not a payment company, and not a party to the job.
+
+Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year, billed in USD. Try every Growth feature free for 14 days. No credit card required.
+
+Held is currently available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
+
+Held Software Limited. RC 9797907. Ilorin, Kwara, Nigeria.
+https://www.bookheld.app
+hello@bookheld.app
+
+==================================================
+BUTTON
+==================================================
+Custom button:  Visit website
+URL:            https://www.bookheld.app
+
+==================================================
+SPECIALTIES  (up to 20)
+==================================================
+Booking software
+Appointment booking
+Deposit payments
+Scheduling
+Paystack
+Professional services
+Photographers
+Tutors
+Coaches
+Consultants
+Beauty professionals
+Nigeria
+Ghana
+Kenya
+South Africa
+Côte d’Ivoire
+
+==================================================
+FIRST POST  (optional, with held-linkedin-post-1200x627.jpg)
+==================================================
+Held is live.
+
+A reply in chat is not a booking. Clients choose a service, pick a time, and pay a deposit so the date is actually booked.
+
+Chat stays the conversation. Checkout is the commitment.
+
+https://www.bookheld.app
+
+==================================================
+DO NOT WRITE
+==================================================
+- Marketplace, escrow, or “we hold the money”
+- Stripe, or payouts outside NG, GH, KE, ZA, CI
+- Invented testimonials, user counts, or funding
+- US / UK availability
+- “Like Calendly, but…” as a headline (Calendly is scheduling; Held is booking + deposit)

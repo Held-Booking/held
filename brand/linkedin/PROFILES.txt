@@ -1,0 +1,239 @@
+Held LinkedIn — personal + company
+Paste these. Do not invent extra claims. Leave blank any fact you cannot confirm (school, start month, old jobs).
+
+Personal:  https://www.linkedin.com/in/ayatullahi-yusuf-437a1b401
+Company:   https://www.linkedin.com/company/held-software-limited
+Product:   https://www.bookheld.app
+
+
+==================================================
+HOW THE TWO MUST LINE UP
+==================================================
+Same legal name, same product line, same website, same city.
+Personal = first person (I built Held).
+Company = third person (Held Software Limited makes Held).
+
+Do this once, in this order:
+1. Finish the company Page (name, logo, cover, About, website).
+2. On your profile, add Experience → Company → type Held Software Limited and PICK THE PAGE from the dropdown so it becomes a blue link.
+3. On the Page, Admin → Admins: you are Super admin. People tab should show you as Founder.
+4. Featured on your profile: bookheld.app, how-it-works, the company Page.
+5. Featured on the Page: bookheld.app.
+6. Share the Page’s post from your personal account (not a duplicate essay).
+
+If Experience is “Held” as plain text with no logo, LinkedIn treats you as unaffiliated. That is what makes a founder look like “just another profile.”
+
+
+==================================================
+VERIFICATION  (no passport, no driver’s licence)
+==================================================
+Skip Persona / government ID for now.
+
+For Nigeria, LinkedIn’s partner currently accepts an NFC-enabled international passport only. A driver’s licence and NIN are not on that list. Do not upload random documents. Wait until you have the passport.
+
+What to do instead (this is the genuine path):
+
+1. Workplace email
+   Create a mailbox on your domain, e.g. ayatullahi@bookheld.app or hello@bookheld.app, and receive mail there.
+   LinkedIn → Settings → Verifications → Verify workplace / work email.
+   Use that @bookheld.app address, not Gmail.
+   That badge says you work at the company. It is not an ID badge, and that is fine.
+
+2. Phone
+   Settings → Sign in & security → Phone. Confirm the number you already use.
+
+3. Completeness (this is what people actually trust)
+   Photo, headline, About, Experience linked to the Page, Featured links, website on both, location Ilorin.
+
+4. Do not turn on “Open to work”
+   That green ring reads as job-seeking. You are the founder of a live product.
+
+
+==================================================
+1. PERSONAL PROFILE — Ayatullahi Yusuf
+==================================================
+
+Name
+  First: Ayatullahi
+  Last:  Yusuf
+  Do not put Zero, Held, or “Founder” in the name field.
+
+Photo
+  Your face, shoulders up, plain light background, looking at the camera.
+  Do not use the Held weekmark or logo as your photo. The company Page uses the logo. You use a person. That pair is what looks real.
+
+Banner
+  File: ayatullahi-banner-1584x396.png
+  (1584×396. Photo covers the left; Held sits on the right.)
+
+Custom URL
+  Me → View profile → Edit public profile & URL
+  Change to: linkedin.com/in/ayatullahi-yusuf
+  If taken: linkedin.com/in/ayatullahi-yusuf-held
+
+Headline  (220 max; first ~70 show on mobile)
+Founder, Held Software Limited | Booking software for professionals | Hold the date.
+
+Current position (Intro card)
+  Show: Founder at Held Software Limited
+  Industry: Software Development
+  Location: Ilorin, Kwara, Nigeria
+  Contact: website https://www.bookheld.app
+           email   hello@bookheld.app  (or ayatullahi@bookheld.app)
+
+Open to
+  Off. Not “Open to work.” Not Creator Mode.
+
+About  (2,600 max; first ~300 show before See more)
+I build Held, the booking software at bookheld.app.
+
+A reply in chat is not a booking. Held is one public page for professionals who sell their time. Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Chat stays the conversation. Checkout is the commitment.
+
+I founded Held Software Limited in Ilorin, Nigeria. We are not a marketplace. The professional brings the client and keeps the booking. Deposits go through Paystack to the professional’s bank. Held never takes a percentage of the job. Held is not a bank and not a party to the work.
+
+Held is currently available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
+
+Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year, billed in USD. Every Growth feature can be tried free for 14 days. No credit card required.
+
+Held Software Limited. RC 9797907.
+https://www.bookheld.app
+
+Experience
+  Title:     Founder
+  Company:   Held Software Limited   ← select the Page, do not type a disconnected name
+  Type:      Full-time, Self-employed
+  Location:  Ilorin, Kwara, Nigeria  (On-site or Hybrid — pick what is true)
+  Start:     the month you incorporated or launched. Do not backdate.
+  Current:   yes
+  Description:
+I design, build, and operate Held (bookheld.app), booking software for professionals.
+
+Held gives a professional one public page for services, prices, availability, and a deposit. A paid deposit holds the date. I ship the product, support, and the company behind it.
+
+Held Software Limited is registered in Nigeria (RC 9797907). Deposits pay out through Paystack to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.
+
+Education
+  Fill only a school you actually attended. Leave empty rather than guess.
+
+Featured  (add as links, in this order)
+  1. https://www.bookheld.app
+  2. https://www.bookheld.app/how-it-works
+  3. https://www.bookheld.app/about
+  4. The Held Software Limited Page
+
+Skills  (add only what you use; pin the first three)
+  Booking Software
+  Product Development
+  Next.js
+  TypeScript
+  Payments
+  Paystack
+  Software as a Service (SaaS)
+
+Do not dump 50 skills. Do not add “Leadership” filler.
+
+Licenses / Publications / Volunteer
+  Skip unless you have a real item.
+
+Languages
+  English — Professional working proficiency
+  Add others only if you use them.
+
+Creator tools / newsletters
+  Off for now. A quiet, complete founder profile looks more genuine than a content mill.
+
+
+==================================================
+2. COMPANY PAGE — Held Software Limited
+==================================================
+Keep the legal name. Do not rename the Page to a slogan.
+
+Name:              Held Software Limited
+LinkedIn URL:      linkedin.com/company/held-software-limited
+Website:           https://www.bookheld.app
+Industry:          Software Development
+Company size:      1 employee
+Type:              Privately held
+Headquarters:      Ilorin, Kwara, Nigeria
+Button:            Visit website → https://www.bookheld.app
+
+Logo:   held-linkedin-logo-400.png
+Cover:  held-linkedin-cover-4200x700.png
+
+Tagline
+Hold the date. Booking software for professionals.
+
+About
+Held Software Limited makes Held, booking software for professionals.
+
+Clients choose a service, pick a time, and pay a deposit so the date is actually booked. A reply in chat is not a booking. Chat stays the conversation. Checkout is the commitment.
+
+Held is not a marketplace. Professionals bring their own clients and keep the booking. Client deposits go through Paystack to the professional’s bank. Held never takes a percentage of bookings. Held is not a bank, not a payment company, and not a party to the job.
+
+Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year, billed in USD. Try every Growth feature free for 14 days. No credit card required.
+
+Held is currently available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
+
+Held Software Limited. RC 9797907. Ilorin, Kwara, Nigeria.
+https://www.bookheld.app
+hello@bookheld.app
+
+Specialties
+Booking software
+Appointment booking
+Deposit payments
+Scheduling
+Paystack
+Software as a Service (SaaS)
+Professional services
+Nigeria
+Ghana
+Kenya
+South Africa
+Côte d’Ivoire
+
+Locations
+  Ilorin, Kwara, Nigeria
+  Same street as the company if you want it public: No. 10 Bolakale Street, Ilorin West
+
+People
+  You must appear as Founder. If you do not, Experience on the personal profile is not linked to this Page.
+
+Jobs / Life / Affiliates
+  Do not post a job you are not hiring for. Do not add stock “culture” photos.
+
+Hashtags (Page)
+  #BookingSoftware  #Held  (two is enough)
+
+
+==================================================
+POSTS THAT TIE THEM TOGETHER
+==================================================
+From the Page, pin this (replace the thin first post if you can):
+
+Held is booking software for professionals.
+
+Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Chat stays the conversation. Checkout is the commitment.
+
+Not a marketplace. You bring the client. You keep the booking.
+
+https://www.bookheld.app
+
+Image: held-linkedin-post-1200x627.jpg
+
+Then from YOUR profile, share that Page post with one line:
+I built this at Held Software Limited. A reply in chat is not a booking.
+
+Do not copy the company About onto your profile as a second post. One product, two voices.
+
+
+==================================================
+DO NOT WRITE ON EITHER PROFILE
+==================================================
+- Open to work, “seeking opportunities,” or influencer Creator Mode
+- Marketplace, escrow, “we hold the money”
+- Stripe, or payouts outside NG, GH, KE, ZA, CI
+- User counts, funding, testimonials you do not have
+- “Calendly for Africa” as a headline
+- Schools, old jobs, or a founding month you cannot confirm
+- Zero as a public name
