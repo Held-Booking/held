@@ -1,48 +1,102 @@
 "use client";
 
-import { useState } from "react";
+import { CalendarCheck, X } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { SocialLinks } from "@/components/brand/SocialLinks";
-import { DashDialog } from "@/components/dashboard/DashDialog";
 import { ReviewAsk } from "@/components/dashboard/ReviewAsk";
 import { hideReviewPrompt } from "@/app/dashboard/actions";
 import { visibleSocials } from "@/lib/constants";
 
 export function ReviewPrompt({ displayName }: { displayName: string }) {
   const [open, setOpen] = useState(true);
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const socials = visibleSocials();
 
-  if (!open) return null;
+  useEffect(() => {
+    setHost(document.getElementById("dash-app") ?? document.body);
+  }, []);
 
-  async function dismiss() {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      void hideReviewPrompt();
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  function dismiss() {
     setOpen(false);
-    await hideReviewPrompt();
+    void hideReviewPrompt();
   }
 
-  return (
-    <DashDialog
-      open={open}
-      title="A date just landed."
-      description="One sentence, if the page did the work. Skip if now is not the time. Held will ask again after the next booking."
-      onClose={() => {
-        void dismiss();
-      }}
-    >
-      <ReviewAsk
-        displayName={displayName}
-        allowDismiss
-        compact
-        onDismissed={() => setOpen(false)}
-        onSaved={() => setOpen(false)}
+  if (!open || !host) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[80]">
+      <button
+        type="button"
+        className="absolute inset-0 bg-paper/25"
+        aria-label="Close"
+        onClick={dismiss}
       />
-      {socials.length > 0 ? (
-        <div className="mt-6 border-t border-line pt-4">
-          <p className="text-[10px] uppercase tracking-[0.28em] text-signal">Held elsewhere</p>
-          <p className="mt-2 text-sm text-dim">
-            Public profiles. Not a booking inbox.
-          </p>
-          <SocialLinks className="mt-2" muted />
+      <div className="relative z-10 flex h-full items-center justify-center p-5 pt-10 sm:p-8 sm:pt-12">
+        <div className="relative w-full max-w-[26rem]">
+          <div className="pointer-events-none absolute left-1/2 top-0 z-20 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-void-2 text-signal">
+            <CalendarCheck size={28} weight="duotone" />
+          </div>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="held-review-title"
+            className="relative max-h-[calc(100dvh-2.5rem)] overflow-y-auto rounded-[1.75rem] border border-line bg-void-2 pt-10 sm:max-h-[calc(100dvh-4rem)]"
+          >
+            <button
+              type="button"
+              onClick={dismiss}
+              aria-label="Close"
+              className="absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-full text-dim hover:bg-void hover:text-paper"
+            >
+              <X size={16} weight="bold" />
+            </button>
+            <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+              <div className="text-center">
+                <h2
+                  id="held-review-title"
+                  className="font-display text-xl leading-snug tracking-tight sm:text-2xl"
+                >
+                  Your date was held.
+                </h2>
+                <p className="mt-1.5 text-sm text-dim">How did it go?</p>
+              </div>
+              <ReviewAsk
+                displayName={displayName}
+                allowDismiss
+                compact
+                onDismissed={() => setOpen(false)}
+                onSaved={() => setOpen(false)}
+              />
+              {socials.length > 0 ? (
+                <div className="mt-6 border-t border-line pt-5">
+                  <p className="text-center text-sm font-medium text-paper">
+                    Follow Held
+                  </p>
+                  <SocialLinks labeled className="mt-3 justify-center" />
+                </div>
+              ) : null}
+            </div>
+          </div>
         </div>
-      ) : null}
-    </DashDialog>
+      </div>
+    </div>,
+    host,
   );
 }
