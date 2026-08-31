@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DashboardShell, type DashLabels } from "@/components/dashboard/DashboardShell";
 import { SetupNotice } from "@/components/dashboard/SetupNotice";
+import { ReviewPrompt } from "@/components/dashboard/ReviewPrompt";
 import { loadDashRail } from "@/lib/dashboard-rail";
 import { dict, type Messages } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -8,6 +9,7 @@ import { NOINDEX } from "@/lib/seo";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
 import { loadVendor, requireVendor } from "@/lib/supabase/vendor";
+import { shouldAskHeldReview } from "@/lib/reviews";
 import { getDashTheme } from "@/lib/theme-server";
 import { redirect } from "next/navigation";
 
@@ -63,30 +65,33 @@ export default async function DashboardLayout({
   if (!profile?.slug) redirect("/onboarding");
 
   const vendor = await requireVendor();
-  const rail = await loadDashRail({
-    supabase: vendor.supabase,
-    profile: vendor.profile,
-    labels: {
-      yourPage: t.dash.yourPage,
-      view: t.dash.view,
-      copy: t.dash.copy,
-      copied: t.dash.copied,
-      share: t.dash.share,
-      shareEmail: t.dash.shareEmail,
-      getStarted: t.dash.getStarted,
-      done: t.dash.done,
-      open: t.dash.open,
-      next: t.dash.next,
-      help: t.footer.help,
-      upgrade: t.dash.upgrade,
-      addPackage: t.dash.addPackage,
-      setHours: t.dash.setHours,
-      addBank: t.dash.addBank,
-      connectGoogle: t.dash.connectGoogle,
-      addWa: t.dash.addWa,
-      billing: t.dash.billing,
-    },
-  });
+  const [rail, askReview] = await Promise.all([
+    loadDashRail({
+      supabase: vendor.supabase,
+      profile: vendor.profile,
+      labels: {
+        yourPage: t.dash.yourPage,
+        view: t.dash.view,
+        copy: t.dash.copy,
+        copied: t.dash.copied,
+        share: t.dash.share,
+        shareEmail: t.dash.shareEmail,
+        getStarted: t.dash.getStarted,
+        done: t.dash.done,
+        open: t.dash.open,
+        next: t.dash.next,
+        help: t.footer.help,
+        upgrade: t.dash.upgrade,
+        addPackage: t.dash.addPackage,
+        setHours: t.dash.setHours,
+        addBank: t.dash.addBank,
+        connectGoogle: t.dash.connectGoogle,
+        addWa: t.dash.addWa,
+        billing: t.dash.billing,
+      },
+    }),
+    shouldAskHeldReview(vendor.supabase, vendor.user.id),
+  ]);
 
   return (
     <DashboardShell
@@ -99,6 +104,9 @@ export default async function DashboardLayout({
       rail={rail}
     >
       {children}
+      {askReview ? (
+        <ReviewPrompt displayName={vendor.profile.display_name || ""} />
+      ) : null}
     </DashboardShell>
   );
 }

@@ -16,10 +16,16 @@ export function ReviewAsk({
   displayName,
   initial,
   allowDismiss = true,
+  compact = false,
+  onSaved,
+  onDismissed,
 }: {
   displayName: string;
   initial?: HeldReviewDraft | null;
   allowDismiss?: boolean;
+  compact?: boolean;
+  onSaved?: () => void;
+  onDismissed?: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -28,7 +34,7 @@ export function ReviewAsk({
 
   if (done) {
     return (
-      <p className="mx-auto mt-6 max-w-md rounded-xl border border-line bg-void-2 px-4 py-3 text-sm lg:mx-0">
+      <p className="text-sm text-dim">
         Saved. If you ticked the box, it can show on bookheld.app after we check it is real.
       </p>
     );
@@ -36,22 +42,38 @@ export function ReviewAsk({
 
   return (
     <form
-      className="mx-auto mt-0 max-w-md rounded-2xl border border-line bg-void-2 p-4 text-start lg:mx-0"
+      className={
+        compact
+          ? "text-start"
+          : "mx-auto mt-0 max-w-md rounded-2xl border border-line bg-void-2 p-4 text-start lg:mx-0"
+      }
       action={(formData) => {
         setError(null);
         startTransition(async () => {
           const result = await saveHeldReview(formData);
           if (result?.error) setError(result.error);
-          else setDone(true);
+          else {
+            setDone(true);
+            onSaved?.();
+          }
         });
       }}
     >
-      <p className="text-[10px] uppercase tracking-[0.28em] text-signal">
-        from people who use Held
-      </p>
-      <p className="mt-2 text-sm font-medium text-paper">
-        {editing ? "Edit your line." : "One sentence. Did the page hold a date?"}
-      </p>
+      {compact ? null : (
+        <>
+          <p className="text-[10px] uppercase tracking-[0.28em] text-signal">
+            from people who use Held
+          </p>
+          <p className="mt-2 text-sm font-medium text-paper">
+            {editing ? "Edit your line." : "One sentence. Did the page hold a date?"}
+          </p>
+        </>
+      )}
+      {compact ? (
+        <p className="text-sm font-medium text-paper">
+          Did the page hold a date?
+        </p>
+      ) : null}
       <label className="mt-4 block text-sm text-dim">
         Your line
         <textarea
@@ -138,6 +160,7 @@ export function ReviewAsk({
               startTransition(async () => {
                 await hideReviewPrompt();
                 setDone(true);
+                onDismissed?.();
               });
             }}
           >

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SocialLinks } from "@/components/brand/SocialLinks";
 import { LegalPage } from "@/components/marketing/LegalPage";
-import { CONTACT, SOCIAL_PROFILES } from "@/lib/constants";
+import { CONTACT, visibleSocials } from "@/lib/constants";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
@@ -12,7 +13,7 @@ export const metadata: Metadata = pageMeta({
 });
 
 export default function ContactPage() {
-  const socials = SOCIAL_PROFILES.filter((item) => item.href);
+  const socials = visibleSocials();
 
   return (
     <LegalPage kicker="held" title="Contact" path="/contact">
@@ -57,19 +58,7 @@ export default function ContactPage() {
           <p>
             These are public profiles, not a booking inbox. For a booking, contact the professional. For your own page, use the account tools above.
           </p>
-          <p className="flex flex-wrap justify-center gap-x-5 gap-y-2 lg:justify-start">
-            {socials.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                target="_blank"
-                rel="noreferrer"
-                className="text-signal"
-              >
-                {item.label}
-              </a>
-            ))}
-          </p>
+          <SocialLinks className="mt-4 justify-center lg:justify-start" />
         </>
       ) : null}
     </LegalPage>

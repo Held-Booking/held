@@ -16,7 +16,14 @@ Address: ${CONTACT.addressShort}
 Email: ${CONTACT.email}
 Hours: ${CONTACT.hours}
 Canonical site: ${absUrl()}
-${SOCIAL.linkedin ? `LinkedIn: ${SOCIAL.linkedin}` : ""}
+${[
+  SOCIAL.linkedin && `LinkedIn: ${SOCIAL.linkedin}`,
+  SOCIAL.instagram && `Instagram: ${SOCIAL.instagram}`,
+  SOCIAL.x && `X: ${SOCIAL.x}`,
+  SOCIAL.youtube && `YouTube: ${SOCIAL.youtube}`,
+]
+  .filter(Boolean)
+  .join("\n")}
 
 ## Product
 - [Home](${absUrl()}/): What Held is and who it is for

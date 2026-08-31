@@ -40,15 +40,23 @@ export function heldWhatsappNumber() {
   return (process.env.NEXT_PUBLIC_HELD_WHATSAPP ?? CONTACT.whatsapp).trim();
 }
 
-/** Held’s public profiles. Empty strings stay off the site. */
+/** Held’s public profiles. Empty hrefs stay off the site until the account exists. */
 export const SOCIAL = {
   linkedin: "https://www.linkedin.com/company/held-software-limited",
   instagram: "",
+  x: "",
   youtube: "",
 } as const;
 
 export const SOCIAL_PROFILES = [
-  { href: SOCIAL.linkedin, label: "LinkedIn" },
-  { href: SOCIAL.instagram, label: "Instagram" },
-  { href: SOCIAL.youtube, label: "YouTube" },
+  { id: "linkedin" as const, href: SOCIAL.linkedin, label: "LinkedIn" },
+  { id: "instagram" as const, href: SOCIAL.instagram, label: "Instagram" },
+  { id: "x" as const, href: SOCIAL.x, label: "X" },
+  { id: "youtube" as const, href: SOCIAL.youtube, label: "YouTube" },
 ] as const;
+
+export type SocialId = (typeof SOCIAL_PROFILES)[number]["id"];
+
+export function visibleSocials() {
+  return SOCIAL_PROFILES.filter((item) => item.href);
+}

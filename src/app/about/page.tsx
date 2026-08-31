@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { SiteChrome } from "@/components/marketing/SiteChrome";
 import { Reveal } from "@/components/fx/Reveal";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { BRAND, CONTACT, PRICE, SOCIAL_PROFILES } from "@/lib/constants";
+import { BRAND, CONTACT, PRICE, visibleSocials } from "@/lib/constants";
 import { formatMoney } from "@/lib/utils";
 import { absUrl, faqNode, pageMeta } from "@/lib/seo";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMeta({
   path: "/about",
 });
 
-const sameAs = SOCIAL_PROFILES.map((item) => item.href).filter(Boolean);
+const sameAs = visibleSocials().map((item) => item.href);
 
 const ABOUT_FAQS = [
   {

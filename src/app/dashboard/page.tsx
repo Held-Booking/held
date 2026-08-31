@@ -3,7 +3,6 @@ import Link from "next/link";
 import { CopyDraft } from "@/components/dashboard/CopyDraft";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import { HomeStats } from "@/components/dashboard/HomeStats";
-import { ReviewAsk } from "@/components/dashboard/ReviewAsk";
 import {
   dashCsv,
   parseDashRange,
@@ -15,7 +14,6 @@ import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { publicAppUrl } from "@/lib/origin";
 import { planHasGrowth, planIsLive } from "@/lib/plan";
-import { reviewTableMissing } from "@/lib/reviews";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { addCalendarDays, instantFromZoned, zonedParts } from "@/lib/timezone";
@@ -103,16 +101,6 @@ export default async function DashboardHomePage({
   const ready = hasPackages && hasHours && !needsBank;
   const pageUrl = `${publicAppUrl()}/book/${profile.slug}`;
 
-  let showReview = false;
-  const reviewRow = await supabase
-    .from("held_reviews")
-    .select("id")
-    .eq("vendor_id", user.id)
-    .maybeSingle();
-  if (!reviewTableMissing(reviewRow.error?.message) && !reviewRow.data) {
-    showReview = true;
-  }
-
   return (
     <div>
       <DashPageHeader
@@ -156,26 +144,6 @@ export default async function DashboardHomePage({
         </div>
       )}
 
-      {showReview ? (
-        <div className="mt-8">
-          <ReviewAsk displayName={(profile.display_name as string) || ""} />
-          <p className="mx-auto mt-3 max-w-md text-sm text-dim lg:mx-0">
-            <Link href="/dashboard/settings?panel=review" className="text-signal">
-              {t.dash.review}
-            </Link>
-            {" · "}
-            {t.dash.reviewHint}
-          </p>
-        </div>
-      ) : (
-        <p className="mt-8 text-sm text-dim">
-          <Link href="/dashboard/settings?panel=review" className="text-signal">
-            {t.dash.review}
-          </Link>
-          {" · "}
-          {t.dash.reviewHint}
-        </p>
-      )}
       <CopyDraft
         name={(profile.display_name as string) || "Held"}
         pageUrl={pageUrl}

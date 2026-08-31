@@ -47,6 +47,7 @@ import { addCalendarDays, instantFromZoned } from "@/lib/timezone";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
 
 function refresh(slug: string) {
+  revalidatePath("/dashboard", "layout");
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/services");
   revalidatePath("/dashboard/availability");

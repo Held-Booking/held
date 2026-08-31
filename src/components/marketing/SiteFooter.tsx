@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CompanyStamp } from "@/components/legal/CompanyStamp";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
-import { BRAND, DEMO_SLUG, SOCIAL_PROFILES } from "@/lib/constants";
+import { SocialLinks } from "@/components/brand/SocialLinks";
+import { BRAND, DEMO_SLUG } from "@/lib/constants";
 import type { Locale } from "@/lib/i18n";
 
 type FooterLabels = {
@@ -59,7 +60,6 @@ export function SiteFooter({
   labels: FooterLabels;
   theme?: string;
 }) {
-  const socials = SOCIAL_PROFILES.filter((item) => item.href);
   const year = new Date().getFullYear();
 
   return (
@@ -74,21 +74,7 @@ export function SiteFooter({
               <BrandWordmark className="text-[1.45rem] sm:text-[1.7rem]" />
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-dim">{labels.line}</p>
-            {socials.length > 0 ? (
-              <nav className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 lg:justify-start">
-                {socials.map((item) => (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-11 items-center text-sm text-dim hover:text-paper"
-                  >
-                    {item.label}
-                  </a>
-                ))}
-              </nav>
-            ) : null}
+            <SocialLinks className="mt-5 justify-center lg:justify-start" muted />
           </div>
 
           <div className="grid w-full grid-cols-1 justify-items-center gap-y-8 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4 lg:min-w-[36rem] lg:flex-1 lg:justify-items-stretch lg:gap-x-10">

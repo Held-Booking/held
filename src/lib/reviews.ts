@@ -105,3 +105,49 @@ export function reviewTableMissing(message?: string | null) {
     text.includes("review_prompt_hidden_at")
   );
 }
+
+type VendorDb = Awaited<ReturnType<typeof createServerSupabase>>;
+
+/** True after a confirmed booking, until they leave a Held review. Dismiss waits for the next booking. */
+export async function shouldAskHeldReview(
+  supabase: VendorDb,
+  vendorId: string,
+): Promise<boolean> {
+  const review = await supabase
+    .from("held_reviews")
+    .select("id")
+    .eq("vendor_id", vendorId)
+    .maybeSingle();
+  if (reviewTableMissing(review.error?.message)) return false;
+  if (review.data) return false;
+
+  const latest = await latestConfirmedBookingAt(supabase, vendorId);
+  if (!latest) return false;
+
+  const hidden = await supabase
+    .from("profiles")
+    .select("review_prompt_hidden_at")
+    .eq("id", vendorId)
+    .maybeSingle();
+  if (reviewTableMissing(hidden.error?.message)) return true;
+  const hiddenAt = String(hidden.data?.review_prompt_hidden_at ?? "").trim();
+  if (!hiddenAt) return true;
+  return latest > hiddenAt;
+}
+
+async function latestConfirmedBookingAt(supabase: VendorDb, vendorId: string) {
+  for (const column of ["created_at", "starts_at"] as const) {
+    const { data, error } = await supabase
+      .from("bookings")
+      .select(column)
+      .eq("vendor_id", vendorId)
+      .eq("status", "confirmed")
+      .order(column, { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) continue;
+    const value = String((data as Record<string, unknown> | null)?.[column] ?? "").trim();
+    if (value) return value;
+  }
+  return null;
+}

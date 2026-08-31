@@ -111,6 +111,7 @@ export function organizationNode() {
     process.env.NEXT_PUBLIC_GOOGLE_BUSINESS_URL?.trim() || CONTACT.mapsUrl,
     SOCIAL.linkedin,
     SOCIAL.instagram,
+    SOCIAL.x,
     SOCIAL.youtube,
   ].filter((url): url is string => Boolean(url));
   return {
