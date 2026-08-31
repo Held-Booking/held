@@ -390,7 +390,7 @@ export function PayoutSettings({
       >
         <h2 className={hideChrome ? "text-base font-medium" : "font-display text-xl lg:text-2xl"}>Photo</h2>
         <p className="text-sm text-dim">
-          One face or mark on your booking page, and on a Held review if you publish one. JPG, PNG, or WebP. Under 1.5 MB.
+          One face or mark on your booking page. JPG, PNG, or WebP. Under 1.5 MB.
         </p>
         {photo ? (
           <img src={photo} alt={displayName} className="mx-auto h-20 w-20 rounded-2xl object-cover lg:mx-0" />

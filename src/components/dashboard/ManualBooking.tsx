@@ -3,6 +3,7 @@
 import { createManualBooking } from "@/app/dashboard/actions";
 import { phoneLooksValid } from "@/lib/phone";
 import type { TimeSlot } from "@/lib/slots";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
 type Pack = {
@@ -25,6 +26,7 @@ export function ManualBooking({
   packages: Pack[];
   clients: Client[];
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -130,6 +132,7 @@ export function ManualBooking({
         setError(result.error);
         return;
       }
+      router.refresh();
       if (result.notice) {
         setError(result.notice);
         return;

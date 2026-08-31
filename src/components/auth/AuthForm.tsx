@@ -6,7 +6,7 @@ import { signIn, signUp } from "@/app/auth/actions";
 import { BRAND, DEMO_SLUG } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Atmosphere } from "@/components/fx/Atmosphere";
-import { GoogleAuthHint, GoogleSignup } from "@/components/marketing/GoogleSignup";
+import { GoogleSignup } from "@/components/marketing/GoogleSignup";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -77,14 +77,10 @@ export function AuthForm({
           ) : null}
 
           {googleFail ? (
-            <div className="mt-6">
-              <GoogleAuthHint
-                copy={
-                  copy?.googleFail ??
-                  "Google did not finish. Open Held on www.bookheld.app. Add both URIs below, then try again. Email still works."
-                }
-              />
-            </div>
+            <p className="mt-6 rounded-xl border border-line bg-void px-4 py-3 text-sm text-paper">
+              {copy?.googleFail ??
+                "Google did not finish. Use email and a password, or try Google again."}
+            </p>
           ) : null}
 
           {error ? (

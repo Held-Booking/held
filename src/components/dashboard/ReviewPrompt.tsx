@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { SocialLinks } from "@/components/brand/SocialLinks";
 import { DashDialog } from "@/components/dashboard/DashDialog";
@@ -9,12 +8,10 @@ import { hideReviewPrompt } from "@/app/dashboard/actions";
 import { visibleSocials } from "@/lib/constants";
 
 export function ReviewPrompt({ displayName }: { displayName: string }) {
-  const path = usePathname();
   const [open, setOpen] = useState(true);
   const socials = visibleSocials();
 
   if (!open) return null;
-  if (path.startsWith("/dashboard/settings")) return null;
 
   async function dismiss() {
     setOpen(false);

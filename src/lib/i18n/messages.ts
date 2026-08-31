@@ -309,7 +309,7 @@ const en = {
     google: "Continue with Google",
     or: "or",
     googleFail:
-      "Google did not finish. Open Held on www.bookheld.app. Add both URIs below, then try again. Email still works.",
+      "Google did not finish. Use email and a password, or try Google again.",
     holdOn: "Hold on...",
     agree: "By creating a page you agree to",
     terms: "Terms",
@@ -441,7 +441,7 @@ const en = {
     language: "Language",
     review: "Held review",
     reviewHint: "Write or edit your line in Settings.",
-    settingsHint: "Account, hours, bank, calendars, review, and appearance.",
+    settingsHint: "Account, hours, bank, calendars, and appearance.",
   },
   common: { saving: "Saving..." },
 };
@@ -726,7 +726,7 @@ const fr: typeof en = {
     google: "Continuer avec Google",
     or: "ou",
     googleFail:
-      "Google n’a pas abouti. Ouvrez Held sur www.bookheld.app. Ajoutez les deux URI ci-dessous, puis réessayez. L’e-mail fonctionne toujours.",
+      "Google n’a pas abouti. Utilisez l’e-mail et un mot de passe, ou réessayez Google.",
     holdOn: "Un instant...",
     agree: "En créant une page, vous acceptez les",
     terms: "Conditions",
@@ -855,7 +855,7 @@ const fr: typeof en = {
     language: "Langue",
     review: "Avis Held",
     reviewHint: "Écrivez ou modifiez votre phrase dans Réglages.",
-    settingsHint: "Compte, horaires, banque, calendriers, avis et apparence.",
+    settingsHint: "Compte, horaires, banque, calendriers et apparence.",
   },
   common: { saving: "Enregistrement..." },
 };
@@ -1141,7 +1141,7 @@ const es: typeof en = {
     google: "Continuar con Google",
     or: "o",
     googleFail:
-      "Google no terminó. Abre Held en www.bookheld.app. Añade las dos URI de abajo y vuelve a intentarlo. El correo sigue funcionando.",
+      "Google no terminó. Usa el correo y una contraseña, o vuelve a intentar con Google.",
     holdOn: "Un momento...",
     agree: "Al crear una página aceptas los",
     terms: "Términos",
@@ -1270,7 +1270,7 @@ const es: typeof en = {
     language: "Idioma",
     review: "Reseña Held",
     reviewHint: "Escribe o edita tu frase en Ajustes.",
-    settingsHint: "Cuenta, horario, banco, calendarios, reseña y apariencia.",
+    settingsHint: "Cuenta, horario, banco, calendarios y apariencia.",
   },
   common: { saving: "Guardando..." },
 };
@@ -1556,7 +1556,7 @@ const pt: typeof en = {
     google: "Continuar com o Google",
     or: "ou",
     googleFail:
-      "O Google não concluiu. Abra o Held em www.bookheld.app. Adicione os dois URI abaixo e tente de novo. O e-mail continua a funcionar.",
+      "O Google não concluiu. Use o e-mail e uma palavra-passe, ou tente o Google outra vez.",
     holdOn: "Um momento...",
     agree: "Ao criar uma página aceita os",
     terms: "Termos",
@@ -1685,7 +1685,7 @@ const pt: typeof en = {
     language: "Idioma",
     review: "Avaliação Held",
     reviewHint: "Escreva ou edite a sua frase em Definições.",
-    settingsHint: "Conta, horário, banco, calendários, avaliação e aparência.",
+    settingsHint: "Conta, horário, banco, calendários e aparência.",
   },
   common: { saving: "A guardar..." },
 };
@@ -1971,7 +1971,7 @@ const de: typeof en = {
     google: "Mit Google fortfahren",
     or: "oder",
     googleFail:
-      "Google ist nicht durchgelaufen. Öffnen Sie Held unter www.bookheld.app. Beide URIs unten eintragen, dann erneut versuchen. E-Mail funktioniert weiter.",
+      "Google ist nicht durchgelaufen. Nutzen Sie E-Mail und Passwort, oder versuchen Sie Google erneut.",
     holdOn: "Einen Moment...",
     agree: "Mit dem Anlegen akzeptieren Sie die",
     terms: "Bedingungen",
@@ -2100,7 +2100,7 @@ const de: typeof en = {
     language: "Sprache",
     review: "Held-Bewertung",
     reviewHint: "Schreiben oder bearbeiten Sie Ihren Satz unter Einstellungen.",
-    settingsHint: "Konto, Zeiten, Bank, Kalender, Bewertung und Darstellung.",
+    settingsHint: "Konto, Zeiten, Bank, Kalender und Darstellung.",
   },
   common: { saving: "Speichern..." },
 };
@@ -2386,7 +2386,7 @@ const ar: typeof en = {
     google: "المتابعة عبر غوغل",
     or: "أو",
     googleFail:
-      "لم يكتمل غوغل. افتح Held على www.bookheld.app. أضف العنوانين أدناه ثم أعد المحاولة. البريد ما زال يعمل.",
+      "لم يكتمل غوغل. استخدم البريد وكلمة المرور، أو أعد المحاولة بغوغل.",
     holdOn: "لحظة...",
     agree: "بإنشاء صفحة توافق على",
     terms: "الشروط",
@@ -2515,7 +2515,7 @@ const ar: typeof en = {
     language: "اللغة",
     review: "مراجعة Held",
     reviewHint: "اكتب أو عدّل جملتك في الإعدادات.",
-    settingsHint: "الحساب والساعات والبنك والتقاويم والمراجعة والمظهر.",
+    settingsHint: "الحساب والساعات والبنك والتقاويم والمظهر.",
   },
   common: { saving: "جاري الحفظ..." },
 };
@@ -2799,7 +2799,7 @@ const zh: typeof en = {
     google: "使用 Google 继续",
     or: "或",
     googleFail:
-      "Google 未完成。请在 www.bookheld.app 打开 Held。添加下方两条 URI 后再试。邮箱仍可用。",
+      "Google 未完成。请用邮箱和密码，或再试一次 Google。",
     holdOn: "请稍候...",
     agree: "创建页面即表示同意",
     terms: "条款",
@@ -2926,7 +2926,7 @@ const zh: typeof en = {
     language: "语言",
     review: "Held 评价",
     reviewHint: "在设置里写或改那句话。",
-    settingsHint: "账户、时段、银行、日历、评价和外观。",
+    settingsHint: "账户、时段、银行、日历和外观。",
   },
   common: { saving: "保存中..." },
 };

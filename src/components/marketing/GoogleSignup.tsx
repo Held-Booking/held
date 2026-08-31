@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { googleSignInRedirectTo } from "@/lib/auth-origin";
-import { isSupabaseConfigured, supabaseGoogleCallbackUri } from "@/lib/supabase/config";
+import { useEffect, useRef, useState } from "react";
+import {
+  googleSignInRedirectTo,
+  rememberAuthIntent,
+} from "@/lib/auth-origin";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +21,7 @@ export function GoogleSignup({
   after?: "/onboarding" | "/dashboard";
 }) {
   const [busy, setBusy] = useState(false);
+  const autoStarted = useRef(false);
 
   async function start() {
     if (busy) return;
@@ -25,15 +29,24 @@ export function GoogleSignup({
       window.location.assign(next);
       return;
     }
+    if (window.location.hostname === "bookheld.app") {
+      rememberAuthIntent(next, after);
+      const www = new URL(window.location.href);
+      www.hostname = "www.bookheld.app";
+      www.searchParams.set("google", "1");
+      window.location.assign(www.toString());
+      return;
+    }
     setBusy(true);
     try {
-      const supabase = createBrowserSupabase();
+      rememberAuthIntent(next, after);
       try {
         sessionStorage.setItem("held_auth_next", after);
       } catch {
         // Private mode can block storage. The callback still routes by profile.
       }
       const dest = googleSignInRedirectTo();
+      const supabase = createBrowserSupabase();
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -42,14 +55,28 @@ export function GoogleSignup({
         },
       });
       if (error || !data.url) {
-        window.location.assign(`${next}?auth=google&why=oauth`);
+        console.error("Google sign-in did not start", error?.message);
+        window.location.assign(`${next}?auth=google`);
         return;
       }
       window.location.assign(data.url);
-    } catch {
-      window.location.assign(`${next}?auth=google&why=oauth`);
+    } catch (err) {
+      console.error("Google sign-in did not start", err);
+      window.location.assign(`${next}?auth=google`);
     }
   }
+
+  useEffect(() => {
+    if (autoStarted.current) return;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("google") !== "1") return;
+    autoStarted.current = true;
+    q.delete("google");
+    const clean = `${window.location.pathname}${q.toString() ? `?${q}` : ""}${window.location.hash}`;
+    window.history.replaceState({}, "", clean);
+    void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- start once after apex → www bounce
+  }, []);
 
   return (
     <button
@@ -64,30 +91,6 @@ export function GoogleSignup({
       <GoogleMark />
       {label}
     </button>
-  );
-}
-
-export function GoogleAuthHint({ copy }: { copy: string }) {
-  const googleCloud = supabaseGoogleCallbackUri();
-  return (
-    <p className="rounded-xl border border-line bg-void px-4 py-3 text-sm text-paper">
-      {copy}
-      {googleCloud ? (
-        <span className="mt-2 block text-[11px] text-dim">
-          Google Cloud Authorized redirect URI
-          <span className="mt-1 block break-all font-mono">{googleCloud}</span>
-        </span>
-      ) : null}
-      <span className="mt-2 block text-[11px] text-dim">
-        Supabase Authentication → URL Configuration → Redirect URLs
-        <span className="mt-1 block break-all font-mono">
-          https://www.bookheld.app/auth/callback
-        </span>
-        <span className="mt-1 block break-all font-mono">
-          http://localhost:3000/auth/callback
-        </span>
-      </span>
-    </p>
   );
 }
 

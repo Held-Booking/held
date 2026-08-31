@@ -4,11 +4,6 @@ export function isSupabaseConfigured() {
   return url.startsWith("https://") && key.length > 20;
 }
 
-export function supabaseGoogleCallbackUri() {
-  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
-  return url.startsWith("https://") ? `${url}/auth/v1/callback` : "";
-}
-
 export function isServiceRoleConfigured() {
   return (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").length > 20;
 }

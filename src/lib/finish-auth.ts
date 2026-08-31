@@ -1,8 +1,10 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { supabaseCookieOptions } from "@/lib/auth-origin";
 import { originFromHeaders } from "@/lib/origin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createServerSupabase } from "@/lib/supabase/server";
 
 const OTP_TYPES = new Set<string>([
   "recovery",
@@ -29,40 +31,129 @@ export async function finishAuthCallback(
 ) {
   const url = new URL(request.url);
   const origin = originFromHeaders(request.headers, url.origin);
-  const code = url.searchParams.get("code");
-  const tokenHash = url.searchParams.get("token_hash");
-  const type = url.searchParams.get("type");
-  const next = nextForType(type, url.searchParams.get("next"), fallbackNext);
+  const host = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    ""
+  )
+    .split(",")[0]
+    .trim();
+  const cookieOptions = supabaseCookieOptions(host);
+  const cookieStore = await cookies();
+  const pending: { name: string; value: string; options?: CookieOptions }[] = [];
+
+  function applyCookies(response: NextResponse) {
+    for (const cookie of pending) {
+      response.cookies.set(cookie.name, cookie.value, {
+        ...cookieOptions,
+        ...cookie.options,
+      });
+    }
+    return response;
+  }
+
+  function fail(path: string) {
+    return applyCookies(NextResponse.redirect(`${origin}${path}`));
+  }
+
+  function googleFailPath() {
+    const from = cookieStore.get("held_auth_from")?.value ?? "";
+    const page = from === "/signup" || from === "signup" ? "/signup" : "/login";
+    return `${page}?auth=google`;
+  }
 
   if (!isSupabaseConfigured()) {
     return NextResponse.redirect(`${origin}/login`);
   }
 
-  const supabase = await createServerSupabase();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookieOptions,
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            pending.push({ name, value, options });
+            try {
+              cookieStore.set(name, value, { ...cookieOptions, ...options });
+            } catch {
+              // Copied onto the redirect response below.
+            }
+          });
+        },
+      },
+    },
+  );
+
+  const oauthError =
+    url.searchParams.get("error") ?? url.searchParams.get("error_code");
+  if (oauthError) {
+    console.error("Google sign-in returned", oauthError);
+    return fail(googleFailPath());
+  }
+
+  const code = url.searchParams.get("code");
+  const tokenHash = url.searchParams.get("token_hash");
+  const type = url.searchParams.get("type");
+  const requested =
+    url.searchParams.get("next") ??
+    cookieStore.get("held_auth_next")?.value ??
+    null;
+  const next = nextForType(type, requested, fallbackNext);
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      const fail =
+      console.error("Auth code exchange failed", error.message);
+      const dest =
         type === "recovery" || next === "/auth/update-password"
           ? "/forgot-password"
-          : "/login";
-      return NextResponse.redirect(`${origin}${fail}`);
+          : type
+            ? "/login"
+            : googleFailPath();
+      return fail(dest);
     }
-    return NextResponse.redirect(`${origin}${next}`);
-  }
-
-  if (tokenHash && type && OTP_TYPES.has(type)) {
+  } else if (tokenHash && type && OTP_TYPES.has(type)) {
     const { error } = await supabase.auth.verifyOtp({
       type: type as EmailOtpType,
       token_hash: tokenHash,
     });
     if (error) {
-      const fail = type === "recovery" ? "/forgot-password" : "/login";
-      return NextResponse.redirect(`${origin}${fail}`);
+      const dest = type === "recovery" ? "/forgot-password" : "/login";
+      return fail(dest);
     }
-    return NextResponse.redirect(`${origin}${next}`);
+  } else {
+    return fail(type === "recovery" ? "/forgot-password" : googleFailPath());
   }
 
-  return NextResponse.redirect(`${origin}/login`);
+  if (type === "recovery" || next === "/auth/update-password") {
+    return applyCookies(NextResponse.redirect(`${origin}/auth/update-password`));
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return fail(googleFailPath());
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("slug")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const dest = profile?.slug
+    ? next.startsWith("/dashboard")
+      ? next
+      : "/dashboard"
+    : "/onboarding";
+  const response = applyCookies(NextResponse.redirect(`${origin}${dest}`));
+  response.cookies.set("held_auth_from", "", { ...cookieOptions, maxAge: 0 });
+  response.cookies.set("held_auth_next", "", { ...cookieOptions, maxAge: 0 });
+  return response;
 }

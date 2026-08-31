@@ -65,7 +65,7 @@ export default async function DashboardLayout({
   if (!profile?.slug) redirect("/onboarding");
 
   const vendor = await requireVendor();
-  const [rail, askReview] = await Promise.all([
+  const [rail, reviewPrompt] = await Promise.all([
     loadDashRail({
       supabase: vendor.supabase,
       profile: vendor.profile,
@@ -104,8 +104,11 @@ export default async function DashboardLayout({
       rail={rail}
     >
       {children}
-      {askReview ? (
-        <ReviewPrompt displayName={vendor.profile.display_name || ""} />
+      {reviewPrompt.ask ? (
+        <ReviewPrompt
+          key={reviewPrompt.at ?? "held-review"}
+          displayName={vendor.profile.display_name || ""}
+        />
       ) : null}
     </DashboardShell>
   );

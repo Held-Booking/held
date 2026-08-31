@@ -108,46 +108,43 @@ export function reviewTableMissing(message?: string | null) {
 
 type VendorDb = Awaited<ReturnType<typeof createServerSupabase>>;
 
-/** True after a confirmed booking, until they leave a Held review. Dismiss waits for the next booking. */
+/** After a confirmed booking, until they leave a Held review. Dismiss waits for the next booking. */
 export async function shouldAskHeldReview(
   supabase: VendorDb,
   vendorId: string,
-): Promise<boolean> {
+): Promise<{ ask: boolean; at: string | null }> {
   const review = await supabase
     .from("held_reviews")
     .select("id")
     .eq("vendor_id", vendorId)
     .maybeSingle();
-  if (reviewTableMissing(review.error?.message)) return false;
-  if (review.data) return false;
+  if (reviewTableMissing(review.error?.message)) return { ask: false, at: null };
+  if (review.data) return { ask: false, at: null };
 
   const latest = await latestConfirmedBookingAt(supabase, vendorId);
-  if (!latest) return false;
+  if (!latest) return { ask: false, at: null };
 
   const hidden = await supabase
     .from("profiles")
     .select("review_prompt_hidden_at")
     .eq("id", vendorId)
     .maybeSingle();
-  if (reviewTableMissing(hidden.error?.message)) return true;
+  if (reviewTableMissing(hidden.error?.message)) return { ask: true, at: latest };
   const hiddenAt = String(hidden.data?.review_prompt_hidden_at ?? "").trim();
-  if (!hiddenAt) return true;
-  return latest > hiddenAt;
+  if (!hiddenAt) return { ask: true, at: latest };
+  return { ask: latest > hiddenAt, at: latest };
 }
 
 async function latestConfirmedBookingAt(supabase: VendorDb, vendorId: string) {
-  for (const column of ["created_at", "starts_at"] as const) {
-    const { data, error } = await supabase
-      .from("bookings")
-      .select(column)
-      .eq("vendor_id", vendorId)
-      .eq("status", "confirmed")
-      .order(column, { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (error) continue;
-    const value = String((data as Record<string, unknown> | null)?.[column] ?? "").trim();
-    if (value) return value;
-  }
-  return null;
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("created_at")
+    .eq("vendor_id", vendorId)
+    .eq("status", "confirmed")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return null;
+  const value = String(data?.created_at ?? "").trim();
+  return value || null;
 }
