@@ -397,6 +397,8 @@ const en = {
       "Calendar is connected, but the last booking was not written. Disconnect, connect again, then take a real deposit or add a date by hand.",
     googleDead:
       "Google is no longer accepting this connection. Tokens from a Testing app last 7 days. Publish the app in Google Cloud, or add this Google account as a test user, then Connect Google again.",
+    googlePush: "Write last booking to Google",
+    googleOpenEvent: "Open the last Held event in Google Calendar",
     connectGoogle: "Connect Google",
     zoom: "Zoom",
     zoomOn:
@@ -811,6 +813,8 @@ const fr: typeof en = {
       "L’agenda est connecté, mais la dernière réservation n’y figure pas. Déconnectez, reconnectez, puis prenez un vrai acompte ou ajoutez une date à la main.",
     googleDead:
       "Google n’accepte plus cette connexion. Un projet en mode Testing expire au bout de 7 jours. Publiez l’app dans Google Cloud, ou ajoutez ce compte comme test user, puis reconnectez Google.",
+    googlePush: "Écrire la dernière réservation dans Google",
+    googleOpenEvent: "Ouvrir le dernier événement Held dans Google Agenda",
     connectGoogle: "Connecter Google",
     zoom: "Zoom",
     zoomOn: "Sur Growth, et pendant les 14 jours d’essai, les forfaits Zoom reçoivent un lien quand la réservation est payée.",
@@ -1224,6 +1228,8 @@ const es: typeof en = {
       "El calendario está conectado, pero la última reserva no se escribió. Desconecta, vuelve a conectar y toma un depósito real o añade una fecha a mano.",
     googleDead:
       "Google ya no acepta esta conexión. En modo Testing el token dura 7 días. Publica la app en Google Cloud, o añade esta cuenta como usuario de prueba, y vuelve a conectar Google.",
+    googlePush: "Escribir la última reserva en Google",
+    googleOpenEvent: "Abrir el último evento Held en Google Calendar",
     connectGoogle: "Conectar Google",
     zoom: "Zoom",
     zoomOn: "En Growth, y durante los 14 días de prueba, los paquetes Zoom reciben un enlace cuando se paga la reserva.",
@@ -1637,6 +1643,8 @@ const pt: typeof en = {
       "O calendário está ligado, mas a última reserva não foi escrita. Desligue, ligue de novo e tome um depósito real ou acrescente uma data à mão.",
     googleDead:
       "O Google já não aceita esta ligação. Em Testing o token dura 7 dias. Publique a app no Google Cloud, ou acrescente esta conta como test user, e volte a ligar o Google.",
+    googlePush: "Escrever a última reserva no Google",
+    googleOpenEvent: "Abrir o último evento Held no Google Calendar",
     connectGoogle: "Ligar o Google",
     zoom: "Zoom",
     zoomOn: "No Growth, e nos 14 dias de teste, os pacotes Zoom recebem um link quando a reserva é paga.",
@@ -2050,6 +2058,8 @@ const de: typeof en = {
       "Der Kalender ist verbunden, aber die letzte Buchung fehlt. Trennen, neu verbinden, dann eine echte Anzahlung nehmen oder ein Datum von Hand eintragen.",
     googleDead:
       "Google akzeptiert diese Verbindung nicht mehr. Im Testing-Modus gilt das Token 7 Tage. App in Google Cloud veröffentlichen oder dieses Konto als Testnutzer eintragen, dann Google neu verbinden.",
+    googlePush: "Letzte Buchung nach Google schreiben",
+    googleOpenEvent: "Letztes Held-Ereignis in Google Kalender öffnen",
     connectGoogle: "Google verbinden",
     zoom: "Zoom",
     zoomOn: "Auf Growth und in den 14 Tagen Test erhalten Zoom Pakete einen Link, wenn die Buchung bezahlt ist.",
@@ -2463,6 +2473,8 @@ const ar: typeof en = {
       "التقويم متصل، لكن آخر حجز لم يُكتب. افصل ثم اربط من جديد، ثم خذ عربونا حقيقيا أو أضف موعدا يدويا.",
     googleDead:
       "غوغل لم يعد يقبل هذا الربط. في وضع الاختبار ينتهي الرمز بعد 7 أيام. انشر التطبيق في Google Cloud أو أضف هذا الحساب كمستخدم تجريبي ثم اربط غوغل من جديد.",
+    googlePush: "اكتب آخر حجز إلى غوغل",
+    googleOpenEvent: "افتح آخر حدث Held في تقويم غوغل",
     connectGoogle: "ربط غوغل",
     zoom: "Zoom",
     zoomOn: "على Growth وخلال 14 يوم التجربة، باقات Zoom تحصل على رابط عند دفع الحجز.",
@@ -2872,6 +2884,8 @@ const zh: typeof en = {
     googleMiss: "日历已连接，但上一笔预约没有写入。断开后重新连接，再收一笔真实定金，或手工加一个日期。",
     googleDead:
       "Google 已不再接受此连接。测试模式下令牌只有 7 天。请在 Google Cloud 发布应用，或把此账号加为测试用户，然后重新连接 Google。",
+    googlePush: "把上一笔预约写入 Google",
+    googleOpenEvent: "在 Google 日历中打开最近的 Held 事件",
     connectGoogle: "连接 Google",
     zoom: "Zoom",
     zoomOn: "在 Growth 和 14 天试用期内，Zoom 套餐在付款后会得到加入链接。",

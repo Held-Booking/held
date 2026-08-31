@@ -120,6 +120,24 @@ export default async function SettingsPage({
             ? t.dash.googleWrote
             : t.dash.googleMiss;
 
+  let googleEventUrl: string | null = null;
+  if (
+    googleOn &&
+    googleLive !== false &&
+    profile.google_refresh_token
+  ) {
+    try {
+      const { getHeldCalendarEventLink } = await import("@/lib/google-calendar");
+      googleEventUrl = await getHeldCalendarEventLink({
+        refreshToken: profile.google_refresh_token,
+        calendarId: profile.google_calendar_id,
+        eventId: lastGoogle.data?.google_event_id as string | null | undefined,
+      });
+    } catch {
+      googleEventUrl = null;
+    }
+  }
+
   const payout = {
     email: user.email ?? "",
     displayName: profile.display_name || "",
@@ -141,6 +159,9 @@ export default async function SettingsPage({
     googleRedirectUri: googleRedirectUri(origin),
     appUrl: origin,
     connectGoogle: t.dash.connectGoogle,
+    googlePush: t.dash.googlePush,
+    googleOpenEvent: t.dash.googleOpenEvent,
+    googleEventUrl,
     googleSyncNote,
     zoomOn,
     zoomReady: isZoomConfigured(),

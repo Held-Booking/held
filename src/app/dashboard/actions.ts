@@ -44,6 +44,7 @@ import {
   REPEAT_COUNT_MIN,
 } from "@/lib/series-kind";
 import { addCalendarDays, instantFromZoned } from "@/lib/timezone";
+import { isServiceRoleConfigured } from "@/lib/supabase/config";
 
 function refresh(slug: string) {
   revalidatePath("/dashboard");
@@ -997,6 +998,47 @@ export async function disconnectGoogle() {
   refresh(profile.slug);
   revalidatePath("/dashboard/settings");
   return { error: null };
+}
+
+export async function pushLastBookingToGoogle() {
+  const { user, profile } = await requireVendor();
+  if (!profile.google_refresh_token) {
+    return { error: "Connect Google first." };
+  }
+  if (!isServiceRoleConfigured()) {
+    return { error: "Calendar write is not on yet." };
+  }
+  const { createAdminSupabase } = await import("@/lib/supabase/admin");
+  const { syncGoogleEvent } = await import("@/lib/meeting");
+  const { getHeldCalendarEventLink } = await import("@/lib/google-calendar");
+  const admin = createAdminSupabase();
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("id, google_event_id")
+    .eq("vendor_id", user.id)
+    .eq("status", "confirmed")
+    .order("starts_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!booking?.id) {
+    return { error: "Add a confirmed booking first, then write it here." };
+  }
+  const calendar = await syncGoogleEvent(admin, booking.id as string);
+  if (!calendar.ok) {
+    return {
+      error:
+        calendar.error ??
+        "Google Calendar did not update. Add calendar.events in Google Cloud Data Access, then connect Google again.",
+    };
+  }
+  const url = await getHeldCalendarEventLink({
+    refreshToken: profile.google_refresh_token,
+    calendarId: profile.google_calendar_id,
+    eventId: calendar.eventId ?? (booking.google_event_id as string | null),
+  });
+  refresh(profile.slug);
+  revalidatePath("/dashboard/settings");
+  return { error: null as string | null, url };
 }
 
 export async function disconnectZoom() {

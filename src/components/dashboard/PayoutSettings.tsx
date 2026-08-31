@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { disconnectGoogle, disconnectZoom, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
+import { disconnectGoogle, disconnectZoom, pushLastBookingToGoogle, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
 import {
   COUNTRIES,
   countryMeta,
@@ -36,6 +36,9 @@ export function PayoutSettings({
   googleRedirectUri = "https://bookheld.app/api/google/callback",
   appUrl = "https://bookheld.app",
   connectGoogle = "Connect Google",
+  googlePush = "Write last booking to Google",
+  googleOpenEvent = "Open the last Held event in Google Calendar",
+  googleEventUrl = null,
   googleSyncNote = null,
   zoomOn = false,
   zoomReady = false,
@@ -65,6 +68,9 @@ export function PayoutSettings({
   googleRedirectUri?: string;
   appUrl?: string;
   connectGoogle?: string;
+  googlePush?: string;
+  googleOpenEvent?: string;
+  googleEventUrl?: string | null;
   googleSyncNote?: string | null;
   zoomOn?: boolean;
   zoomReady?: boolean;
@@ -579,25 +585,55 @@ export function PayoutSettings({
         ) : null}
         {googleReady ? (
           googleOn ? (
-            <form
-              className="mt-4"
-              action={() => {
-                setError(null);
-                startTransition(async () => {
-                  const result = await disconnectGoogle();
-                  if (result?.error) setError(result.error);
-                  else setSaved(true);
-                });
-              }}
-            >
-              <button
-                type="submit"
-                disabled={pending}
-                className="min-h-12 w-full rounded-full border border-line px-5 text-sm disabled:opacity-40 sm:w-auto"
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              {googleEventUrl ? (
+                <a
+                  href={googleEventUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full bg-paper px-5 text-sm font-medium text-void"
+                >
+                  {googleOpenEvent}
+                </a>
+              ) : null}
+              <form
+                action={() => {
+                  setError(null);
+                  startTransition(async () => {
+                    const result = await pushLastBookingToGoogle();
+                    if (result?.error) setError(result.error);
+                    else if (result?.url) window.location.assign(result.url);
+                    else setSaved(true);
+                  });
+                }}
               >
-                Disconnect
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="min-h-12 w-full rounded-full border border-line px-5 text-sm disabled:opacity-40 sm:w-auto"
+                >
+                  {pending ? "Writing..." : googlePush}
+                </button>
+              </form>
+              <form
+                action={() => {
+                  setError(null);
+                  startTransition(async () => {
+                    const result = await disconnectGoogle();
+                    if (result?.error) setError(result.error);
+                    else setSaved(true);
+                  });
+                }}
+              >
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="min-h-12 w-full rounded-full border border-line px-5 text-sm disabled:opacity-40 sm:w-auto"
+                >
+                  Disconnect
+                </button>
+              </form>
+            </div>
           ) : (
             <a
               href="/api/google/start"

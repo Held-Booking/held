@@ -136,7 +136,7 @@ export async function upsertGoogleEvent(input: {
   description?: string;
   location?: string | null;
   conference?: boolean;
-}): Promise<{ id: string; hangoutLink: string | null } | null> {
+}): Promise<{ id: string; hangoutLink: string | null; htmlLink: string | null } | null> {
   if (!isGoogleConfigured()) return null;
   const token = await accessToken(input.refreshToken);
   const calendarId = encodeURIComponent(input.calendarId || "primary");
@@ -176,6 +176,7 @@ export async function upsertGoogleEvent(input: {
   });
   const json = (await res.json()) as {
     id?: string;
+    htmlLink?: string;
     hangoutLink?: string;
     conferenceData?: { entryPoints?: Array<{ entryPointType?: string; uri?: string }> };
   };
@@ -187,7 +188,11 @@ export async function upsertGoogleEvent(input: {
   }
   const id = json.id ?? input.eventId ?? "";
   if (!id) return null;
-  return { id, hangoutLink: meetUrlFromEvent(json) };
+  return {
+    id,
+    hangoutLink: meetUrlFromEvent(json),
+    htmlLink: json.htmlLink ?? null,
+  };
 }
 
 export async function probeGoogleCalendar(refreshToken: string) {
@@ -201,6 +206,37 @@ export async function probeGoogleCalendar(refreshToken: string) {
     throw new Error(googleErrorMessage(json, res.status));
   }
   return true;
+}
+
+export async function getHeldCalendarEventLink(input: {
+  refreshToken: string;
+  calendarId?: string | null;
+  eventId?: string | null;
+}) {
+  const token = await accessToken(input.refreshToken);
+  const calendarId = encodeURIComponent(input.calendarId || "primary");
+  if (input.eventId) {
+    const res = await fetch(
+      `${CAL}/calendars/${calendarId}/events/${encodeURIComponent(input.eventId)}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (res.ok) {
+      const json = (await res.json()) as { htmlLink?: string };
+      if (json.htmlLink) return json.htmlLink;
+    }
+  }
+  const search = new URLSearchParams({
+    q: "Booked on Held",
+    maxResults: "5",
+    orderBy: "updated",
+    singleEvents: "true",
+  });
+  const res = await fetch(`${CAL}/calendars/${calendarId}/events?${search}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { items?: Array<{ htmlLink?: string }> };
+  return json.items?.find((item) => item.htmlLink)?.htmlLink ?? null;
 }
 
 export async function deleteGoogleEvent(input: {
