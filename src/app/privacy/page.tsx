@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMeta({
 export default function PrivacyPage() {
   return (
     <LegalPage kicker="legal" title="Privacy" path="/privacy">
-      <p>Last updated 29 August 2026.</p>
+      <p>Last updated 1 September 2026.</p>
       <p>
         Your information belongs to you. This page explains what Held collects, why we need it, who processes it, and what you can ask us to change or delete. It applies to people who create a Held page and to people who book through one. Held is booking software. We are not a marketplace and we do not sell personal data. The controller is {CONTACT.legalName}, {CONTACT.addressShort}. Write to{" "}
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What we collect</h2>
       <p>
-        From professionals we store the name shown on the page, the public link, country, timezone, currency, hours, packages, optional intro and photo, WhatsApp number if provided, and payout bank details entered in Settings. Login is handled by Supabase Auth with email and password, or with Google. A session cookie keeps you signed in on this device. If you connect Google Calendar, we store a refresh token so new bookings can be written to that calendar. You can disconnect Google in Settings. If you connect Zoom, we store a refresh token so Zoom packages can get a join link. You can disconnect Zoom in Settings. Password reset mail is sent by Held through Resend.
+        From professionals we store the name shown on the page, the public link, country, timezone, currency, hours, packages, optional intro and photo, WhatsApp number if provided, and payout bank details entered in Settings. Login is handled by Supabase Auth with email and password, or with Google. You can turn on an optional authenticator code in Settings. A session cookie keeps you signed in on this device. If you connect Google Calendar, we store a refresh token so new bookings can be written to that calendar. You can disconnect Google in Settings. If you connect Zoom, we store a refresh token so Zoom packages can get a join link. You can disconnect Zoom in Settings. Password reset mail is sent by Held through Resend. If the password, payout bank, or WhatsApp number on the account changes, Held emails that address.
       </p>
       <p>
         From clients we store name, email, phone or WhatsApp if provided, the package and time booked, deposit amount, and payment status. We do not store full card numbers. Paystack handles the card or transfer.
@@ -53,17 +53,17 @@ export default function PrivacyPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Mail and WhatsApp</h2>
       <p>
-        After a deposit, Held may email the professional and the client, and may show a WhatsApp link. Held may also write before the date, if a rest is still due, and after a visit so the client can book again. If the package is a video call, that mail may include a Google Meet or Zoom join link. Those messages exist so the booking is real and so you can reach each other. They are not advertising. You can stop extra product mail by asking from the email on the account. Transactional booking mail may still be needed for a paid reservation. If you run a page, we may ask for one sentence about Held. We only show that sentence on bookheld.app if you tick the box that allows it.
+        After a deposit, Held may email the professional and the client, and may show a WhatsApp link. Held may also write before the date, if a rest is still due, and after a visit so the client can book again. If the package is a video call, that mail may include a Google Meet or Zoom join link. Those messages exist so the booking is real and so you can reach each other. They are not advertising. You can stop extra product mail by asking from the email on the account. Transactional booking mail may still be needed for a paid reservation. If you run a page, we may ask for one sentence about Held after a booked time ends. Submitting that sentence can show it on bookheld.app.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How long we keep it</h2>
       <p>
-        Account and booking records stay while the page is open and for as long as we need them to show history, handle disputes, or meet accounting and legal duties. If you want an account removed, write from the email on that account. We will delete or anonymise what we can. Payment processors and banks may keep records they are required to keep even after we delete the Held page.
+        Account and booking records stay while the page is open and for as long as we need them to show history, handle disputes, or meet accounting and legal duties. In Settings you can download a copy of your page data, or close the account. Closing it deletes the page, bookings we hold, the photo, and the login. Payment processors and banks may keep records they are required to keep even after we delete the Held page. You can also write from the email on that account if you cannot use Settings.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Your choices</h2>
       <p>
-        Professionals can change page details, bank details, and calendar connection in Settings. Clients can use the manage link sent after a booking to move or cancel where that is still allowed. You may ask what we hold about you, ask us to correct it, or ask us to delete it, subject to records we must keep. We will not refuse a request because of language, disability, or which country you work in.
+        Professionals can change page details, bank details, and calendar connection in Settings. They can turn on an extra authenticator lock, sign out other devices, download their data, or close the account there. Clients can use the manage link sent after a booking to move or cancel where that is still allowed. You may ask what we hold about you, ask us to correct it, or ask us to delete it, subject to records we must keep. We will not refuse a request because of language, disability, or which country you work in.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Children</h2>

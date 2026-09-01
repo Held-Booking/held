@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { disconnectGoogle, disconnectZoom, pushLastBookingToGoogle, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
+import { disconnectGoogle, disconnectZoom, pushLastBookingToGoogle, removePhoto, resolveBank, saveBank, saveBio, saveDisplayName, savePhoto, savePayout, saveWhatsapp } from "@/app/dashboard/actions";
 import {
   COUNTRIES,
   countryMeta,
@@ -10,7 +10,9 @@ import {
   PAYSTACK_COUNTRIES,
 } from "@/lib/gateways";
 import { PasswordSettings } from "@/components/dashboard/PasswordSettings";
+import { SecuritySettings } from "@/components/dashboard/SecuritySettings";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
+import { squarePagePhoto } from "@/lib/page-photo";
 import type { Messages } from "@/lib/i18n";
 
 type Bank = { name: string; code: string };
@@ -50,6 +52,7 @@ export function PayoutSettings({
   passwordCopy,
   hideChrome = false,
   only,
+  mfaOn = false,
 }: {
   country: string;
   currency: string;
@@ -85,6 +88,7 @@ export function PayoutSettings({
   slug: string;
   hideChrome?: boolean;
   only?: "profile" | "login" | "calendars" | "bank";
+  mfaOn?: boolean;
 }) {
   const paystackCountry = PAYSTACK_COUNTRIES.has(country.toUpperCase());
   const countryChoices = COUNTRIES.some((item) => item.id === country)
@@ -99,6 +103,11 @@ export function PayoutSettings({
   const [verifiedName, setVerifiedName] = useState(accountName);
   const [googleHint, setGoogleHint] = useState<string | null>(null);
   const [zoomHint, setZoomHint] = useState<string | null>(null);
+  const [photoUrl, setPhotoUrl] = useState(photo);
+  const [photoReady, setPhotoReady] = useState<File | null>(null);
+  useEffect(() => {
+    setPhotoUrl(photo);
+  }, [photo]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -265,6 +274,7 @@ export function PayoutSettings({
             defaultValue={displayName}
             required
             minLength={2}
+            placeholder="Chinedu Okafor"
             className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper"
           />
         </label>
@@ -378,37 +388,92 @@ export function PayoutSettings({
 
       <form
         className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
-        action={(formData) => {
+        action={() => {
           setError(null);
           setSaved(false);
+          if (!photoReady) {
+            setError("Pick a photo to save.");
+            return;
+          }
+          const formData = new FormData();
+          formData.set("photo", photoReady);
           startTransition(async () => {
             const result = await savePhoto(formData);
             if (result?.error) setError(result.error);
-            else setSaved(true);
+            else {
+              setSaved(true);
+              setPhotoUrl(URL.createObjectURL(photoReady));
+              setPhotoReady(null);
+            }
           });
         }}
       >
         <h2 className={hideChrome ? "text-base font-medium" : "font-display text-xl lg:text-2xl"}>Photo</h2>
-        <p className="text-sm text-dim">
-          One face or mark on your booking page. JPG, PNG, or WebP. Under 1.5 MB.
+        <p className="text-sm leading-relaxed text-dim">
+          One face or mark on your booking page. Use JPG, PNG, or WebP. Held crops it to a square and shrinks it under 1.5 MB so the page stays fast. You can replace or remove it any time.
         </p>
-        {photo ? (
-          <img src={photo} alt={displayName} className="mx-auto h-20 w-20 rounded-2xl object-cover lg:mx-0" />
+        {photoUrl ? (
+          <img src={photoUrl} alt={displayName} className="mx-auto h-20 w-20 rounded-2xl object-cover lg:mx-0" />
         ) : null}
-        <input
-          name="photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          required
-          className="block w-full max-w-full text-sm text-dim file:mr-3 file:rounded-full file:border-0 file:bg-paper file:px-4 file:py-2 file:text-sm file:text-void"
-        />
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
-        >
-          {pending ? "Saving..." : "Save photo"}
-        </button>
+        <label className="block text-sm text-dim">
+          {photoUrl ? "Replace photo" : "Add photo"}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="mt-2 block w-full max-w-full text-sm text-dim file:mr-3 file:rounded-full file:border-0 file:bg-paper file:px-4 file:py-2 file:text-sm file:text-void"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              setError(null);
+              setSaved(false);
+              startTransition(async () => {
+                try {
+                  const ready = await squarePagePhoto(file);
+                  setPhotoReady(ready);
+                  setPhotoUrl(URL.createObjectURL(ready));
+                } catch (err) {
+                  setPhotoReady(null);
+                  event.target.value = "";
+                  setError(err instanceof Error ? err.message : "Could not prepare that photo.");
+                }
+              });
+            }}
+          />
+        </label>
+        {photoReady ? (
+          <p className="text-xs text-dim">Ready to save. Square crop, JPEG, {(photoReady.size / 1000).toFixed(0)} KB.</p>
+        ) : null}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            type="submit"
+            disabled={pending || !photoReady}
+            className="min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
+          >
+            {pending ? "Saving..." : photoUrl ? "Save new photo" : "Save photo"}
+          </button>
+          {photoUrl ? (
+            <button
+              type="button"
+              disabled={pending}
+              className="min-h-12 w-full rounded-full border border-line text-sm text-paper disabled:opacity-40"
+              onClick={() => {
+                setError(null);
+                setSaved(false);
+                startTransition(async () => {
+                  const result = await removePhoto();
+                  if (result?.error) setError(result.error);
+                  else {
+                    setPhotoUrl("");
+                    setPhotoReady(null);
+                    setSaved(true);
+                  }
+                });
+              }}
+            >
+              Remove photo
+            </button>
+          ) : null}
+        </div>
       </form>
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
@@ -454,6 +519,7 @@ export function PayoutSettings({
       {show("login") && passwordCopy ? (
         <div id="login" className={hideChrome ? "" : "mt-8 scroll-mt-6"}>
           <PasswordSettings copy={passwordCopy} />
+          <SecuritySettings slug={slug} mfaOn={mfaOn} />
         </div>
       ) : null}
 

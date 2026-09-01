@@ -192,9 +192,9 @@ async function askHeldReview(vendorId: string) {
     to: email,
     ...heldEmail({
       subject: "One line about Held",
-      preview: "If the page held a date, Held will ask for one sentence after a booking.",
+      preview: "If a booked time ended, Held will ask for one sentence.",
       heading: "One line, if you wish.",
-      intro: `Hi ${name}. If the page held a date, Held will ask for one sentence after the next booking. Only tick the box if we may show it on bookheld.app.`,
+      intro: `Hi ${name}. After a booked time ends, Held will ask for one sentence. Submitting it can show on bookheld.app.`,
       cta: { label: "Open the dashboard", href: `${origin}/dashboard` },
     }),
   });

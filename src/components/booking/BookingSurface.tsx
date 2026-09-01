@@ -351,7 +351,7 @@ export function BookingSurface({
   }, [hold]);
 
   return (
-    <main className="relative min-h-dvh bg-void text-paper">
+    <main className="book-page relative min-h-dvh bg-void text-paper">
       {page.isDemo ? (
         <SiteHeader lang={lang} labels={nav} />
       ) : (
@@ -365,13 +365,13 @@ export function BookingSurface({
 
       <div
         className={cn(
-          "relative z-10 mx-auto max-w-lg px-4 held-below-nav sm:px-6",
+          "relative z-10 mx-auto w-full min-w-0 max-w-lg px-4 held-below-nav sm:px-6",
           page.isDemo
             ? "pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-16"
             : "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-20",
         )}
       >
-        <header className="flex flex-col items-center text-center">
+        <header className="flex min-w-0 flex-col items-center text-center">
           {page.photo ? (
             <img
               src={page.photo}
@@ -383,15 +383,15 @@ export function BookingSurface({
               {page.name.slice(0, 1).toUpperCase()}
             </div>
           )}
-          <h1 className="mt-5 font-display text-[clamp(2.1rem,9vw,3.25rem)] leading-[0.92]">
+          <h1 className="mt-5 max-w-full break-words font-display text-[clamp(1.4rem,5.6vw,3.25rem)] leading-[1.12]">
             {page.name}
           </h1>
           {page.storefront.heroLine ? (
-            <p className="mt-3 max-w-sm text-sm font-medium text-signal sm:text-base">
+            <p className="mt-3 max-w-full text-pretty break-words text-sm font-normal leading-relaxed text-signal sm:max-w-sm sm:text-base sm:font-medium">
               {page.storefront.heroLine}
             </p>
           ) : null}
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-dim sm:text-base">
+          <p className="mt-3 max-w-full text-pretty break-words text-sm font-normal leading-relaxed text-dim sm:max-w-sm sm:text-base">
             {page.blurb}
           </p>
         </header>
@@ -663,7 +663,7 @@ export function BookingSurface({
                       required
                       minLength={2}
                       disabled={Boolean(hold)}
-                      placeholder={copy.yourName}
+                      placeholder="Chinedu Okafor"
                       className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
                     />
                   </label>

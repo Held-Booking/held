@@ -3,6 +3,7 @@
 import { Reveal } from "@/components/fx/Reveal";
 import type { PublishedReview } from "@/lib/review-public";
 import { cn } from "@/lib/utils";
+import { Star } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -12,6 +13,28 @@ const WASH_COUNT = 6;
 
 function whoLine(row: PublishedReview) {
   return [row.trade, row.city].filter(Boolean).join(" · ");
+}
+
+function ReviewStars({ rating, name }: { rating: number; name: string }) {
+  const value = Math.min(5, Math.max(1, Math.round(rating)));
+  return (
+    <p
+      className="mt-2 flex items-center gap-1.5 text-signal"
+      aria-label={`${value} out of 5 stars from ${name}`}
+    >
+      <span className="flex items-center gap-0.5">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            size={16}
+            weight={star <= value ? "fill" : "duotone"}
+            className={star <= value ? "text-signal" : "text-dim"}
+          />
+        ))}
+      </span>
+      <span className="text-xs tabular-nums text-dim">{value}/5</span>
+    </p>
+  );
 }
 
 function washIndex(row: PublishedReview) {
@@ -226,7 +249,7 @@ function StoryItem({
       <motion.article
         layout={layout}
         transition={{ layout: { duration: 0.7, ease: EASE } }}
-        className="relative z-10 flex min-h-0 w-full max-w-[44rem] flex-col overflow-hidden rounded-[1.65rem] bg-void-2 p-1.5 shadow-[0_18px_50px_-28px_rgba(7,26,49,0.35)] sm:h-[22.5rem] sm:rounded-[2rem] sm:p-2"
+        className="relative z-10 flex h-auto min-h-0 w-full max-w-[44rem] flex-col overflow-hidden rounded-[1.65rem] bg-void-2 p-1.5 shadow-[0_18px_50px_-28px_rgba(7,26,49,0.35)] sm:min-h-[20rem] sm:rounded-[2rem] sm:p-2"
         aria-live="polite"
       >
         <AnimatePresence mode="wait" initial={false} custom={dir}>
@@ -240,22 +263,14 @@ function StoryItem({
             transition={{ duration: 0.5, ease: EASE }}
           >
             <div className="flex min-w-0 flex-1 flex-col justify-between px-5 py-5 sm:px-8 sm:py-7">
-              <blockquote
-                className={cn(
-                  "font-display text-paper",
-                  row.body.length > 180
-                    ? "text-[1.05rem] leading-snug sm:text-xl"
-                    : row.body.length > 90
-                      ? "text-[1.25rem] leading-[1.25] sm:text-[1.65rem]"
-                      : "text-[1.45rem] leading-[1.16] sm:text-[1.9rem] lg:text-[2.15rem]",
-                )}
-              >
+              <blockquote className="min-w-0 text-pretty break-words text-[1.05rem] font-normal leading-relaxed tracking-normal text-paper sm:text-[1.25rem] sm:leading-snug">
                 {row.body}
               </blockquote>
               <footer className="mt-6">
                 <p className="text-sm font-medium tracking-tight text-paper">
                   {row.displayName}
                 </p>
+                <ReviewStars rating={row.rating} name={row.displayName} />
                 {whoLine(row) ? (
                   <p className="mt-0.5 text-xs text-dim">{whoLine(row)}</p>
                 ) : null}
@@ -314,7 +329,7 @@ function Portrait({
       className={cn(
         "relative overflow-hidden",
         featured
-          ? "mx-auto mt-1 aspect-square w-[min(100%,12.5rem)] shrink-0 self-center rounded-[1.35rem] sm:mx-0 sm:mt-0 sm:aspect-auto sm:h-full sm:w-[min(46%,19rem)] sm:self-stretch sm:rounded-[1.55rem]"
+          ? "mx-auto mt-1 aspect-square w-[min(100%,12.5rem)] shrink-0 self-center rounded-[1.35rem] sm:mx-0 sm:mt-0 sm:aspect-auto sm:h-auto sm:min-h-[18rem] sm:w-[min(42%,16rem)] sm:self-stretch sm:rounded-[1.55rem]"
           : "h-full w-full rounded-[1.15rem] sm:rounded-[1.35rem]",
         `voice-wash-${washIndex(row)}`,
       )}

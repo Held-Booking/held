@@ -25,7 +25,7 @@ export default function SecurityPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Accounts</h2>
       <p>
-        Login uses email and a password. A session cookie keeps you signed in on this device. Password reset mail goes only to the address on the account. Clients do not get a Held professional account. They open a link we email to the address used at checkout. Reminder and book-again mail also go to that address.
+        Login uses email and a password, or Google. You can add an optional authenticator app in Settings. Recovery codes are shown once when you turn that lock on. A session cookie keeps you signed in on this device. You can sign out other devices from Settings. Password reset mail, and notices when the password, payout bank, or WhatsApp number changes, go only to the address on the account. Clients do not get a Held professional account. They open a link we email to the address used at checkout. Reminder and book-again mail also go to that address.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Calendar</h2>
@@ -40,7 +40,7 @@ export default function SecurityPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Delete an account</h2>
       <p>
-        Write from the email on that account to{" "}
+        In Settings, download a copy of your data or close the account. Closing it removes the page, bookings we hold, the photo, and the login. You can also write from the email on that account to{" "}
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
           {CONTACT.email}
         </a>

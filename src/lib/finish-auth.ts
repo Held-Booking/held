@@ -141,6 +141,15 @@ export async function finishAuthCallback(
     return fail(googleFailPath());
   }
 
+  try {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+      return applyCookies(NextResponse.redirect(`${origin}/login/verify`));
+    }
+  } catch {
+    // Login continues if authenticator check is off.
+  }
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("slug")

@@ -8,7 +8,13 @@ import { ReviewAsk } from "@/components/dashboard/ReviewAsk";
 import { hideReviewPrompt } from "@/app/dashboard/actions";
 import { visibleSocials } from "@/lib/constants";
 
-export function ReviewPrompt({ displayName }: { displayName: string }) {
+export function ReviewPrompt({
+  displayName,
+  persistDismiss = true,
+}: {
+  displayName: string;
+  persistDismiss?: boolean;
+}) {
   const [open, setOpen] = useState(true);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const socials = visibleSocials();
@@ -22,7 +28,7 @@ export function ReviewPrompt({ displayName }: { displayName: string }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
-      void hideReviewPrompt();
+      if (persistDismiss) void hideReviewPrompt();
     };
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -31,11 +37,11 @@ export function ReviewPrompt({ displayName }: { displayName: string }) {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, persistDismiss]);
 
   function dismiss() {
     setOpen(false);
-    void hideReviewPrompt();
+    if (persistDismiss) void hideReviewPrompt();
   }
 
   if (!open || !host) return null;
@@ -48,8 +54,8 @@ export function ReviewPrompt({ displayName }: { displayName: string }) {
         aria-label="Close"
         onClick={dismiss}
       />
-      <div className="relative z-10 flex h-full items-center justify-center p-5 pt-10 sm:p-8 sm:pt-12">
-        <div className="relative w-full max-w-[26rem]">
+      <div className="relative z-10 flex h-full min-h-0 items-center justify-center p-5 pt-12 sm:p-8 sm:pt-14">
+        <div className="relative flex max-h-full w-full max-w-[26rem] flex-col">
           <div className="pointer-events-none absolute left-1/2 top-0 z-20 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-void-2 text-signal">
             <CalendarCheck size={28} weight="duotone" />
           </div>
@@ -57,7 +63,7 @@ export function ReviewPrompt({ displayName }: { displayName: string }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="held-review-title"
-            className="relative max-h-[calc(100dvh-2.5rem)] overflow-y-auto rounded-[1.75rem] border border-line bg-void-2 pt-10 sm:max-h-[calc(100dvh-4rem)]"
+            className="relative max-h-full overflow-y-auto rounded-[1.75rem] border border-line bg-void-2 pt-10"
           >
             <button
               type="button"
@@ -81,6 +87,7 @@ export function ReviewPrompt({ displayName }: { displayName: string }) {
                 displayName={displayName}
                 allowDismiss
                 compact
+                persistDismiss={persistDismiss}
                 onDismissed={() => setOpen(false)}
                 onSaved={() => setOpen(false)}
               />

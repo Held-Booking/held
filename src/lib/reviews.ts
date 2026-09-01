@@ -2,10 +2,10 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
 import { absUrl } from "@/lib/seo";
-import { publicCity, type PublishedReview } from "@/lib/review-public";
+import { publicCity, publicRating, type PublishedReview } from "@/lib/review-public";
 
 export type { PublishedReview } from "@/lib/review-public";
-export { publicCity } from "@/lib/review-public";
+export { publicCity, publicRating, REVIEW_BODY_MAX, REVIEW_BODY_MIN } from "@/lib/review-public";
 
 function publicPhoto(url: unknown) {
   const value = String(url ?? "").trim();
@@ -52,7 +52,7 @@ export async function listPublishedReviews(): Promise<PublishedReview[]> {
         displayName: String(row.display_name ?? "").trim(),
         trade: String(row.trade ?? "").trim(),
         city: publicCity(String(row.city ?? "")),
-        rating: Number(row.rating) || 5,
+        rating: publicRating(row.rating),
         photo: photos.get(String(row.vendor_id ?? "")) ?? null,
       }))
       .filter((row) => row.body.length >= 8 && row.displayName.length > 0);
@@ -108,7 +108,25 @@ export function reviewTableMissing(message?: string | null) {
 
 type VendorDb = Awaited<ReturnType<typeof createServerSupabase>>;
 
-/** After a confirmed booking, until they leave a Held review. Dismiss waits for the next booking. */
+/** After a booked time has ended, until they leave a Held review. Dismiss waits for the next ended booking. */
+export function decideHeldReviewAsk(opts: {
+  hasReview: boolean;
+  latestEnded: string | null;
+  hiddenAt: string | null;
+}): { ask: boolean; at: string | null } {
+  if (opts.hasReview) return { ask: false, at: null };
+  const latestEnded = String(opts.latestEnded ?? "").trim();
+  if (!latestEnded) return { ask: false, at: null };
+  const hiddenAt = String(opts.hiddenAt ?? "").trim();
+  if (!hiddenAt) return { ask: true, at: latestEnded };
+  const endedMs = Date.parse(latestEnded);
+  const hiddenMs = Date.parse(hiddenAt);
+  if (!Number.isFinite(endedMs) || !Number.isFinite(hiddenMs)) {
+    return { ask: latestEnded > hiddenAt, at: latestEnded };
+  }
+  return { ask: endedMs > hiddenMs, at: latestEnded };
+}
+
 export async function shouldAskHeldReview(
   supabase: VendorDb,
   vendorId: string,
@@ -119,32 +137,37 @@ export async function shouldAskHeldReview(
     .eq("vendor_id", vendorId)
     .maybeSingle();
   if (reviewTableMissing(review.error?.message)) return { ask: false, at: null };
-  if (review.data) return { ask: false, at: null };
 
-  const latest = await latestConfirmedBookingAt(supabase, vendorId);
-  if (!latest) return { ask: false, at: null };
-
+  const latestEnded = await latestEndedBookedAt(supabase, vendorId);
   const hidden = await supabase
     .from("profiles")
     .select("review_prompt_hidden_at")
     .eq("id", vendorId)
     .maybeSingle();
-  if (reviewTableMissing(hidden.error?.message)) return { ask: true, at: latest };
-  const hiddenAt = String(hidden.data?.review_prompt_hidden_at ?? "").trim();
-  if (!hiddenAt) return { ask: true, at: latest };
-  return { ask: latest > hiddenAt, at: latest };
+  const hiddenAt = reviewTableMissing(hidden.error?.message)
+    ? null
+    : String(hidden.data?.review_prompt_hidden_at ?? "").trim() || null;
+
+  return decideHeldReviewAsk({
+    hasReview: Boolean(review.data),
+    latestEnded,
+    hiddenAt,
+  });
 }
 
-async function latestConfirmedBookingAt(supabase: VendorDb, vendorId: string) {
+async function latestEndedBookedAt(supabase: VendorDb, vendorId: string) {
+  const now = new Date().toISOString();
   const { data, error } = await supabase
     .from("bookings")
-    .select("created_at")
+    .select("ends_at")
     .eq("vendor_id", vendorId)
-    .eq("status", "confirmed")
-    .order("created_at", { ascending: false })
+    .in("status", ["confirmed", "completed"])
+    .not("ends_at", "is", null)
+    .lte("ends_at", now)
+    .order("ends_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) return null;
-  const value = String(data?.created_at ?? "").trim();
+  const value = String(data?.ends_at ?? "").trim();
   return value || null;
 }

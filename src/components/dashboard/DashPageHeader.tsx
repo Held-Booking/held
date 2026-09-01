@@ -14,7 +14,7 @@ export function DashPageHeader({
   return (
     <header className="text-start">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <h1 className="min-w-0 break-words font-display text-[1.45rem] leading-tight tracking-tight sm:text-3xl">
+        <h1 className="min-w-0 break-words text-[1.25rem] font-medium leading-snug tracking-tight sm:font-display sm:text-3xl sm:leading-tight">
           {title}
         </h1>
         {actions ? (

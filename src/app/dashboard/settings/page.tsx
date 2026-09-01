@@ -10,6 +10,7 @@ import { originFromHeaders } from "@/lib/origin";
 import { headers } from "next/headers";
 import { isGoogleConfigured, isServiceRoleConfigured, isZoomConfigured } from "@/lib/supabase/config";
 import { requireVendor } from "@/lib/supabase/vendor";
+import { verifiedTotpFactor } from "@/lib/mfa";
 import { getDashTheme } from "@/lib/theme-server";
 import { zoomRedirectUri } from "@/lib/zoom";
 
@@ -166,6 +167,7 @@ export default async function SettingsPage({
     zoomRedirectUri: zoomRedirectUri(origin),
     passwordCopy: t.auth,
     hideChrome: true as const,
+    mfaOn: Boolean(await verifiedTotpFactor(supabase)),
   };
 
   const initialHours = (hours.data ?? []).map((row) => ({

@@ -153,6 +153,7 @@ html.light {
   --font-sans: var(--font-geist-sans);
   --font-display: var(--font-geist-sans);
   --font-mark: var(--font-mark-en), ui-sans-serif, system-ui, sans-serif;
+  --color-danger: var(--danger);
 }
 
 * {
@@ -212,6 +213,41 @@ body {
 
 .dash-dialog {
   overscroll-behavior: contain;
+}
+
+@media (max-width: 639px) {
+  #dash-app .font-display,
+  .dash-app .font-display {
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  #dash-app .font-medium,
+  .dash-app .font-medium {
+    font-weight: 400;
+  }
+
+  #dash-app .font-semibold,
+  .dash-app .font-semibold {
+    font-weight: 500;
+  }
+
+  #dash-app h1,
+  #dash-app h2,
+  .dash-app h1,
+  .dash-app h2 {
+    font-weight: 400;
+  }
+
+  .book-page .font-display {
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  .book-page .font-medium,
+  .book-page .font-semibold {
+    font-weight: 400;
+  }
 }
 
 @keyframes dash-trial-pulse {

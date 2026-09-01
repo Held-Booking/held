@@ -246,7 +246,7 @@ export function StorefrontEditor({
                 minLength={2}
                 maxLength={ATTRIBUTION_MAX}
                 defaultValue={editingQuote?.attribution ?? ""}
-                placeholder="Ada"
+                placeholder="Chinedu Okafor"
                 className={field}
               />
             </label>

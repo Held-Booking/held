@@ -17,7 +17,7 @@ export function StorefrontBlocks({
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             {copy.about}
           </p>
-          <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-dim sm:text-base">
+          <p className="mt-3 min-w-0 whitespace-pre-wrap break-words text-pretty text-sm leading-relaxed text-dim sm:text-base">
             {storefront.about}
           </p>
         </section>
@@ -32,10 +32,12 @@ export function StorefrontBlocks({
             {storefront.quotes.map((item) => (
               <li
                 key={`${item.attribution}-${item.quote.slice(0, 24)}`}
-                className="rounded-[1.25rem] border border-line bg-void-2/80 px-4 py-3.5"
+                className="min-w-0 rounded-[1.25rem] border border-line bg-void-2/80 px-4 py-3.5"
               >
-                <p className="text-[15px] leading-snug">“{item.quote}”</p>
-                <p className="mt-2 text-sm text-dim">
+                <p className="min-w-0 text-pretty break-words text-[0.9375rem] font-normal leading-relaxed sm:text-[15px] sm:leading-snug">
+                  “{item.quote}”
+                </p>
+                <p className="mt-2 min-w-0 break-words text-sm text-dim">
                   {item.attribution}
                   {item.detail ? ` · ${item.detail}` : ""}
                 </p>
@@ -54,7 +56,7 @@ export function StorefrontBlocks({
             {storefront.faqs.map((item) => (
               <details key={item.q} className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-start text-[15px] font-medium marker:content-none [&::-webkit-details-marker]:hidden">
-                  <span>{item.q}</span>
+                  <span className="min-w-0 flex-1 break-words">{item.q}</span>
                   <span
                     aria-hidden
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-base leading-none text-signal transition-transform duration-200 group-open:rotate-45"
@@ -62,7 +64,7 @@ export function StorefrontBlocks({
                     +
                   </span>
                 </summary>
-                <p className="pb-3.5 pr-10 text-sm leading-relaxed text-dim">
+                <p className="min-w-0 pb-3.5 pr-10 text-pretty break-words text-sm leading-relaxed text-dim">
                   {item.a}
                 </p>
               </details>

@@ -43,7 +43,7 @@ export function DashDialog({
   if (!open || !host) return null;
 
   return createPortal(
-    <div className="dash-dialog fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6">
+    <div className="dash-dialog fixed inset-0 z-[80] flex items-center justify-center p-5 sm:p-8">
       <button
         type="button"
         className="absolute inset-0 bg-paper/30 backdrop-blur-[2px]"
@@ -55,10 +55,8 @@ export function DashDialog({
         aria-modal="true"
         aria-labelledby="dash-dialog-title"
         className={cn(
-          "relative z-10 flex w-full min-w-0 flex-col overflow-hidden border border-line bg-void-2",
-          "max-h-[min(92dvh,100%)] rounded-t-2xl pb-[env(safe-area-inset-bottom)]",
-          "shadow-[0_32px_80px_-28px_rgba(7,26,49,0.45)]",
-          "sm:max-h-[min(88dvh,52rem)] sm:rounded-3xl",
+          "relative z-10 flex w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-void-2",
+          "max-h-[calc(100dvh-2.5rem)] sm:max-h-[calc(100dvh-4rem)]",
           wide ? "sm:max-w-3xl" : "sm:max-w-xl",
         )}
       >

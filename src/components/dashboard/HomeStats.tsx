@@ -69,10 +69,10 @@ export function HomeStats({
     <section className="mt-8">
       <div className="flex flex-col gap-4 border-b border-line pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-dim">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
             Performance
           </p>
-          <h2 className="mt-1 font-display text-xl tracking-tight lg:text-2xl">
+          <h2 className="mt-1 text-lg font-medium tracking-tight lg:font-display lg:text-2xl">
             {label}
           </h2>
           {todayCount > 0 ? (
@@ -222,7 +222,7 @@ function Card({
   return (
     <li className="min-w-0 bg-void-2 p-3 sm:p-4 md:text-start">
       <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-dim">{label}</p>
-      <p className="mt-2 break-words font-medium text-[1.2rem] leading-tight tabular-nums tracking-tight sm:text-[1.65rem]">
+      <p className="mt-2 break-words text-[1.05rem] font-medium leading-snug tabular-nums tracking-tight sm:text-[1.65rem] sm:leading-tight">
         {value}
       </p>
       {hint ? <p className="mt-1 break-words text-xs text-dim">{hint}</p> : null}

@@ -151,8 +151,8 @@ export function ManualBooking({
         + New Booking (Manual)
       </button>
       {open ? (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-paper/40 p-3 sm:items-center">
-          <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-line bg-void p-5 shadow-[0_24px_60px_-28px_rgba(7,26,49,0.35)]">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-paper/40 p-5 sm:p-8">
+          <div className="max-h-[calc(100dvh-2.5rem)] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-line bg-void p-5 sm:max-h-[calc(100dvh-4rem)]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.24em] text-signal">
@@ -177,7 +177,7 @@ export function ManualBooking({
                   setQuery(e.target.value);
                   setName(e.target.value);
                 }}
-                placeholder="Search or type a name"
+                placeholder="Chinedu Okafor"
                 className={field}
               />
             </label>

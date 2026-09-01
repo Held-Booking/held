@@ -10,6 +10,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
 import { loadVendor, requireVendor } from "@/lib/supabase/vendor";
 import { shouldAskHeldReview } from "@/lib/reviews";
+import { sessionNeedsMfa } from "@/lib/mfa";
 import { getDashTheme } from "@/lib/theme-server";
 import { redirect } from "next/navigation";
 
@@ -65,6 +66,9 @@ export default async function DashboardLayout({
   if (!profile?.slug) redirect("/onboarding");
 
   const vendor = await requireVendor();
+  if (await sessionNeedsMfa(vendor.supabase)) {
+    redirect("/login/verify");
+  }
   const [rail, reviewPrompt] = await Promise.all([
     loadDashRail({
       supabase: vendor.supabase,

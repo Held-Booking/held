@@ -22,6 +22,7 @@ import { draftPackages, type DraftPackage } from "@/lib/package-draft";
 import { isPlanInterval, isPlanTier, planAmountCents, planHasGrowth } from "@/lib/plan";
 import { publicAppUrl } from "@/lib/origin";
 import { reviewTableMissing } from "@/lib/reviews";
+import { REVIEW_BODY_MAX, REVIEW_BODY_MIN } from "@/lib/review-public";
 import {
   ABOUT_MAX,
   ATTRIBUTION_MAX,
@@ -45,6 +46,9 @@ import {
 } from "@/lib/series-kind";
 import { addCalendarDays, instantFromZoned } from "@/lib/timezone";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
+import { notifyAccountChange } from "@/lib/account-mail";
+import { requireAal2 } from "@/lib/mfa";
+import { phoneDigits } from "@/lib/phone";
 
 function refresh(slug: string) {
   revalidatePath("/dashboard", "layout");
@@ -680,6 +684,8 @@ export async function savePayout(formData: FormData) {
 export async function saveWhatsapp(formData: FormData) {
   const { supabase, user, profile } = await requireVendor();
   const whatsapp = String(formData.get("whatsapp") ?? "").trim();
+  const before = phoneDigits(profile.whatsapp ?? "");
+  const after = phoneDigits(whatsapp);
   const { error } = await supabase
     .from("profiles")
     .update({
@@ -689,6 +695,13 @@ export async function saveWhatsapp(formData: FormData) {
     .eq("id", user.id);
 
   if (error) return { error: dbErrorMessage(error.message) };
+  if (before !== after) {
+    await notifyAccountChange({
+      to: user.email,
+      kind: "whatsapp",
+      detail: whatsapp || "Removed",
+    });
+  }
   refresh(profile.slug);
   revalidatePath("/dashboard/settings");
   return { error: null };
@@ -759,6 +772,8 @@ export async function resolveBank(formData: FormData) {
 
 export async function saveBank(formData: FormData) {
   const { supabase, user, profile } = await requireVendor();
+  const stepped = await requireAal2(supabase);
+  if (stepped) return stepped;
   const country = ((profile.country as string) || "NG").toUpperCase();
   if (!PAYSTACK_COUNTRIES.has(country)) {
     return { error: NO_PAYOUT_MESSAGE };
@@ -779,6 +794,10 @@ export async function saveBank(formData: FormData) {
       accountNumber,
     });
 
+    const changed =
+      bankCode !== (profile.bank_code ?? "") ||
+      accountNumber !== (profile.account_number ?? "");
+
     const { error } = await supabase.from("payout_accounts").upsert({
       vendor_id: user.id,
       bank_code: bankCode,
@@ -789,6 +808,14 @@ export async function saveBank(formData: FormData) {
     });
 
     if (error) return { error: dbErrorMessage(error.message) };
+    if (changed) {
+      const tail = accountNumber.slice(-4);
+      await notifyAccountChange({
+        to: user.email,
+        kind: "bank",
+        detail: `${resolved.account_name} · ending ${tail}`,
+      });
+    }
     refresh(profile.slug);
     revalidatePath("/dashboard/settings");
     return { error: null, name: resolved.account_name };
@@ -1100,6 +1127,23 @@ export async function savePhoto(formData: FormData) {
 
   refresh(profile.slug);
   revalidatePath("/");
+  revalidatePath("/dashboard/settings");
+  return { error: null };
+}
+
+export async function removePhoto() {
+  const { supabase, user, profile } = await requireVendor();
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      logo_url: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  revalidatePath("/");
+  revalidatePath("/dashboard/settings");
   return { error: null };
 }
 
@@ -1129,14 +1173,18 @@ export async function saveHeldReview(formData: FormData) {
   const displayName = String(formData.get("displayName") ?? "").trim();
   const trade = String(formData.get("trade") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
-  const rating = Number(formData.get("rating") ?? 5);
-  const publish = String(formData.get("publish") ?? "") === "yes";
+  const rating = Math.round(Number(formData.get("rating") ?? 5));
 
-  if (body.length < 8 || body.length > 280) {
-    return { error: "Keep it between 8 and 280 characters." };
+  if (body.length < REVIEW_BODY_MIN) {
+    return { error: `Write at least ${REVIEW_BODY_MIN} characters.` };
+  }
+  if (body.length > REVIEW_BODY_MAX) {
+    return { error: `Keep it to ${REVIEW_BODY_MAX} characters.` };
   }
   if (displayName.length < 2) return { error: "Add the name to show." };
-  if (rating < 3 || rating > 5) return { error: "Pick 3 to 5 stars." };
+  if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+    return { error: "Pick 1 to 5 stars." };
+  }
 
   const { error } = await supabase.from("held_reviews").upsert(
     {
@@ -1146,7 +1194,7 @@ export async function saveHeldReview(formData: FormData) {
       trade: trade || null,
       city: city || null,
       rating,
-      publish,
+      publish: true,
       source: "in_app",
       updated_at: new Date().toISOString(),
     },

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/auth/OnboardingForm";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
+import { sessionNeedsMfa } from "@/lib/mfa";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -22,6 +23,10 @@ export default async function OnboardingPage() {
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
+
+  if (await sessionNeedsMfa(supabase)) {
+    redirect("/login/verify");
+  }
 
   const { data: profile } = await supabase
     .from("profiles")

@@ -92,7 +92,7 @@ export function OnboardingForm({
                 onChange={(e) => setName(e.target.value)}
                 required
                 minLength={2}
-                placeholder="Your name or trade name"
+                placeholder="Chinedu Okafor"
                 className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void-2 px-4 text-base text-paper placeholder:text-dim/60"
               />
             </label>

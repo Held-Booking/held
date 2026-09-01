@@ -16,6 +16,8 @@ import { dbErrorMessage } from "@/lib/supabase/errors";
 import { detectCountry, starterPriceCents } from "@/lib/region";
 import { parseMeetingKind } from "@/lib/meeting-kind";
 import { isValidSlug, slugify } from "@/lib/slug";
+import { notifyAccountChange } from "@/lib/account-mail";
+import { requireAal2, sessionNeedsMfa } from "@/lib/mfa";
 
 type AuthResult = { error: string | null; confirm?: boolean };
 
@@ -83,6 +85,10 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
+
+  if (await sessionNeedsMfa(supabase)) {
+    redirect("/login/verify");
+  }
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -180,10 +186,17 @@ export async function updatePassword(formData: FormData): Promise<AuthResult> {
     return { error: "This reset link expired. Request a new one." };
   }
 
+  const stay = String(formData.get("stay") ?? "") === "1";
+  if (stay) {
+    const stepped = await requireAal2(supabase);
+    if (stepped) return stepped;
+  }
+
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: authErrorMessage(error.message) };
 
-  const stay = String(formData.get("stay") ?? "") === "1";
+  await notifyAccountChange({ to: user.email, kind: "password" });
+
   if (!stay) await supabase.auth.signOut();
   return { error: null, confirm: true };
 }
