@@ -35,7 +35,7 @@ export function CompanyStamp({ className = "" }: { className?: string }) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-1.5 text-xs leading-relaxed text-dim sm:flex-row sm:flex-wrap sm:items-center sm:gap-0",
+        "flex flex-col items-center gap-1.5 text-sm leading-relaxed text-dim sm:flex-row sm:flex-wrap sm:items-center sm:gap-0",
         className,
       )}
     >

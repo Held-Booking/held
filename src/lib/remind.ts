@@ -8,7 +8,7 @@ import { formatMoney } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { sendWhatsAppNotice } from "@/lib/whatsapp-cloud";
-import { planHasGrowth, type PlanProfile } from "@/lib/plan";
+import { planHasGrowth, planHasMail, type PlanProfile } from "@/lib/plan";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -78,15 +78,19 @@ async function pingClient(input: {
   subject: string;
   text: string;
   html?: string;
+  whatsapp?: boolean;
 }) {
-  const jobs: Array<Promise<unknown>> = [
-    sendWhatsAppNotice({
-      to: input.phone,
-      country: input.country,
-      kind: "reminder",
-      text: input.text,
-    }),
-  ];
+  const jobs: Array<Promise<unknown>> = [];
+  if (input.whatsapp !== false) {
+    jobs.push(
+      sendWhatsAppNotice({
+        to: input.phone,
+        country: input.country,
+        kind: "reminder",
+        text: input.text,
+      }),
+    );
+  }
   if (isResendConfigured() && input.email) {
     jobs.push(
       sendMail({
@@ -144,13 +148,14 @@ async function sendUpcomingFromRows(
   for (const row of data ?? []) {
     const studio = await loadStudio(admin, row.vendor_id as string, studios);
     if (!studio) continue;
-    if (!planHasGrowth(studio)) {
+    if (!planHasMail(studio)) {
       await admin
         .from("bookings")
         .update({ reminder_sent_at: new Date().toISOString() })
         .eq("id", row.id);
       continue;
     }
+    const growth = planHasGrowth(studio);
 
     const name = packageName(row);
     const timezone = studio.timezone || "Africa/Lagos";
@@ -175,25 +180,28 @@ async function sendUpcomingFromRows(
       country,
     );
 
-    const jobs: Array<Promise<unknown>> = [
-      sendWhatsAppNotice({
-        to: row.customer_phone as string | null,
-        country,
-        kind: "reminder",
-        text: line,
-      }),
-      sendWhatsAppNotice({
-        to: studio.whatsapp,
-        country,
-        kind: "reminder",
-        text: [
-          `Held reminder: ${clientName} is booked for ${when} (${name}).`,
-          joinUrl ? `Join: ${joinUrl}` : "",
-        ]
-          .filter(Boolean)
-          .join(" "),
-      }),
-    ];
+    const jobs: Array<Promise<unknown>> = [];
+    if (growth) {
+      jobs.push(
+        sendWhatsAppNotice({
+          to: row.customer_phone as string | null,
+          country,
+          kind: "reminder",
+          text: line,
+        }),
+        sendWhatsAppNotice({
+          to: studio.whatsapp,
+          country,
+          kind: "reminder",
+          text: [
+            `Held reminder: ${clientName} is booked for ${when} (${name}).`,
+            joinUrl ? `Join: ${joinUrl}` : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        }),
+      );
+    }
     if (isResendConfigured() && row.customer_email) {
       const clientMail = heldEmail({
         subject: `Reminder: ${name} with ${studioName}`,
@@ -352,7 +360,7 @@ export async function sendBalanceReminders() {
 
     const studio = await loadStudio(admin, row.vendor_id as string, studios);
     if (!studio?.slug) continue;
-    if (!planHasGrowth(studio)) {
+    if (!planHasMail(studio)) {
       await admin
         .from("bookings")
         .update({ balance_reminded_at: new Date().toISOString() })
@@ -385,6 +393,7 @@ export async function sendBalanceReminders() {
       email: row.customer_email as string | null,
       phone: row.customer_phone as string | null,
       country: studio.country || "NG",
+      whatsapp: planHasGrowth(studio),
       ...balance,
     });
     await admin

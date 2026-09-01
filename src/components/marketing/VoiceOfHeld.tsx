@@ -1,6 +1,8 @@
 "use client";
 
 import { Reveal } from "@/components/fx/Reveal";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { fill } from "@/lib/i18n";
 import type { PublishedReview } from "@/lib/review-public";
 import { cn } from "@/lib/utils";
 import { Star } from "@phosphor-icons/react";
@@ -63,10 +65,12 @@ export function VoiceOfHeld({
   reviews,
   kicker = "from people who use Held",
   title = "Less chasing. More booked days.",
+  bookWith = "Book with {name}",
 }: {
   reviews: PublishedReview[];
   kicker?: string;
   title?: string;
+  bookWith?: string;
 }) {
   const reduce = useReducedMotion() === true;
   const [active, setActive] = useState(0);
@@ -183,6 +187,7 @@ export function VoiceOfHeld({
                     far={far}
                     dir={dir}
                     reduce={reduce}
+                    bookWith={bookWith}
                     onSelect={() => go(index)}
                   />
                   {distance < 0 ? <Connector /> : null}
@@ -233,6 +238,7 @@ function StoryItem({
   far,
   dir,
   reduce,
+  bookWith,
   onSelect,
 }: {
   row: PublishedReview;
@@ -240,6 +246,7 @@ function StoryItem({
   far: boolean;
   dir: number;
   reduce: boolean;
+  bookWith: string;
   onSelect: () => void;
 }) {
   const layout = reduce ? false : true;
@@ -273,6 +280,15 @@ function StoryItem({
                 <ReviewStars rating={row.rating} name={row.displayName} />
                 {whoLine(row) ? (
                   <p className="mt-0.5 text-xs text-dim">{whoLine(row)}</p>
+                ) : null}
+                {row.pageHref ? (
+                  <ButtonLink
+                    href={row.pageHref}
+                    variant="signal"
+                    className="mt-4 min-h-11 w-full px-4 text-sm sm:w-auto"
+                  >
+                    {fill(bookWith, { name: row.displayName })}
+                  </ButtonLink>
                 ) : null}
               </footer>
             </div>

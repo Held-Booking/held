@@ -6,6 +6,8 @@ import { parseStoredIntake } from "@/lib/intake";
 import { publicAppUrl } from "@/lib/origin";
 import { planHasGrowth } from "@/lib/plan";
 import { repeatPhrase, parseRepeatKind } from "@/lib/series-kind";
+import { proTerms } from "@/lib/terms";
+import { upcomingOpenDays } from "@/lib/schedule";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { formatMoney } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
@@ -20,8 +22,8 @@ export default async function BookingsPage() {
   const currency = (profile.currency as string) || "NGN";
   const country = (profile.country as string) || "NG";
   const selects = [
-    "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, client_package_id, intake, meeting_url, series_id, series_index, services(name)",
-    "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, client_package_id, intake, meeting_url, services(name)",
+    "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, client_package_id, intake, meeting_url, series_id, series_index, service_id, services(name, duration_min)",
+    "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, client_package_id, intake, meeting_url, services(name, duration_min)",
     "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, client_package_id, intake, services(name)",
     "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, client_package_id, services(name)",
     "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, services(name)",
@@ -85,10 +87,16 @@ export default async function BookingsPage() {
   const past: BookingRow[] = [];
 
   for (const row of data ?? []) {
-    const service = row.services as { name?: string } | { name?: string }[] | null;
+    const service = row.services as
+      | { name?: string; duration_min?: number }
+      | { name?: string; duration_min?: number }[]
+      | null;
     const serviceName = Array.isArray(service)
       ? service[0]?.name
       : service?.name;
+    const durationMin =
+      (Array.isArray(service) ? service[0]?.duration_min : service?.duration_min) ??
+      60;
     const when = formatWhen(row.starts_at as string, timezone);
     const mapped: BookingRow = {
       id: row.id as string,
@@ -103,6 +111,7 @@ export default async function BookingsPage() {
         currency,
       ),
       status: row.status as string,
+      durationMin,
       chatUrl: whatsappUrl(
         row.customer_phone as string | null,
         `Hi ${row.customer_name as string}, your ${serviceName ?? "session"} is booked for ${when}. The deposit is in.`,
@@ -357,6 +366,21 @@ export default async function BookingsPage() {
 
   past.reverse();
 
+  const { data: hourRows } = await supabase
+    .from("availability")
+    .select("weekday")
+    .eq("vendor_id", user.id);
+  const weekdays = [
+    ...new Set((hourRows ?? []).map((row) => Number(row.weekday))),
+  ].filter((day) => Number.isFinite(day));
+  const days = upcomingOpenDays(
+    weekdays,
+    profile.booking_window_days,
+    new Date(),
+    timezone,
+  );
+  const terms = proTerms(profile.booking_terms);
+
   return (
     <BookingsBoard
       upcoming={upcoming}
@@ -369,6 +393,8 @@ export default async function BookingsPage() {
       slug={(profile.slug as string) || ""}
       packages={packages}
       clients={[...seen.values()]}
+      terms={terms}
+      days={days}
     />
   );
 }

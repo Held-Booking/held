@@ -9,8 +9,8 @@ import {
   Palette,
   UserCircle,
 } from "@phosphor-icons/react";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useMemo } from "react";
 import { DashDialog } from "@/components/dashboard/DashDialog";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import { DashThemeSwitch } from "@/components/dashboard/DashThemeSwitch";
@@ -42,7 +42,6 @@ function isPanel(value: string | null | undefined): value is SettingsPanel {
 export function SettingsHub({
   lang,
   theme,
-  initialPanel,
   labels,
   account,
   hours,
@@ -81,24 +80,18 @@ export function SettingsHub({
   login: React.ReactNode;
 }) {
   const router = useRouter();
-  const [panel, setPanel] = useState<SettingsPanel | null>(
-    isPanel(initialPanel) ? initialPanel : null,
-  );
-
-  useEffect(() => {
-    setPanel(isPanel(initialPanel) ? initialPanel : null);
-  }, [initialPanel]);
+  const searchParams = useSearchParams();
+  const panelParam = searchParams.get("panel");
+  const panel = isPanel(panelParam) ? panelParam : null;
 
   const open = useCallback(
     (next: SettingsPanel) => {
-      setPanel(next);
       router.replace(`/dashboard/settings?panel=${next}`, { scroll: false });
     },
     [router],
   );
 
   const close = useCallback(() => {
-    setPanel(null);
     router.replace("/dashboard/settings", { scroll: false });
   }, [router]);
 
@@ -142,6 +135,7 @@ export function SettingsHub({
                         current={lang}
                         variant="field"
                         label={labels.language}
+                        onChanged={() => router.refresh()}
                       />
                     </div>
                   )
@@ -180,7 +174,9 @@ export function SettingsHub({
         onClose={close}
         wide={panel === "hours" || panel === "account"}
       >
-        {body}
+        {body ?? (
+          <p className="text-sm text-dim">Loading settings...</p>
+        )}
       </DashDialog>
     </div>
   );

@@ -349,6 +349,56 @@ html[lang="zh"] .font-display {
     0 18px 40px -24px rgba(7, 26, 49, 0.18);
 }
 
+.pricing-card {
+  border: 1px solid transparent;
+  transition:
+    transform 220ms cubic-bezier(0.33, 0.04, 0.18, 1),
+    box-shadow 220ms cubic-bezier(0.33, 0.04, 0.18, 1),
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.pricing-card:hover {
+  transform: translateY(-8px);
+  box-shadow:
+    0 8px 16px rgba(7, 26, 49, 0.06),
+    0 28px 48px -20px rgba(7, 26, 49, 0.22);
+}
+
+.pricing-card:active {
+  transform: translateY(-3px) scale(0.985);
+}
+
+.pricing-card-featured {
+  border-color: color-mix(in srgb, var(--paper) 22%, transparent);
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(11, 99, 246, 0.08), transparent 55%),
+    var(--void-2);
+}
+
+.pricing-card-badge {
+  position: absolute;
+  right: 1.25rem;
+  top: 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--signal) 35%, transparent);
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+  padding: 0.25rem 0.65rem;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+
+.pricing-card-on {
+  border-color: var(--paper);
+  background: color-mix(in srgb, var(--void-2) 88%, white);
+  box-shadow:
+    0 10px 20px rgba(7, 26, 49, 0.07),
+    0 32px 52px -18px rgba(7, 26, 49, 0.24);
+}
+
 .voice-stage {
   background:
     radial-gradient(90% 80% at 8% 12%, rgba(11, 99, 246, 0.22), transparent 56%),
@@ -1005,15 +1055,38 @@ input[type="button"]:focus-visible {
 
 .held-marquee {
   overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 
 .held-marquee-track {
   display: flex;
   width: max-content;
-  gap: 1rem;
-  padding-inline: 1.5rem;
-  animation: held-marquee 42s linear infinite;
+  gap: 2rem;
+  padding-block: 0.5rem;
+  padding-inline: 2rem;
+  animation: held-marquee 135s linear infinite;
+}
+
+.held-marquee-pill {
+  border-radius: 9999px;
+  background: var(--void);
+  padding: 1rem 2rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--paper);
+  box-shadow:
+    0 1px 2px rgba(7, 26, 49, 0.04),
+    0 4px 12px -4px rgba(7, 26, 49, 0.06);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .held-marquee-pill {
+    padding: 1.125rem 2.25rem;
+    font-size: 1.25rem;
+  }
 }
 
 @keyframes held-marquee {

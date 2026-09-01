@@ -34,27 +34,36 @@ export async function listPublishedReviews(): Promise<PublishedReview[]> {
       ),
     ];
     const photos = new Map<string, string>();
+    const slugs = new Map<string, string>();
     if (vendorIds.length > 0) {
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, logo_url")
+        .select("id, logo_url, slug")
         .in("id", vendorIds);
       for (const profile of profiles ?? []) {
+        const id = String(profile.id);
         const url = publicPhoto(profile.logo_url);
-        if (url) photos.set(String(profile.id), url);
+        if (url) photos.set(id, url);
+        const slug = String(profile.slug ?? "").trim();
+        if (/^[a-z0-9][a-z0-9-]{1,47}$/i.test(slug)) slugs.set(id, slug);
       }
     }
 
     return (data ?? [])
-      .map((row) => ({
+      .map((row) => {
+        const vendorId = String(row.vendor_id ?? "");
+        const slug = slugs.get(vendorId);
+        return {
         id: row.id as string,
         body: String(row.body ?? "").trim(),
         displayName: String(row.display_name ?? "").trim(),
         trade: String(row.trade ?? "").trim(),
         city: publicCity(String(row.city ?? "")),
         rating: publicRating(row.rating),
-        photo: photos.get(String(row.vendor_id ?? "")) ?? null,
-      }))
+        photo: photos.get(vendorId) ?? null,
+        pageHref: slug ? `/book/${slug}` : null,
+      };
+      })
       .filter((row) => row.body.length >= 8 && row.displayName.length > 0);
   } catch {
     return [];

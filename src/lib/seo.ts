@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BRAND, BRAND_ALIASES, CONTACT, PRICE, SOCIAL } from "@/lib/constants";
+import { heldFeeCopy } from "@/lib/plan";
 
 export function siteUrl() {
   const raw =
@@ -196,10 +197,19 @@ export function softwareNode() {
       "Public booking page",
       "Deposit at checkout",
       "No commission on the job",
-      "Google Calendar sync",
+      "Google Calendar busy times",
       "WhatsApp after booking",
     ],
     offers: [
+      {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        name: "Start free",
+        description: "14 days. Every Growth feature. No credit card.",
+        url: absUrl("/pricing"),
+        availability: "https://schema.org/InStock",
+      },
       {
         "@type": "Offer",
         price: String(PRICE.monthly),
@@ -350,7 +360,7 @@ export const HOME_FAQS = [
   },
   {
     q: "Does Held take a percentage of my bookings?",
-    a: "No. Your money stays yours. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held’s fee, billed in USD. The deposit is yours.",
+    a: `No. Your money stays yours. ${heldFeeCopy().full}. That is Held’s fee, billed in USD. The deposit is yours.`,
   },
   {
     q: "What happens after the 14 days?",
@@ -362,6 +372,6 @@ export const HOME_FAQS = [
   },
   {
     q: "Can I try it first?",
-    a: "Try every Growth feature free for 14 days. No credit card required. Open the demo to see a live example. It cannot take a real deposit. Your own page can, after a bank is on file.",
+    a: "Start free for 14 days. Every Growth feature. No credit card required. Open the demo to see a live example. It cannot take a real deposit. Your own page can, after a bank is on file.",
   },
 ] as const;

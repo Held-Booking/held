@@ -6,6 +6,7 @@ export type PublishedReview = {
   city: string;
   rating: number;
   photo: string | null;
+  pageHref: string | null;
 };
 
 /** Fits the homepage quote card on a phone without clipping. */

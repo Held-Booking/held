@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     template: `%s · ${BRAND.name}`,
   },
   description:
-    "Held gives professionals one booking page where clients choose a service, pick a time, and pay a deposit. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Held never takes a percentage of bookings. Available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
+    "Held gives professionals one booking page where clients choose a service, pick a time, and pay a deposit. Start free for 14 days. Then Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Held never takes a percentage of bookings. Available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   applicationName: BRAND.name,
   authors: [{ name: CONTACT.legalName, url: absUrl() }],
   creator: CONTACT.legalName,

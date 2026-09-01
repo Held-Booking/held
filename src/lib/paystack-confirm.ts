@@ -37,6 +37,14 @@ export function parsePaystackMetadata(raw: unknown) {
     return typeof row?.value === "string" ? row.value : undefined;
   };
 
+  const amountRaw = obj.charge_amount ?? obj.expected_amount;
+  const chargeAmount =
+    typeof amountRaw === "number"
+      ? amountRaw
+      : typeof amountRaw === "string"
+        ? Number(amountRaw)
+        : Number(fromField("charge_amount") ?? "");
+
   return {
     booking_id:
       (typeof obj.booking_id === "string" && obj.booking_id) ||
@@ -45,6 +53,13 @@ export function parsePaystackMetadata(raw: unknown) {
     vendor_id:
       (typeof obj.vendor_id === "string" && obj.vendor_id) ||
       fromField("vendor_id"),
+    interval:
+      (typeof obj.interval === "string" && obj.interval) || fromField("interval"),
+    tier: (typeof obj.tier === "string" && obj.tier) || fromField("tier"),
+    charge_currency:
+      (typeof obj.charge_currency === "string" && obj.charge_currency) ||
+      fromField("charge_currency"),
+    charge_amount: Number.isFinite(chargeAmount) ? chargeAmount : undefined,
   };
 }
 
@@ -53,12 +68,16 @@ export function paystackBookingMetadata(input: {
   kind: "deposit" | "balance";
   slug: string;
   vendorId: string;
+  chargeCurrency?: string;
+  chargeAmount?: number;
 }) {
   return {
     booking_id: input.bookingId,
     kind: input.kind,
     slug: input.slug,
     vendor_id: input.vendorId,
+    charge_currency: input.chargeCurrency,
+    charge_amount: input.chargeAmount,
     custom_fields: [
       {
         display_name: "Booking",
@@ -118,12 +137,14 @@ export async function confirmPaystackReference(reference: string) {
         reference: tx.reference,
         amountCents: tx.amount,
         provider: "paystack",
+        expectedCents: meta.charge_amount,
       })
     : await fulfillPayment({
         bookingId,
         reference: tx.reference,
         amountCents: tx.amount,
         provider: "paystack",
+        expectedCents: meta.charge_amount,
       });
   if (!result.ok) return result;
   return { ok: true as const, bookingId };

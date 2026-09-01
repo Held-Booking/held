@@ -14,4 +14,5 @@ export async function setLang(formData: FormData) {
     sameSite: "lax",
   });
   revalidatePath("/", "layout");
+  revalidatePath("/dashboard/settings");
 }

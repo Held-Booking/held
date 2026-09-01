@@ -44,6 +44,7 @@ export async function initializePaystack(input: {
   callbackUrl: string;
   metadata: Record<string, unknown>;
   subaccount?: string | null;
+  allowHeldFallback?: boolean;
 }) {
   const body: Record<string, unknown> = {
     email: input.email,
@@ -71,6 +72,7 @@ export async function initializePaystack(input: {
         subaccount: input.subaccount,
       });
     } catch {
+      if (input.allowHeldFallback === false) throw splitError;
       console.error(
         "Paystack subaccount initialize failed; charging Held account",
         splitError,

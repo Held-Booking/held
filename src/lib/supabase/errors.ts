@@ -29,6 +29,14 @@ export function dbErrorMessage(message?: string | null) {
     return "Package notes need supabase/migrations/008_open_packages.sql in the Supabase SQL Editor.";
   }
   if (
+    (message ?? "").toLowerCase().includes("booking_terms") ||
+    (message ?? "").toLowerCase().includes("travel_buffer_min") ||
+    (message ?? "").toLowerCase().includes("booking_window_days") ||
+    (message ?? "").toLowerCase().includes("same_day_booking")
+  ) {
+    return "Pro tools need supabase/migrations/026_pro_tools.sql in the Supabase SQL Editor.";
+  }
+  if (
     (message ?? "").toLowerCase().includes("buffer_min") ||
     (message ?? "").toLowerCase().includes("lead_min") ||
     (message ?? "").toLowerCase().includes("reminder_sent_at") ||

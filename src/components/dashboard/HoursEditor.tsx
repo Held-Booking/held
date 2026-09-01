@@ -18,11 +18,17 @@ export function HoursEditor({
   initial,
   bufferMin = 0,
   leadMin = 30,
+  travelBufferMin = 0,
+  bookingWindowDays = 14,
+  sameDayBooking = true,
   hideHeader = false,
 }: {
   initial: Array<{ weekday: number; startMin: number; endMin: number }>;
   bufferMin?: number;
   leadMin?: number;
+  travelBufferMin?: number;
+  bookingWindowDays?: number;
+  sameDayBooking?: boolean;
   hideHeader?: boolean;
 }) {
   const seeded = useMemo<DayState[]>(() => {
@@ -187,8 +193,45 @@ export function HoursEditor({
             className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper"
           />
           <span className="mt-1 block text-xs">
-            Travel or cleanup time before the next client.
+            Cleanup or notes before the next client.
           </span>
+        </label>
+        <label className="block text-sm text-dim">
+          Extra travel gap (minutes)
+          <input
+            name="travelBufferMin"
+            type="number"
+            min={0}
+            max={120}
+            step={5}
+            defaultValue={travelBufferMin}
+            className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper"
+          />
+          <span className="mt-1 block text-xs">
+            For mobile work between locations. Adds to the gap above.
+          </span>
+        </label>
+        <label className="block text-sm text-dim">
+          How far ahead clients can book (days)
+          <input
+            name="bookingWindowDays"
+            type="number"
+            min={7}
+            max={90}
+            step={1}
+            defaultValue={bookingWindowDays}
+            className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper"
+          />
+        </label>
+        <label className="flex items-center gap-3 text-sm text-paper">
+          <input
+            type="checkbox"
+            name="sameDayBooking"
+            value="1"
+            defaultChecked={sameDayBooking}
+            className="size-4 accent-signal"
+          />
+          Allow same-day booking
         </label>
         <button
           type="submit"

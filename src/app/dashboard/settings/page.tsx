@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BlockEditor } from "@/components/dashboard/BlockEditor";
 import { HoursEditor } from "@/components/dashboard/HoursEditor";
 import { PayoutSettings } from "@/components/dashboard/PayoutSettings";
+import { TermsSettings } from "@/components/dashboard/TermsSettings";
 import { SettingsHub } from "@/components/dashboard/SettingsHub";
 import { dict } from "@/lib/i18n";
 import { googleRedirectUri } from "@/lib/google-calendar";
@@ -17,17 +19,12 @@ import { zoomRedirectUri } from "@/lib/zoom";
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ panel?: string }>;
-}) {
-  const [{ user, profile, supabase }, lang, headerList, theme, query] = await Promise.all([
+export default async function SettingsPage() {
+  const [{ user, profile, supabase }, lang, headerList, theme] = await Promise.all([
     requireVendor(),
     getLang(),
     headers(),
     getDashTheme(),
-    searchParams,
   ]);
   const t = dict(lang);
   const origin = originFromHeaders(headerList);
@@ -177,11 +174,15 @@ export default async function SettingsPage({
   }));
 
   return (
-    <SettingsHub
-      lang={lang}
-      theme={theme}
-      initialPanel={query.panel}
-      labels={{
+    <Suspense
+      fallback={
+        <p className="text-sm text-dim">Loading settings...</p>
+      }
+    >
+      <SettingsHub
+        lang={lang}
+        theme={theme}
+        labels={{
         settings: t.dash.settings,
         settingsHint: t.dash.settingsHint,
         account: t.dash.accountGroup,
@@ -202,13 +203,21 @@ export default async function SettingsPage({
         themeSystem: t.dash.themeSystem,
         language: t.dash.language,
       }}
-      account={<PayoutSettings {...payout} only="profile" />}
+      account={
+        <>
+          <PayoutSettings {...payout} only="profile" />
+          <TermsSettings bookingTerms={profile.booking_terms} />
+        </>
+      }
       hours={
         <>
           <HoursEditor
             initial={initialHours}
             bufferMin={profile.buffer_min ?? 0}
             leadMin={profile.lead_min ?? 30}
+            travelBufferMin={profile.travel_buffer_min ?? 0}
+            bookingWindowDays={profile.booking_window_days ?? 14}
+            sameDayBooking={profile.same_day_booking !== false}
             hideHeader
           />
           <BlockEditor
@@ -226,6 +235,7 @@ export default async function SettingsPage({
       calendars={<PayoutSettings {...payout} only="calendars" />}
       bank={<PayoutSettings {...payout} only="bank" />}
       login={<PayoutSettings {...payout} only="login" />}
-    />
+      />
+    </Suspense>
   );
 }

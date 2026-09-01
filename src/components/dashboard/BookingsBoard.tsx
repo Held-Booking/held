@@ -2,12 +2,14 @@
 
 import { VideoCamera } from "@phosphor-icons/react";
 import { useState, useTransition } from "react";
-import { setBookingStatus, cancelSeriesRemaining } from "@/app/dashboard/actions";
+import { cancelSeriesRemaining } from "@/app/dashboard/actions";
+import { ProBookingActions } from "@/components/dashboard/ProBookingActions";
 import { WhatsAppMark, ZoomMark } from "@/components/brand/ToolMarks";
 import { DashPageHeader, DashTab } from "@/components/dashboard/DashPageHeader";
 import { ManualBooking } from "@/components/dashboard/ManualBooking";
 import { clientAnchor } from "@/lib/client-anchor";
 import type { IntakeAnswer } from "@/lib/intake";
+import type { ProTerms } from "@/lib/terms";
 import { formatWhen } from "@/lib/when";
 
 export type BookingRow = {
@@ -20,6 +22,7 @@ export type BookingRow = {
   packageName: string;
   deposit: string;
   status: string;
+  durationMin: number;
   chatUrl: string | null;
   remindUrl: string | null;
   remainingLeft?: number | null;
@@ -34,10 +37,11 @@ export type BookingRow = {
   seriesPhrase?: string;
 };
 
-function statusLabel(status: string) {
-  if (status === "no_show") return "Did not show";
-  if (status === "completed") return "Complete";
+function statusLabel(status: string, terms: ProTerms) {
+  if (status === "no_show") return terms.noShow;
+  if (status === "completed") return terms.complete;
   if (status === "pending") return "On the card page";
+  if (status === "cancelled") return "Cancelled";
   return "Confirmed";
 }
 
@@ -46,15 +50,21 @@ function List({
   empty,
   timezone,
   actions,
+  terms,
+  slug,
+  days,
 }: {
   title?: string;
   rows: BookingRow[];
   empty: string;
   timezone: string;
   actions?: boolean;
+  terms: ProTerms;
+  slug: string;
+  days: Array<{ id: string; label: string }>;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
 
   return (
     <section className="mt-6">
@@ -85,7 +95,7 @@ function List({
                   )}
                 </p>
                 <p className="shrink-0 text-xs uppercase tracking-[0.16em] text-signal">
-                  {statusLabel(row.status)}
+                  {statusLabel(row.status, terms)}
                 </p>
               </div>
               <p className="mt-1 text-sm leading-5 text-dim">
@@ -110,7 +120,7 @@ function List({
                   }
                 >
                   {row.remainingLeft === 1
-                    ? `${row.packUsed ?? 0} of ${row.packTotal} used · last session left`
+                    ? `${row.packUsed ?? 0} of ${row.packTotal} used · last ${terms.visit.toLowerCase()} left`
                     : row.remainingLeft === 0
                       ? `${row.packUsed ?? 0} of ${row.packTotal} used · none left to book`
                       : `${row.packUsed ?? 0} of ${row.packTotal} used · ${row.remainingLeft} left to book`}
@@ -125,7 +135,7 @@ function List({
                 >
                   {row.remainingLeft === 1
                     ? "Last session left to book"
-                    : `${row.remainingLeft} sessions left to book`}
+                    : `${row.remainingLeft} ${terms.visits.toLowerCase()} left to book`}
                 </p>
               ) : null}
               {row.email ? (
@@ -191,48 +201,16 @@ function List({
                 ) : null}
               </div>
               {actions && row.status === "confirmed" ? (
-                <div className="mt-4 flex gap-2">
-                  <form
-                    action={(formData) => {
-                      setError(null);
-                      startTransition(async () => {
-                        const result = await setBookingStatus(formData);
-                        if (result?.error) setError(result.error);
-                      });
-                    }}
-                    className="flex-1"
-                  >
-                    <input type="hidden" name="id" value={row.id} />
-                    <input type="hidden" name="status" value="completed" />
-                    <button
-                      type="submit"
-                      disabled={pending}
-                      className="min-h-11 w-full rounded-full bg-paper px-3 text-sm text-void disabled:opacity-40"
-                    >
-                      Complete
-                    </button>
-                  </form>
-                  <form
-                    action={(formData) => {
-                      setError(null);
-                      startTransition(async () => {
-                        const result = await setBookingStatus(formData);
-                        if (result?.error) setError(result.error);
-                      });
-                    }}
-                    className="flex-1"
-                  >
-                    <input type="hidden" name="id" value={row.id} />
-                    <input type="hidden" name="status" value="no_show" />
-                    <button
-                      type="submit"
-                      disabled={pending}
-                      className="min-h-11 w-full rounded-full border border-line px-3 text-sm disabled:opacity-40"
-                    >
-                      Did not show
-                    </button>
-                  </form>
-                </div>
+                <ProBookingActions
+                  row={row}
+                  terms={terms}
+                  slug={slug}
+                  days={days}
+                  durationMin={row.durationMin}
+                  pending={pending}
+                  setPending={setPending}
+                  setError={setError}
+                />
               ) : null}
             </li>
           ))
@@ -398,6 +376,8 @@ export function BookingsBoard({
   slug,
   packages,
   clients,
+  terms,
+  days,
 }: {
   upcoming: BookingRow[];
   pending: BookingRow[];
@@ -414,6 +394,8 @@ export function BookingsBoard({
     repeating?: boolean;
   }>;
   clients: Array<{ name: string; email: string; phone: string }>;
+  terms: ProTerms;
+  days: Array<{ id: string; label: string }>;
 }) {
   const [tab, setTab] = useState<"upcoming" | "paying" | "past" | "clients" | "repeat">(
     "upcoming",
@@ -422,8 +404,8 @@ export function BookingsBoard({
   return (
     <div>
       <DashPageHeader
-        title="Bookings"
-        description="Confirmed means the deposit landed. Add a phone or in-person booking here. Complete or mark a no show after the slot."
+        title={terms.bookings}
+        description="Confirmed means the deposit landed. Add a phone or in-person booking here. Move, cancel, or mark the outcome after the slot."
         tabs={
           <>
             <DashTab
@@ -466,9 +448,12 @@ export function BookingsBoard({
         <List
           title="Upcoming"
           rows={upcoming}
-          empty="No upcoming bookings."
+          empty={`No upcoming ${terms.bookings.toLowerCase()}.`}
           timezone={timezone}
           actions
+          terms={terms}
+          slug={slug}
+          days={days}
         />
       ) : null}
       {tab === "paying" ? (
@@ -477,15 +462,21 @@ export function BookingsBoard({
           rows={pending}
           empty="No one is on the card page."
           timezone={timezone}
+          terms={terms}
+          slug={slug}
+          days={days}
         />
       ) : null}
       {tab === "past" ? (
         <List
           title="Past"
           rows={past}
-          empty="No past bookings yet."
+          empty={`No past ${terms.bookings.toLowerCase()} yet.`}
           timezone={timezone}
           actions
+          terms={terms}
+          slug={slug}
+          days={days}
         />
       ) : null}
     </div>

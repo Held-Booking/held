@@ -16,11 +16,13 @@ export function LanguageSwitcher({
   className = "",
   variant = "compact",
   label,
+  onChanged,
 }: {
   current: Locale;
   className?: string;
   variant?: "compact" | "field";
   label?: string;
+  onChanged?: () => void;
 }) {
   const id = useId();
   const router = useRouter();
@@ -44,6 +46,7 @@ export function LanguageSwitcher({
           formData.set("lang", lang);
           startTransition(async () => {
             await setLang(formData);
+            onChanged?.();
             router.refresh();
           });
         }}

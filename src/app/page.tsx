@@ -1,6 +1,7 @@
 import { FeatureAccordion } from "@/components/marketing/FeatureAccordion";
 import { HeroStage } from "@/components/marketing/HeroStage";
 import { HomeFaq } from "@/components/marketing/HomeFaq";
+import { ProfessionsMarquee } from "@/components/marketing/ProfessionsMarquee";
 import { SiteChrome } from "@/components/marketing/SiteChrome";
 import { SplitStory } from "@/components/marketing/SplitStory";
 import { ToolsStrip } from "@/components/marketing/ToolsStrip";
@@ -52,6 +53,7 @@ export default async function Home() {
       <main>
         <HeroStage copy={t.home} days={lockDays} />
         <TradeGrid copy={t.home} />
+        <ProfessionsMarquee />
         <SplitStory copy={t.home} />
         <FeatureAccordion copy={t.home} />
         <ToolsStrip copy={t.home} />
@@ -59,6 +61,7 @@ export default async function Home() {
           reviews={reviews}
           kicker={t.home.voiceKicker}
           title={t.home.voiceTitle}
+          bookWith={t.home.voiceBook}
         />
         <HomeFaq title={t.home.faqTitle} items={faqs} />
         <WorksMarquee copy={t.home} steps={steps} />

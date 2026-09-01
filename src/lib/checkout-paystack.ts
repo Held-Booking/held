@@ -24,6 +24,9 @@ export async function paystackCheckoutUrl(input: {
   amount: number;
   currency: string;
   subaccount: string;
+  allowHeldFallback?: boolean;
+  chargeAmount?: number;
+  chargeCurrency?: string;
 }) {
   const reference = `held_${input.bookingId.replace(/-/g, "")}`;
   const session = await initializePaystack({
@@ -37,8 +40,11 @@ export async function paystackCheckoutUrl(input: {
       kind: "deposit",
       slug: input.slug,
       vendorId: input.vendorId,
+      chargeCurrency: input.chargeCurrency ?? input.currency,
+      chargeAmount: input.chargeAmount ?? input.amount,
     }),
     subaccount: input.subaccount,
+    allowHeldFallback: input.allowHeldFallback,
   });
   return session.authorization_url;
 }

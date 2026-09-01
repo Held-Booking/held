@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
 import { listVendorSlots } from "@/lib/availability";
+import { effectiveBuffer, parseSchedulingRules } from "@/lib/scheduling-rules";
 import { generateSlots, type TimeSlot } from "@/lib/slots";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -41,19 +42,22 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createServerSupabase();
-  let { data: profile } = await supabase
-    .from("profiles")
-    .select("id, timezone, buffer_min, lead_min")
-    .eq("slug", slug)
-    .maybeSingle();
-
-  if (!profile) {
-    const retry = await supabase
+  const profileSelects = [
+    "id, timezone, buffer_min, lead_min, travel_buffer_min, same_day_booking",
+    "id, timezone, buffer_min, lead_min",
+    "id, timezone",
+  ];
+  let profile: Record<string, unknown> | null = null;
+  for (const select of profileSelects) {
+    const result = await supabase
       .from("profiles")
-      .select("id, timezone")
+      .select(select)
       .eq("slug", slug)
       .maybeSingle();
-    profile = retry.data as typeof profile;
+    if (!result.error && result.data) {
+      profile = result.data as unknown as Record<string, unknown>;
+      break;
+    }
   }
 
   if (!profile) {
@@ -64,6 +68,7 @@ export async function GET(request: NextRequest) {
   }
 
   const timezone = (profile.timezone as string) || "UTC";
+  const rules = parseSchedulingRules(profile);
   const slots = await listVendorSlots(
     supabase,
     profile.id as string,
@@ -71,9 +76,10 @@ export async function GET(request: NextRequest) {
     dateId,
     durationMin,
     {
-      leadMin: (profile as { lead_min?: number }).lead_min ?? 30,
-      bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
+      leadMin: rules.leadMin,
+      bufferMin: effectiveBuffer(rules),
       exceptBookingId,
+      sameDayBooking: rules.sameDayBooking,
     },
   );
 

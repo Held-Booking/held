@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
       meta.booking_id ||
       (data.reference ? bookingIdFromReference(data.reference) : null);
     if (bookingId && data.reference) {
+      const expected = meta.charge_amount;
       const result =
         meta.kind === "balance" || data.reference.startsWith("heldbal_")
           ? await fulfillBalance({
@@ -61,22 +62,24 @@ export async function POST(request: NextRequest) {
               reference: data.reference,
               amountCents: data.amount ?? 0,
               provider: "paystack",
+              expectedCents: expected,
             })
           : await fulfillPayment({
               bookingId,
               reference: data.reference,
               amountCents: data.amount ?? 0,
               provider: "paystack",
+              expectedCents: expected,
             });
       if (!result.ok) {
         return NextResponse.json({ error: result.error }, { status: 400 });
       }
-    } else if (data.metadata?.kind === "held_plan" || data.metadata?.vendor_id) {
+    } else if (meta.kind === "held_plan") {
       const result = await fulfillHeldPlan({
-        vendorId: data.metadata?.vendor_id,
+        vendorId: meta.vendor_id,
         customerCode: data.customer?.customer_code,
-        interval: data.metadata?.interval,
-        tier: data.metadata?.tier,
+        interval: meta.interval,
+        tier: meta.tier,
         amountCents: data.amount ?? 0,
         nextPaymentDate: data.next_payment_date,
       });

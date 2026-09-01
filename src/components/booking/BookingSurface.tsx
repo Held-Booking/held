@@ -15,6 +15,7 @@ import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import type { Locale, Messages } from "@/lib/i18n";
 import { fill } from "@/lib/i18n";
 import { meetingPlace } from "@/lib/meeting-kind";
+import { moneyLabel, type ClientQuote } from "@/lib/fx";
 import { isRepeating, type RepeatKind } from "@/lib/series-kind";
 import type { VendorPage } from "@/lib/vendor-page";
 import { cn, formatMoney } from "@/lib/utils";
@@ -68,6 +69,24 @@ export function BookingSurface({
   } | null>(null);
   const [seriesLoading, setSeriesLoading] = useState(false);
   const [seriesError, setSeriesError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<ClientQuote | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/client-quote?currency=${encodeURIComponent(page.currency)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (live && data) setQuote(data as ClientQuote);
+      })
+      .catch(() => {
+        if (live) setQuote(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [page.currency]);
+
+  const priceLabel = (amount: number) => moneyLabel(amount, quote, formatMoney);
 
   const selected = useMemo(
     () => page.packages.find((item) => item.id === pkg) ?? page.packages[0],
@@ -486,7 +505,7 @@ export function BookingSurface({
                               </span>
                             </span>
                             <span className="shrink-0 font-display text-2xl sm:text-xl">
-                              {formatMoney(item.price, page.currency)}
+                              {priceLabel(item.price)}
                             </span>
                           </button>
                         );
@@ -593,8 +612,13 @@ export function BookingSurface({
                     : ""}
                 </p>
                 <p className="mt-2 font-display text-4xl leading-none">
-                  {formatMoney(deposit, page.currency)}
+                  {priceLabel(deposit)}
                 </p>
+                {quote && quote.display !== quote.studio && quote.rates ? (
+                  <p className="mt-2 text-xs text-dim">
+                    {fill(copy.currencyNote, { currency: quote.display })}
+                  </p>
+                ) : null}
                 <p className="mt-3 text-sm text-dim">
                   {repeating
                     ? fill(copy.seriesNow, {
@@ -608,7 +632,7 @@ export function BookingSurface({
                       })}
                   {rest > 0
                     ? ` ${fill(copy.dueAt, {
-                        rest: formatMoney(rest, page.currency),
+                        rest: priceLabel(rest),
                       })}`
                     : ` ${copy.paidFull}`}
                 </p>
@@ -742,7 +766,7 @@ export function BookingSurface({
                             </option>
                           ))}
                         </select>
-                      ) : item.type === "textarea" ? (
+                      ) : item.type === "textarea" || item.type === "address" ? (
                         <textarea
                           value={answers[item.id] ?? ""}
                           onChange={(e) =>
@@ -753,10 +777,30 @@ export function BookingSurface({
                           }
                           required={item.required}
                           disabled={Boolean(hold)}
-                          rows={4}
+                          rows={item.type === "address" ? 3 : 4}
                           maxLength={2000}
+                          placeholder={
+                            item.type === "address" ? "Street, city, postcode" : undefined
+                          }
                           className="mt-1.5 min-h-[6.5rem] w-full rounded-xl border border-line bg-void px-4 py-3 text-base text-paper placeholder:text-dim/60"
                         />
+                      ) : item.type === "checkbox" ? (
+                        <label className="mt-2 flex items-start gap-3 text-sm text-paper">
+                          <input
+                            type="checkbox"
+                            checked={answers[item.id] === "yes"}
+                            onChange={(e) =>
+                              setAnswers((prev) => ({
+                                ...prev,
+                                [item.id]: e.target.checked ? "yes" : "",
+                              }))
+                            }
+                            required={item.required}
+                            disabled={Boolean(hold)}
+                            className="mt-1 size-4 rounded border-line accent-signal"
+                          />
+                          <span>{item.confirmText || item.label}</span>
+                        </label>
                       ) : (
                         <input
                           value={answers[item.id] ?? ""}
@@ -813,7 +857,7 @@ export function BookingSurface({
                 ? copy.opening
                 : copy.holding
               : fill(copy.payNow, {
-                  amount: formatMoney(deposit, page.currency),
+                  amount: priceLabel(deposit),
                 })}
           </button>
         </div>

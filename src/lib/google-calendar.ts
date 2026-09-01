@@ -195,6 +195,46 @@ export async function upsertGoogleEvent(input: {
   };
 }
 
+export async function listGoogleBusyWindows(input: {
+  refreshToken: string;
+  calendarId?: string | null;
+  timeMin: string;
+  timeMax: string;
+}): Promise<Array<{ startsAt: string; endsAt: string }>> {
+  if (!isGoogleConfigured()) return [];
+  const token = await accessToken(input.refreshToken);
+  const calendarId = encodeURIComponent(input.calendarId || "primary");
+  const params = new URLSearchParams({
+    timeMin: input.timeMin,
+    timeMax: input.timeMax,
+    singleEvents: "true",
+    maxResults: "250",
+    orderBy: "startTime",
+  });
+  const res = await fetch(`${CAL}/calendars/${calendarId}/events?${params}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return [];
+  const json = (await res.json()) as {
+    items?: Array<{
+      status?: string;
+      transparency?: string;
+      start?: { dateTime?: string; date?: string };
+      end?: { dateTime?: string; date?: string };
+    }>;
+  };
+  const windows: Array<{ startsAt: string; endsAt: string }> = [];
+  for (const item of json.items ?? []) {
+    if (item.status === "cancelled") continue;
+    if (item.transparency === "transparent") continue;
+    const startsAt = item.start?.dateTime;
+    const endsAt = item.end?.dateTime;
+    if (!startsAt || !endsAt) continue;
+    windows.push({ startsAt, endsAt });
+  }
+  return windows;
+}
+
 export async function probeGoogleCalendar(refreshToken: string) {
   const token = await accessToken(refreshToken);
   const res = await fetch(

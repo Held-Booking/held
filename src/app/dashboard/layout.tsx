@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DashboardShell, type DashLabels } from "@/components/dashboard/DashboardShell";
 import { SetupNotice } from "@/components/dashboard/SetupNotice";
 import { ReviewPrompt } from "@/components/dashboard/ReviewPrompt";
+import { proTerms } from "@/lib/terms";
 import { loadDashRail } from "@/lib/dashboard-rail";
 import { dict, type Messages } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -69,6 +70,12 @@ export default async function DashboardLayout({
   if (await sessionNeedsMfa(vendor.supabase)) {
     redirect("/login/verify");
   }
+  const terms = proTerms(vendor.profile.booking_terms);
+  const navLabels = {
+    ...labels,
+    packages: terms.packages,
+    bookings: terms.bookings,
+  };
   const [rail, reviewPrompt] = await Promise.all([
     loadDashRail({
       supabase: vendor.supabase,
@@ -101,7 +108,7 @@ export default async function DashboardLayout({
   return (
     <DashboardShell
       lang={lang}
-      labels={labels}
+      labels={navLabels}
       displayName={vendor.profile.display_name || "Held"}
       photoUrl={vendor.profile.logo_url}
       pageHref={`/book/${vendor.profile.slug}`}

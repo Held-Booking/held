@@ -7,7 +7,7 @@ import { getLang } from "@/lib/i18n/server";
 export const metadata: Metadata = pageMeta({
   title: "Sign up",
   description:
-    "Get your Held booking page. Try every Growth feature free for 14 days. No credit card required.",
+    "Get your Held booking page. Start free for 14 days. Every Growth feature. No credit card required.",
   path: "/signup",
   index: false,
 });

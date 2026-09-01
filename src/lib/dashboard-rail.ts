@@ -197,7 +197,7 @@ export const loadDashRail = cache(async function loadDashRail({
     planTitle: labels.billing,
     planBody:
       planBody ??
-      "Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Held never takes a percentage of your bookings.",
+      "Start free for 14 days. Then Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Held never takes a percentage of your bookings.",
     planUrgent: Boolean(!paid && live && daysLeft <= 7),
   };
 });

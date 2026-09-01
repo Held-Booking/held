@@ -14,11 +14,18 @@ import type { IntakeField } from "@/lib/intake";
 import type { MeetingKind } from "@/lib/meeting-kind";
 import { meetingPlace } from "@/lib/meeting-kind";
 import {
+  PACKAGE_TEMPLATES,
+  packageTemplateSeed,
+  type PackageTemplateId,
+  type PackageTemplateSeed,
+} from "@/lib/package-templates";
+import {
   isRepeating,
   type RepeatKind,
   repeatPhrase,
 } from "@/lib/series-kind";
 import { formatDuration } from "@/lib/schedule";
+import type { ProTerms } from "@/lib/terms";
 import { formatMoney } from "@/lib/utils";
 
 export type PackageRow = {
@@ -53,6 +60,7 @@ export function PackageEditor({
   googleOn = false,
   zoomOn = false,
   growth = false,
+  terms,
 }: {
   initial: PackageRow[];
   categories?: PackageCategory[];
@@ -60,15 +68,18 @@ export function PackageEditor({
   googleOn?: boolean;
   zoomOn?: boolean;
   growth?: boolean;
+  terms: ProTerms;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [editing, setEditing] = useState<PackageRow | null>(null);
+  const [seed, setSeed] = useState<PackageTemplateSeed | null>(null);
   const [pending, startTransition] = useTransition();
   const [durationMin, setDurationMin] = useState(60);
   const [currencyCode, setCurrencyCode] = useState(currency);
   const [virtual, setVirtual] = useState(false);
   const [repeating, setRepeating] = useState(false);
+  const draft = editing ?? seed;
 
   useEffect(() => {
     setCurrencyCode(currency);
@@ -78,15 +89,29 @@ export function PackageEditor({
     setFormKey((n) => n + 1);
     setDurationMin(60);
     setEditing(null);
+    setSeed(null);
     setVirtual(false);
     setRepeating(false);
+  }
+
+  function pickTemplate(id: PackageTemplateId) {
+    const meta = PACKAGE_TEMPLATES.find((item) => item.id === id);
+    if (meta?.growth && !growth) return;
+    const next = packageTemplateSeed(id, growth);
+    setSeed(next);
+    setEditing(null);
+    setDurationMin(next.durationMin);
+    setVirtual(next.virtual);
+    setRepeating(next.repeating);
+    setFormKey((n) => n + 1);
+    document.getElementById("new-package")?.scrollIntoView({ behavior: "smooth" });
   }
 
   return (
     <div>
       <DashPageHeader
-        title="Packages"
-        description="Name it how you sell it. Any price, any length, any deposit share."
+        title={terms.packages}
+        description={`Name it how you sell it. Any price, any length, any deposit share.`}
         actions={
           <>
             <Link
@@ -99,7 +124,7 @@ export function PackageEditor({
               href="#new-package"
               className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-paper px-4 text-sm font-medium text-void sm:w-auto"
             >
-              Create
+              {terms.create}
             </a>
           </>
         }
@@ -114,7 +139,7 @@ export function PackageEditor({
       <ul className="mt-8 space-y-3">
         {initial.length === 0 ? (
           <li className="rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-            No packages yet. Add the first one below.
+            No {terms.packages.toLowerCase()} yet. Add the first one below.
           </li>
         ) : (
           initial.map((item) => (
@@ -131,12 +156,14 @@ export function PackageEditor({
                     type="button"
                     className="text-sm text-dim hover:text-paper"
                     onClick={() => {
+                      setSeed(null);
                       setEditing(item);
                       setDurationMin(item.durationMin);
                       setVirtual(Boolean(item.meetingKind));
                       setRepeating(
                         isRepeating(item.repeatKind, item.repeatCount),
                       );
+                      setFormKey((n) => n + 1);
                       setError(null);
                     }}
                   >
@@ -177,7 +204,7 @@ export function PackageEditor({
                 {item.sessionCount > 1 ? (
                   <>
                     <span className="px-1.5 text-dim/50">·</span>
-                    {item.sessionCount} sessions
+                    {item.sessionCount} {terms.visits.toLowerCase()}
                   </>
                 ) : null}
                 {isRepeating(item.repeatKind, item.repeatCount) ? (
@@ -213,9 +240,38 @@ export function PackageEditor({
         )}
       </ul>
 
+      {!editing ? (
+        <div className="mt-10">
+          <p className="text-sm font-medium">Start from a template</p>
+          <p className="mt-1 text-sm text-dim">
+            Pick a shape, then edit the details.
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {PACKAGE_TEMPLATES.map((item) => {
+              const locked = Boolean(item.growth && !growth);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => pickTemplate(item.id)}
+                  className="rounded-2xl border border-line bg-void px-4 py-3 text-start disabled:opacity-40"
+                >
+                  <span className="block text-sm font-medium text-paper">
+                    {item.title}
+                    {locked ? " · Growth" : ""}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-dim">{item.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       <form
         id="new-package"
-        key={formKey + (editing?.id ?? "new")}
+        key={formKey + (editing?.id ?? seed?.name ?? "new")}
         className="mt-10 space-y-4 overflow-hidden rounded-2xl border border-line bg-void-2 p-5 text-start sm:p-6"
         action={(formData) => {
           setError(null);
@@ -229,7 +285,7 @@ export function PackageEditor({
         }}
       >
         <p className="text-sm font-medium">
-          {editing ? "Edit package" : "Add a package"}
+          {editing ? `Edit ${terms.package.toLowerCase()}` : terms.create}
         </p>
         {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
         <label className="block text-sm text-dim">
@@ -238,7 +294,7 @@ export function PackageEditor({
             name="name"
             required
             minLength={2}
-            defaultValue={editing?.name ?? ""}
+            defaultValue={draft?.name ?? ""}
             placeholder="Site build, cut, lesson, visit"
             className={field}
           />
@@ -248,7 +304,7 @@ export function PackageEditor({
           <input
             name="note"
             maxLength={280}
-            defaultValue={editing?.note ?? ""}
+            defaultValue={draft?.note ?? ""}
             placeholder="What they get"
             className={field}
           />
@@ -258,7 +314,7 @@ export function PackageEditor({
           <input
             name="location"
             maxLength={120}
-            defaultValue={editing?.location ?? ""}
+            defaultValue={draft?.location ?? ""}
             placeholder="Studio, Zoom, or a street"
             className={field}
           />
@@ -335,7 +391,7 @@ export function PackageEditor({
                   How often
                   <select
                     name="repeatKind"
-                    defaultValue={editing?.repeatKind ?? "weekly"}
+                    defaultValue={draft?.repeatKind ?? "weekly"}
                     className={field}
                   >
                     <option value="weekly">Every week</option>
@@ -355,8 +411,8 @@ export function PackageEditor({
                     required
                     inputMode="numeric"
                     defaultValue={
-                      isRepeating(editing?.repeatKind, editing?.repeatCount ?? 1)
-                        ? editing?.repeatCount
+                      isRepeating(draft?.repeatKind, draft?.repeatCount ?? 1)
+                        ? draft?.repeatCount
                         : 4
                     }
                     className={field}
@@ -379,7 +435,7 @@ export function PackageEditor({
                   step={1}
                   required
                   inputMode="numeric"
-                  defaultValue={editing?.sessionCount ?? 1}
+                  defaultValue={draft?.sessionCount ?? 1}
                   className={field}
                 />
                 <span className="mt-1 block text-xs">
@@ -443,7 +499,7 @@ export function PackageEditor({
               step={1}
               required
               inputMode="numeric"
-              defaultValue={editing?.depositPercent ?? 30}
+              defaultValue={draft?.depositPercent ?? 30}
               className={`${field} px-2 text-center`}
             />
           </label>
@@ -456,13 +512,16 @@ export function PackageEditor({
               step="0.01"
               required
               inputMode="decimal"
-              defaultValue={editing?.price ?? ""}
+              defaultValue={draft?.price ?? ""}
               placeholder="0.00"
               className={`${field} px-3 tabular-nums`}
             />
           </label>
         </div>
-        <IntakeFieldsEditor initial={editing?.intake ?? []} />
+        <IntakeFieldsEditor
+          key={formKey + (editing?.id ?? seed?.name ?? "new")}
+          initial={draft?.intake ?? []}
+        />
         <p className="text-xs leading-5 text-dim">
           Currency defaults to your country. Checkout charges this currency.
           Deposit is 1 to 100. 100 means they pay in full now.

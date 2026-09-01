@@ -67,20 +67,46 @@ export function BillingPanel({
           )}
         >
           {live
-            ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on the trial. Every Growth feature is on until then.`
-            : "The trial ended. Pay Held to keep taking deposits. Your dashboard stays open. The public link is paused."}
+            ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on Start free. Every Growth feature is on until then.`
+            : "Start free ended. Pay Starter or Growth to keep taking deposits. Your dashboard stays open. The public link is paused."}
         </p>
       )}
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid gap-3 lg:grid-cols-3">
+        <PlanCard
+          name="Start free"
+          price="Free"
+          year="14 days. Every Growth feature. No card."
+          hidePerMonth
+          points={[
+            "Every Growth feature for 14 days",
+            "No card",
+            "Then Starter or Growth",
+          ]}
+          current={current === "trial"}
+        >
+          {current === "trial" ? (
+            <p className="mt-4 text-sm text-signal">
+              This is your trial. {daysLeft} day{daysLeft === 1 ? "" : "s"} left.
+            </p>
+          ) : current === "none" ? (
+            <p className="mt-4 text-sm text-dim">
+              The trial ended. Choose Starter or Growth to keep taking deposits.
+            </p>
+          ) : (
+            <p className="mt-4 text-sm text-dim">Trial already used.</p>
+          )}
+        </PlanCard>
         <PlanCard
           name="Starter"
           price={formatMoney(PRICE.monthly)}
           year={formatMoney(PRICE.yearly)}
           points={[
-            "Your page, hours, and deposits",
-            "Google Calendar",
-            "WhatsApp after a booking",
+            "Unlimited bookings",
+            "Accept payments",
+            "Branded booking page",
+            "Email confirmations",
+            "Email reminders",
           ]}
           current={current === "starter"}
         >
@@ -102,9 +128,14 @@ export function BillingPanel({
           year={formatMoney(PRICE.growthYearly)}
           points={[
             "Everything in Starter",
-            "Portal, repeating visits, packs",
-            "The board, reminders, Zoom, Meet",
+            "WhatsApp and email reminders",
+            "Repeating visits",
+            "Google Calendar busy times",
             "No Held mark on your page",
+            "Visit, rest-due, and book-again notices",
+            "Zoom and Meet join links",
+            "Client portal, packs, and the board",
+            "First reply the same working day",
           ]}
           current={current === "growth"}
           featured
@@ -159,6 +190,7 @@ function PlanCard({
   points,
   current,
   featured,
+  hidePerMonth,
   children,
 }: {
   name: string;
@@ -167,6 +199,7 @@ function PlanCard({
   points: string[];
   current?: boolean;
   featured?: boolean;
+  hidePerMonth?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -182,9 +215,11 @@ function PlanCard({
       </p>
       <p className="mt-2 font-display text-3xl">
         {price}
-        <span className="text-lg text-dim">/mo</span>
+        {hidePerMonth ? null : <span className="text-lg text-dim">/mo</span>}
       </p>
-      <p className="mt-1 text-sm text-dim">Or {year} a year.</p>
+      <p className="mt-1 text-sm text-dim">
+        {hidePerMonth ? year : `Or ${year} a year.`}
+      </p>
       <ul className="mt-4 space-y-1.5 text-sm text-dim">
         {points.map((point) => (
           <li key={point}>{point}</li>

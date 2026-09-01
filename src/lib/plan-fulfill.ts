@@ -27,16 +27,22 @@ function intervalFromCharge(input: {
   interval?: string;
   amountCents: number;
 }): PlanInterval {
-  if (isPlanInterval(input.interval ?? "")) return input.interval as PlanInterval;
-  return planFromAmount(input.amountCents).interval;
+  const fromAmount = planFromAmount(input.amountCents).interval;
+  if (isPlanInterval(input.interval ?? "") && input.interval === fromAmount) {
+    return input.interval as PlanInterval;
+  }
+  return fromAmount;
 }
 
 function tierFromCharge(input: {
   tier?: string;
   amountCents: number;
 }): PlanTier {
-  if (isPlanTier(input.tier ?? "")) return input.tier as PlanTier;
-  return planFromAmount(input.amountCents).tier;
+  const fromAmount = planFromAmount(input.amountCents).tier;
+  if (isPlanTier(input.tier ?? "") && input.tier === fromAmount) {
+    return input.tier as PlanTier;
+  }
+  return fromAmount;
 }
 
 export async function fulfillHeldPlan(input: {
@@ -125,9 +131,9 @@ export async function fulfillHeldPlanReference(reference: string) {
   if (tx.metadata?.booking_id) {
     return { ok: false as const, error: "That was a booking deposit, not Held." };
   }
-  const next =
-    tx.metadata?.kind === "held_plan" || Boolean(tx.metadata?.vendor_id);
-  if (!next) {
+  const metaKind =
+    typeof tx.metadata?.kind === "string" ? tx.metadata.kind : "";
+  if (metaKind !== "held_plan") {
     return { ok: false as const, error: "That payment is not a Held plan." };
   }
 

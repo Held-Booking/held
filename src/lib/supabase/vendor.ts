@@ -2,9 +2,10 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { parseBookingTerms, type BookingTerms } from "@/lib/terms";
 
 const PROFILE_FULL =
-  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id, zoom_refresh_token";
+  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, travel_buffer_min, booking_window_days, same_day_booking, booking_terms, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id, zoom_refresh_token";
 const PROFILE_CORE =
   "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id";
 const PROFILE_BASE =
@@ -24,6 +25,10 @@ export type VendorProfile = {
   logo_url: string | null;
   buffer_min: number;
   lead_min: number;
+  travel_buffer_min: number;
+  booking_window_days: number;
+  same_day_booking: boolean;
+  booking_terms: BookingTerms;
   plan_status: string;
   plan_interval: string | null;
   plan_expires_at: string | null;
@@ -119,6 +124,10 @@ export async function requireVendor() {
     logo_url: maybe(profile, "logo_url"),
     buffer_min: Number(profile.buffer_min ?? 0),
     lead_min: Number(profile.lead_min ?? 30),
+    travel_buffer_min: Number(profile.travel_buffer_min ?? 0),
+    booking_window_days: Number(profile.booking_window_days ?? 14) || 14,
+    same_day_booking: profile.same_day_booking !== false,
+    booking_terms: parseBookingTerms(profile.booking_terms),
     plan_status: text(profile, "plan_status", "trialing") || "trialing",
     plan_interval: maybe(profile, "plan_interval"),
     plan_expires_at: maybe(profile, "plan_expires_at"),

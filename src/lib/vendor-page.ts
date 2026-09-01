@@ -215,8 +215,8 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
 
   const supabase = await createServerSupabase();
   const profileSelects = [
+    "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body, booking_window_days",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body",
-    "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, hero_line, about_body",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, hero_line, about_body",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at",
     "id, display_name, slug, timezone, country, currency, bio, logo_url",
@@ -313,6 +313,10 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
     ...new Set((hours ?? []).map((row) => row.weekday as number)),
   ];
   const timezone = (profile.timezone as string) || "Africa/Lagos";
+  const bookingWindowDays = Math.min(
+    90,
+    Math.max(7, Number((profile as { booking_window_days?: number }).booking_window_days ?? 14) || 14),
+  );
   const country = ((profile.country as string) || "NG").toUpperCase();
   const currency = (profile.currency as string) || "NGN";
   const expiresAt = (profile as { plan_expires_at?: string | null }).plan_expires_at;
@@ -347,7 +351,7 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
     photo: ((profile as { logo_url?: string | null }).logo_url as string) || null,
     packages,
     categories,
-    days: upcomingOpenDays(weekdays, 14, new Date(), timezone),
+    days: upcomingOpenDays(weekdays, bookingWindowDays, new Date(), timezone),
     timezone,
     currency,
     country,

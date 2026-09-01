@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/marketing/LegalPage";
 import { CONTACT } from "@/lib/constants";
+import { heldFeeCopy } from "@/lib/plan";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
@@ -13,7 +14,7 @@ export const metadata: Metadata = pageMeta({
 export default function TermsPage() {
   return (
     <LegalPage kicker="legal" title="Terms" path="/terms">
-      <p>Last updated 24 August 2026.</p>
+      <p>Last updated 1 September 2026.</p>
       <p>
         These terms are the agreement between you and {CONTACT.legalName} (“Held”) when you create a page, book a page, or otherwise use the service. Held is booking software. You get a public page. Clients pick a package, a time, and pay a deposit to hold it. Held is not a marketplace, not an employer, and not a party to the job between the professional and the client.
       </p>
@@ -40,7 +41,7 @@ export default function TermsPage() {
         A booking is held when the deposit is paid through checkout, not when someone messages you. Card and transfer payments run on Paystack. Deposits pay out to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. When a payout bank is on file, client deposits are meant to land with you. Until that bank is saved, a deposit may land with Held’s Paystack account and need to be moved. Held does not take a percentage of the job.
       </p>
       <p>
-        Held’s own fee is Starter at $12 a month or $99 a year, or Growth at $29 a month or $239 a year, after a 14 day trial. That fee is separate from client deposits. Paying it may require an international card or USD on Paystack. If the trial or subscription lapses, you can still open your dashboard, see bookings, and edit your page. The public link stays visible. New deposits pause until billing is current. Existing confirmed bookings remain. Switching plans does not delete packs, series, or portal data. Growth features stay off until you are on Growth.
+        Held’s own fee: {heldFeeCopy().full}, billed in USD. That fee is separate from client deposits. Paying it may require an international card or USD on Paystack. If the trial or subscription lapses, you can still open your dashboard, see bookings, and edit your page. The public link stays visible. New deposits pause until billing is current. Existing confirmed bookings remain. Switching plans does not delete packs, series, or portal data. Growth features stay off until you are on Growth.
       </p>
       <p>
         Cancellation and reschedule rules on a booking follow what the professional set and what the manage link still allows. The deposit stays with the professional unless you both agree otherwise outside Held. Held does not hold job money as an escrow service.

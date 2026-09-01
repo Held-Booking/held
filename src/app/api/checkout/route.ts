@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
 import { listVendorSlots } from "@/lib/availability";
+import { effectiveBuffer, parseSchedulingRules } from "@/lib/scheduling-rules";
 import { resolveProvider } from "@/lib/gateways";
 import { holdUntilIso } from "@/lib/hold";
 import { phoneLooksValid } from "@/lib/phone";
@@ -184,15 +185,18 @@ export async function POST(request: NextRequest) {
 
   const timezone = (profile.timezone as string) || "Africa/Lagos";
   const durationMin = service.duration_min as number;
-  const leadMin = (profile as { lead_min?: number }).lead_min ?? 30;
-  const bufferMin = (profile as { buffer_min?: number }).buffer_min ?? 0;
+  const rules = parseSchedulingRules(profile as Record<string, unknown>);
   const slots = await listVendorSlots(
     admin,
     profile.id as string,
     timezone,
     dateId,
     durationMin,
-    { leadMin, bufferMin },
+    {
+      leadMin: rules.leadMin,
+      bufferMin: effectiveBuffer(rules),
+      sameDayBooking: rules.sameDayBooking,
+    },
   );
 
   if (!slots.some((slot) => slot.start === start)) {
@@ -220,8 +224,8 @@ export async function POST(request: NextRequest) {
         durationMin,
         kind: repeatKind,
         count: repeatCount,
-        leadMin,
-        bufferMin,
+        leadMin: rules.leadMin,
+        bufferMin: effectiveBuffer(rules),
       })
     : await findSeriesOccurrences({
         supabase: admin,
@@ -232,8 +236,8 @@ export async function POST(request: NextRequest) {
         durationMin,
         kind: "weekly",
         count: 1,
-        leadMin,
-        bufferMin,
+        leadMin: rules.leadMin,
+        bufferMin: effectiveBuffer(rules),
       });
 
   if (!planned.ok) {

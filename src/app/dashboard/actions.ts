@@ -19,6 +19,8 @@ import {
   upsertPaystackSubaccount,
 } from "@/lib/paystack";
 import { draftPackages, type DraftPackage } from "@/lib/package-draft";
+import { effectiveBuffer } from "@/lib/scheduling-rules";
+import { parseBookingTerms } from "@/lib/terms";
 import { isPlanInterval, isPlanTier, planAmountCents, planHasGrowth } from "@/lib/plan";
 import { publicAppUrl } from "@/lib/origin";
 import { reviewTableMissing } from "@/lib/reviews";
@@ -898,24 +900,75 @@ export async function saveRules(formData: FormData) {
   const { supabase, user, profile } = await requireVendor();
   const bufferMin = Number(formData.get("bufferMin"));
   const leadMin = Number(formData.get("leadMin"));
+  const travelBufferMin = Number(formData.get("travelBufferMin"));
+  const bookingWindowDays = Number(formData.get("bookingWindowDays"));
+  const sameDayBooking = formData.get("sameDayBooking") === "1";
   if (Number.isNaN(bufferMin) || bufferMin < 0 || bufferMin > 180) {
     return { error: "Gap must be between 0 and 180 minutes." };
   }
   if (Number.isNaN(leadMin) || leadMin < 0 || leadMin > 1440) {
     return { error: "Notice must be between 0 and 1440 minutes." };
   }
+  if (Number.isNaN(travelBufferMin) || travelBufferMin < 0 || travelBufferMin > 120) {
+    return { error: "Travel gap must be between 0 and 120 minutes." };
+  }
+  if (
+    Number.isNaN(bookingWindowDays) ||
+    bookingWindowDays < 7 ||
+    bookingWindowDays > 90
+  ) {
+    return { error: "Booking window must be between 7 and 90 days." };
+  }
 
+  const patch: Record<string, unknown> = {
+    buffer_min: bufferMin,
+    lead_min: leadMin,
+    updated_at: new Date().toISOString(),
+  };
+  patch.travel_buffer_min = travelBufferMin;
+  patch.booking_window_days = bookingWindowDays;
+  patch.same_day_booking = sameDayBooking;
+
+  let { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
+  if (
+    error &&
+    /travel_buffer_min|booking_window_days|same_day_booking/i.test(error.message)
+  ) {
+    delete patch.travel_buffer_min;
+    delete patch.booking_window_days;
+    delete patch.same_day_booking;
+    ({ error } = await supabase.from("profiles").update(patch).eq("id", user.id));
+  }
+
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function saveBookingTerms(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const terms = parseBookingTerms(formData.get("bookingTerms"));
   const { error } = await supabase
     .from("profiles")
     .update({
-      buffer_min: bufferMin,
-      lead_min: leadMin,
+      booking_terms: terms,
       updated_at: new Date().toISOString(),
     })
     .eq("id", user.id);
 
-  if (error) return { error: dbErrorMessage(error.message) };
-  refresh(profile.slug);
+  if (error) {
+    if (/booking_terms/i.test(error.message)) {
+      return {
+        error:
+          "Language settings need supabase/migrations/026_pro_tools.sql in the Supabase SQL Editor.",
+      };
+    }
+    return { error: dbErrorMessage(error.message) };
+  }
+  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/services");
+  revalidatePath("/dashboard/bookings");
+  revalidatePath("/dashboard", "layout");
   return { error: null };
 }
 
@@ -1009,6 +1062,43 @@ export async function setBookingStatus(formData: FormData) {
       // Used count is extra. The booking status already changed.
     }
   }
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function cancelBookingByPro(formData: FormData) {
+  const { user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Missing booking." };
+
+  const { createAdminSupabase } = await import("@/lib/supabase/admin");
+  const { cancelVendorBooking } = await import("@/lib/booking-pro");
+  const result = await cancelVendorBooking(createAdminSupabase(), id, user.id);
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/dashboard/bookings");
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function rescheduleBookingByPro(formData: FormData) {
+  const { user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  const dateId = String(formData.get("date") ?? "").trim();
+  const start = String(formData.get("start") ?? "").trim();
+  if (!id) return { error: "Missing booking." };
+
+  const { createAdminSupabase } = await import("@/lib/supabase/admin");
+  const { rescheduleVendorBooking } = await import("@/lib/booking-pro");
+  const result = await rescheduleVendorBooking(createAdminSupabase(), {
+    bookingId: id,
+    vendorId: user.id,
+    dateId,
+    start,
+  });
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/dashboard/bookings");
   refresh(profile.slug);
   return { error: null };
 }
@@ -1314,8 +1404,15 @@ export async function createManualBooking(input: {
     dateId,
     durationMin,
     {
-      leadMin: (profile as { lead_min?: number }).lead_min ?? 0,
-      bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
+      leadMin: profile.lead_min ?? 0,
+      bufferMin: effectiveBuffer({
+        leadMin: profile.lead_min ?? 0,
+        bufferMin: profile.buffer_min ?? 0,
+        travelBufferMin: profile.travel_buffer_min ?? 0,
+        sameDayBooking: profile.same_day_booking !== false,
+        bookingWindowDays: profile.booking_window_days ?? 14,
+      }),
+      sameDayBooking: profile.same_day_booking !== false,
     },
   );
   if (!slots.some((slot) => slot.start === start)) {
@@ -1349,8 +1446,14 @@ export async function createManualBooking(input: {
       durationMin,
       kind,
       count,
-      leadMin: (profile as { lead_min?: number }).lead_min ?? 0,
-      bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
+      leadMin: profile.lead_min ?? 0,
+      bufferMin: effectiveBuffer({
+        leadMin: profile.lead_min ?? 0,
+        bufferMin: profile.buffer_min ?? 0,
+        travelBufferMin: profile.travel_buffer_min ?? 0,
+        sameDayBooking: profile.same_day_booking !== false,
+        bookingWindowDays: profile.booking_window_days ?? 14,
+      }),
     });
     if (!planned.ok) return { error: planned.error };
     const series = await createBookingSeries(admin, {

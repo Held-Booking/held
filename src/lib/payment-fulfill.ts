@@ -14,6 +14,7 @@ export async function fulfillPayment(input: {
   amountCents: number;
   provider: PaymentProvider;
   mode?: "paid" | "cancel";
+  expectedCents?: number;
 }) {
   const admin = createAdminSupabase();
 
@@ -63,6 +64,15 @@ export async function fulfillPayment(input: {
       }
     }
     return { ok: true as const };
+  }
+
+  if (
+    typeof input.expectedCents === "number" &&
+    Number.isFinite(input.expectedCents) &&
+    input.expectedCents > 0 &&
+    input.amountCents + 2 < input.expectedCents
+  ) {
+    return { ok: false as const, error: "Paid amount does not cover the deposit." };
   }
 
   const { data: booking } = await admin
@@ -170,8 +180,17 @@ export async function fulfillBalance(input: {
   reference: string;
   amountCents: number;
   provider: PaymentProvider;
+  expectedCents?: number;
 }) {
   const admin = createAdminSupabase();
+  if (
+    typeof input.expectedCents === "number" &&
+    Number.isFinite(input.expectedCents) &&
+    input.expectedCents > 0 &&
+    input.amountCents + 2 < input.expectedCents
+  ) {
+    return { ok: false as const, error: "Paid amount does not cover the rest." };
+  }
   const { data: booking } = await admin
     .from("bookings")
     .select("id, status, balance_paid_at")

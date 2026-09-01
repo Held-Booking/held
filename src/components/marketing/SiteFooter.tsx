@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CompanyStamp } from "@/components/legal/CompanyStamp";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { SocialLinks } from "@/components/brand/SocialLinks";
-import { BRAND, DEMO_SLUG } from "@/lib/constants";
+import { BRAND, CONTACT, DEMO_SLUG } from "@/lib/constants";
 import type { Locale } from "@/lib/i18n";
 
 type FooterLabels = {
@@ -23,13 +22,14 @@ type FooterLabels = {
   bookings: string;
   line: string;
   rights: string;
+  follow: string;
 };
 
 function FooterLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex min-h-9 items-center justify-center text-sm text-dim hover:text-paper lg:justify-start"
+      className="inline-flex min-h-10 items-center justify-center text-[15px] leading-snug text-dim hover:text-paper sm:text-base lg:justify-start"
     >
       {label}
     </Link>
@@ -45,7 +45,7 @@ function FooterGroup({
 }) {
   return (
     <div className="min-w-0 text-center lg:text-start">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-paper">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper">
         {title}
       </p>
       <nav className="mt-3 flex flex-col items-center gap-0.5 lg:items-start">{children}</nav>
@@ -73,8 +73,15 @@ export function SiteFooter({
             >
               <BrandWordmark className="text-[1.45rem] sm:text-[1.7rem]" />
             </Link>
-            <p className="mt-4 text-sm leading-relaxed text-dim">{labels.line}</p>
-            <SocialLinks className="mt-5 justify-center lg:justify-start" muted />
+            <p className="mt-4 text-[15px] leading-relaxed text-dim sm:text-base">{labels.line}</p>
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-paper">
+              {labels.follow}
+            </p>
+            <SocialLinks className="mt-2 justify-center lg:justify-start" muted size={32} />
+            <p className="mt-5 text-sm text-dim">
+              © {year} {BRAND.name}. {labels.rights}
+            </p>
+            <p className="mt-1 text-sm text-dim">RC {CONTACT.rcNumber}</p>
           </div>
 
           <div className="grid w-full grid-cols-1 justify-items-center gap-y-8 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4 lg:min-w-[36rem] lg:flex-1 lg:justify-items-stretch lg:gap-x-10">
@@ -96,13 +103,6 @@ export function SiteFooter({
               <FooterLink href="/privacy" label={labels.privacy} />
             </FooterGroup>
           </div>
-        </div>
-
-        <div className="mt-10 flex flex-col items-center gap-3 border-t border-line pt-6 text-center lg:flex-row lg:items-center lg:justify-between lg:text-start">
-          <CompanyStamp className="justify-center lg:justify-start" />
-          <p className="shrink-0 text-xs text-dim">
-            © {year} {BRAND.name}. {labels.rights}
-          </p>
         </div>
       </div>
     </footer>

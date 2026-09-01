@@ -3,6 +3,7 @@ import { PAYSTACK_COUNTRIES, resolveProvider } from "@/lib/gateways";
 import { initializePaystack } from "@/lib/paystack";
 import { paystackBookingMetadata } from "@/lib/paystack-confirm";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { clientCountryFromRequest, quoteClientCharge } from "@/lib/fx";
 import { originFromRequest } from "@/lib/origin";
 import {
   isServiceRoleConfigured,
@@ -86,21 +87,49 @@ export async function POST(request: NextRequest) {
   const origin = originFromRequest(request);
   const slug = profile.slug as string;
   const reference = `heldbal_${(booking.id as string).replace(/-/g, "")}`;
-
-  const session = await initializePaystack({
-    email: (booking.customer_email as string) || "client@held.app",
-    amount: rest,
-    currency,
-    reference,
-    callbackUrl: `${origin}/book/${slug}/success?reference=${reference}`,
-    metadata: paystackBookingMetadata({
-      bookingId: booking.id as string,
-      kind: "balance",
-      slug,
-      vendorId: profile.id as string,
-    }),
-    subaccount,
+  const quote = await quoteClientCharge({
+    studioCents: rest,
+    studioCurrency: currency,
+    clientCountry: clientCountryFromRequest(request),
   });
 
-  return NextResponse.json({ url: session.authorization_url });
+  const start = (amount: number, chargeCurrency: string, allowHeldFallback: boolean) =>
+    initializePaystack({
+      email: (booking.customer_email as string) || "client@held.app",
+      amount,
+      currency: chargeCurrency,
+      reference,
+      callbackUrl: `${origin}/book/${slug}/success?reference=${reference}`,
+      metadata: paystackBookingMetadata({
+        bookingId: booking.id as string,
+        kind: "balance",
+        slug,
+        vendorId: profile.id as string,
+        chargeCurrency,
+        chargeAmount: amount,
+      }),
+      subaccount,
+      allowHeldFallback,
+    });
+
+  try {
+    const session = await start(
+      quote.chargeCents,
+      quote.charge,
+      quote.charge === currency,
+    );
+    return NextResponse.json({ url: session.authorization_url });
+  } catch (error) {
+    if (quote.charge !== currency) {
+      try {
+        const session = await start(rest, currency, true);
+        return NextResponse.json({ url: session.authorization_url });
+      } catch {
+        // Fall through to the first error.
+      }
+    }
+    const message =
+      error instanceof Error ? error.message : "Could not start checkout.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

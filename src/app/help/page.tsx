@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/marketing/LegalPage";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { CONTACT } from "@/lib/constants";
+import { heldFeeCopy } from "@/lib/plan";
 import { faqNode, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
@@ -15,7 +16,7 @@ export const metadata: Metadata = pageMeta({
 const HELP_FAQS = [
   {
     q: "Does Held take a commission?",
-    a: "No. Held never takes a percentage of your bookings. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held’s fee, billed in USD. The deposit is yours.",
+    a: `No. Held never takes a percentage of your bookings. ${heldFeeCopy().full}. That is Held’s fee, billed in USD. The deposit is yours.`,
   },
   {
     q: "Where does my client’s deposit go?",
@@ -39,7 +40,7 @@ const HELP_FAQS = [
   },
   {
     q: "How do I connect Google Calendar?",
-    a: "Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar.",
+    a: "Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. On Growth, and during Start free, timed events already on that calendar stay off your Held page.",
   },
   {
     q: "How do I connect Zoom?",
@@ -65,7 +66,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Can I try Held without paying?</h2>
       <p>
-        Try every Growth feature free for 14 days. No credit card required. After 14 days, choose Starter or Growth. Open the{" "}
+        Start free for 14 days. Every Growth feature. No credit card required. After 14 days, choose Starter or Growth. Open the{" "}
         <Link href="/book/kade" className="text-signal">
           live example
         </Link>
@@ -74,7 +75,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Does Held take a commission?</h2>
       <p>
-        No. Held never takes a percentage of your bookings. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. That is Held’s fee, billed in USD. The deposit is yours. Card and transfer fees belong to Paystack.
+        No. Held never takes a percentage of your bookings. {heldFeeCopy().full}. That is Held’s fee, billed in USD. The deposit is yours. Card and transfer fees belong to Paystack.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Where does my client’s deposit go?</h2>
@@ -118,16 +119,16 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Will I get a reminder?</h2>
       <p>
-        Yes. Held writes before the date. If a rest is still due, we write again. After the visit, we may write so you can book again. You can also open{" "}
+        Yes. Held emails before the date. If a rest is still due, we email again. Email reminders are on Starter, Growth, and during Start free. WhatsApp reminders and book-again notes are on Growth, and during Start free. You can also open{" "}
         <Link href="/me" rel="nofollow" className="text-signal">
           Your bookings
         </Link>
-        . Reminders are on Growth, and during the 14-day trial.
+        .
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I connect Google Calendar?</h2>
       <p>
-        Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. If you connect after a booking, Held writes upcoming confirmed dates that were missing. Open the Google Calendar app with the same Google account you connected. If connect fails, use the same Google account you added as a test user while Google is in Testing.
+        Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. On Growth, and during Start free, timed events already on that calendar stay off your Held page so a client cannot book over them. If you connect after a booking, Held writes upcoming confirmed dates that were missing. Open the Google Calendar app with the same Google account you connected. If connect fails, use the same Google account you added as a test user while Google is in Testing.
       </p>
 
       <h2 id="zoom" className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I connect Zoom?</h2>

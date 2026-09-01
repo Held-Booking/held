@@ -6,7 +6,7 @@ export const INTAKE_TEXTAREA_MAX = 2000;
 export const MIN_CHOICE_OPTIONS = 2;
 export const MAX_CHOICE_OPTIONS = 8;
 
-export type IntakeType = "text" | "textarea" | "choice";
+export type IntakeType = "text" | "textarea" | "choice" | "address" | "checkbox";
 
 export type IntakeField = {
   id: string;
@@ -14,6 +14,8 @@ export type IntakeField = {
   type: IntakeType;
   required: boolean;
   options: string[];
+  /** Shown under checkbox labels. */
+  confirmText?: string;
 };
 
 export type IntakeAnswer = {
@@ -25,7 +27,13 @@ export type IntakeAnswer = {
 const ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 
 function isType(value: unknown): value is IntakeType {
-  return value === "text" || value === "textarea" || value === "choice";
+  return (
+    value === "text" ||
+    value === "textarea" ||
+    value === "choice" ||
+    value === "address" ||
+    value === "checkbox"
+  );
 }
 
 function choiceOptions(raw: unknown): string[] {
@@ -66,12 +74,19 @@ export function parseIntakeFields(raw: unknown): IntakeField[] {
     seen.add(id);
     const options = type === "choice" ? choiceOptions(rec.options) : [];
     if (type === "choice" && options.length < MIN_CHOICE_OPTIONS) continue;
+    const confirmText =
+      type === "checkbox"
+        ? String(rec.confirmText ?? rec.confirm_text ?? "")
+            .trim()
+            .slice(0, INTAKE_LABEL_MAX)
+        : undefined;
     out.push({
       id,
       label,
       type,
       required: Boolean(rec.required),
       options,
+      ...(confirmText ? { confirmText } : {}),
     });
   }
   return out;
@@ -136,6 +151,7 @@ export function intakeReady(
 ) {
   return fields.every((field) => {
     if (!field.required) return true;
+    if (field.type === "checkbox") return answers[field.id] === "yes";
     return Boolean((answers[field.id] ?? "").trim());
   });
 }
@@ -148,7 +164,22 @@ export function collectIntake(
   for (const field of fields) {
     const value = (answers[field.id] ?? "").trim();
     const max =
-      field.type === "textarea" ? INTAKE_TEXTAREA_MAX : INTAKE_TEXT_MAX;
+      field.type === "textarea" || field.type === "address"
+        ? INTAKE_TEXTAREA_MAX
+        : INTAKE_TEXT_MAX;
+    if (field.type === "checkbox") {
+      if (field.required && value !== "yes") {
+        return { error: `Confirm ${field.label}.`, rows: [] };
+      }
+      if (value === "yes") {
+        rows.push({
+          id: field.id,
+          label: field.label,
+          value: field.confirmText || "Confirmed",
+        });
+      }
+      continue;
+    }
     if (value.length > max) {
       return {
         error: `Keep "${field.label}" under ${max} characters.`,

@@ -5,8 +5,8 @@ import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { SiteChrome } from "@/components/marketing/SiteChrome";
 import { Reveal } from "@/components/fx/Reveal";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { BRAND, CONTACT, PRICE, visibleSocials } from "@/lib/constants";
-import { formatMoney } from "@/lib/utils";
+import { BRAND, CONTACT, visibleSocials } from "@/lib/constants";
+import { heldFeeCopy } from "@/lib/plan";
 import { absUrl, faqNode, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
@@ -29,7 +29,7 @@ const ABOUT_FAQS = [
   },
   {
     q: "Is Held a marketplace?",
-    a: "No. You bring the client. You keep the booking. Held provides the booking page. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. The deposit is yours.",
+    a: `No. You bring the client. You keep the booking. Held provides the booking page. ${heldFeeCopy().full}. The deposit is yours.`,
   },
   {
     q: "Where is Held available?",
@@ -101,7 +101,7 @@ export default function AboutPage() {
               Booking software for professionals who sell their time. You get one public page for services, prices, availability, and a deposit. {CONTACT.legalName} builds and operates it. The product name is {BRAND.name}. RC {CONTACT.rcNumber}. Registered in Nigeria.
             </p>
             <p className="mt-3">
-              Held’s fee is Starter at {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, or Growth at {formatMoney(PRICE.growthMonthly)} a month or {formatMoney(PRICE.growthYearly)} a year, billed in USD. Held never takes a percentage of your bookings.
+              Held’s fee: {heldFeeCopy().full}, billed in USD. Held never takes a percentage of your bookings.
             </p>
           </section>
 

@@ -13,16 +13,22 @@ const fieldClass =
 export function IntakeFieldsEditor({ initial }: { initial: IntakeField[] }) {
   const [fields, setFields] = useState<IntakeField[]>(initial);
 
-  function add() {
+  function add(type: IntakeType = "text") {
     if (fields.length >= MAX_INTAKE_FIELDS) return;
     setFields((list) => [
       ...list,
       {
         id: crypto.randomUUID(),
-        label: "",
-        type: "text",
+        label:
+          type === "address"
+            ? "Address"
+            : type === "checkbox"
+              ? "I agree"
+              : "",
+        type,
         required: true,
         options: [],
+        confirmText: type === "checkbox" ? "I agree" : undefined,
       },
     ]);
   }
@@ -42,9 +48,18 @@ export function IntakeFieldsEditor({ initial }: { initial: IntakeField[] }) {
             ...item,
             type,
             options: item.options.length >= 2 ? item.options : ["", ""],
+            confirmText: undefined,
           };
         }
-        return { ...item, type, options: [] };
+        if (type === "checkbox") {
+          return {
+            ...item,
+            type,
+            options: [],
+            confirmText: item.confirmText || "I agree",
+          };
+        }
+        return { ...item, type, options: [], confirmText: undefined };
       }),
     );
   }
@@ -54,8 +69,7 @@ export function IntakeFieldsEditor({ initial }: { initial: IntakeField[] }) {
       <input type="hidden" name="intakeFields" value={JSON.stringify(fields)} />
       <p className="text-sm text-dim">Questions before they pay</p>
       <p className="text-xs leading-5 text-dim">
-        Ask up to 8 things. Address, hair type, or what to cover. Shown on the
-        booking page before the deposit.
+        Ask up to 8 things. Address, details, or a yes/no confirmation.
       </p>
       {fields.map((item, index) => (
         <div
@@ -82,7 +96,13 @@ export function IntakeFieldsEditor({ initial }: { initial: IntakeField[] }) {
               value={item.label}
               onChange={(e) => patch(item.id, { label: e.target.value })}
               maxLength={80}
-              placeholder="Your address"
+              placeholder={
+                item.type === "address"
+                  ? "Job address"
+                  : item.type === "checkbox"
+                    ? "Cancellation policy"
+                    : "What should we know?"
+              }
               className={fieldClass}
             />
           </label>
@@ -96,7 +116,9 @@ export function IntakeFieldsEditor({ initial }: { initial: IntakeField[] }) {
               >
                 <option value="text">Short answer</option>
                 <option value="textarea">Longer answer</option>
+                <option value="address">Address</option>
                 <option value="choice">Choice</option>
+                <option value="checkbox">Yes / no</option>
               </select>
             </label>
             <label className="flex items-end gap-2 pb-3 text-sm text-dim">
@@ -127,16 +149,42 @@ export function IntakeFieldsEditor({ initial }: { initial: IntakeField[] }) {
               />
             </label>
           ) : null}
+          {item.type === "checkbox" ? (
+            <label className="block text-sm text-dim">
+              Checkbox text
+              <input
+                value={item.confirmText ?? ""}
+                onChange={(e) =>
+                  patch(item.id, { confirmText: e.target.value })
+                }
+                maxLength={80}
+                placeholder="I agree to the cancellation policy"
+                className={fieldClass}
+              />
+            </label>
+          ) : null}
         </div>
       ))}
       {fields.length < MAX_INTAKE_FIELDS ? (
-        <button
-          type="button"
-          onClick={add}
-          className="text-sm text-signal"
-        >
-          Add a question
-        </button>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <button type="button" onClick={() => add("text")} className="text-signal">
+            Add question
+          </button>
+          <button
+            type="button"
+            onClick={() => add("address")}
+            className="text-signal"
+          >
+            Add address
+          </button>
+          <button
+            type="button"
+            onClick={() => add("checkbox")}
+            className="text-signal"
+          >
+            Add confirmation
+          </button>
+        </div>
       ) : null}
     </div>
   );

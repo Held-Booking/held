@@ -73,3 +73,19 @@ export function planHasGrowth(profile?: PlanProfile | null) {
   if ((profile.plan_status ?? "trialing") === "trialing") return true;
   return parsePlanTier(profile.plan_tier) === "growth";
 }
+
+/** Visit and rest-due email. Any live trial, Starter, or Growth. */
+export function planHasMail(profile?: PlanProfile | null) {
+  return Boolean(profile && planIsLive(profile.plan_expires_at));
+}
+
+export function heldFeeCopy() {
+  const starter = `Starter is $${PRICE.monthly} a month or $${PRICE.yearly} a year`;
+  const growth = `Growth is $${PRICE.growthMonthly} a month or $${PRICE.growthYearly} a year`;
+  return {
+    starter,
+    growth,
+    paid: `${starter}. ${growth}`,
+    full: `Start free for 14 days. Then ${starter}, or ${growth}`,
+  };
+}

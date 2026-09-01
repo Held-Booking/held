@@ -6,10 +6,10 @@ import { SiteChrome } from "@/components/marketing/SiteChrome";
 import { Reveal } from "@/components/fx/Reveal";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { HomeFaq } from "@/components/marketing/HomeFaq";
-import { DEMO_SLUG, PRICE } from "@/lib/constants";
+import { DEMO_SLUG } from "@/lib/constants";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { formatMoney } from "@/lib/utils";
+import { heldFeeCopy } from "@/lib/plan";
 import { faqNode, howToNode, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
@@ -30,7 +30,7 @@ const FAQS = [
   },
   {
     q: "Is Held a marketplace?",
-    a: "No. Held is not a marketplace competing for your clients. You bring the client. You keep the booking. Held provides the booking page, the schedule, and the deposit. Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. The deposit is yours.",
+    a: `No. Held is not a marketplace competing for your clients. You bring the client. You keep the booking. Held provides the booking page, the schedule, and the deposit. ${heldFeeCopy().full}. The deposit is yours.`,
   },
   {
     q: "What if they do not show?",
@@ -121,15 +121,15 @@ export default async function HowItWorksPage() {
               Your money stays yours
             </h2>
             <p className="mt-3">
-              Clients pay their deposit through Paystack. The payment goes to you. Held never takes a percentage of your bookings. Held is Starter at {formatMoney(PRICE.monthly)} a month or {formatMoney(PRICE.yearly)} a year, or Growth at {formatMoney(PRICE.growthMonthly)} a month or {formatMoney(PRICE.growthYearly)} a year, billed in USD. Processor fees stay with Paystack.
+              Clients pay their deposit through Paystack. The payment goes to you. Held never takes a percentage of your bookings. {heldFeeCopy().full}, billed in USD. Processor fees stay with Paystack.
             </p>
           </section>
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Try every Growth feature first
+              Start free first
             </h2>
             <p className="mt-3">
-              Try every Growth feature free for 14 days. No credit card required. After 14 days, choose Starter or Growth. Open the{" "}
+              Start free for 14 days. Every Growth feature. No credit card required. After 14 days, choose Starter or Growth. Open the{" "}
               <Link href={`/book/${DEMO_SLUG}`} className="text-signal">
                 live example
               </Link>

@@ -5,6 +5,7 @@ import { holdIsLive } from "@/lib/hold";
 import { planIsLive } from "@/lib/plan";
 import { pendingHoldGroup } from "@/lib/series";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { clientCountryFromRequest, quoteClientCharge } from "@/lib/fx";
 import { originFromRequest } from "@/lib/origin";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import {
@@ -115,24 +116,47 @@ export async function POST(request: NextRequest) {
     bookingId,
     booking.hold_token as string | null,
   );
-  const amount = group.reduce(
+  const studioCents = group.reduce(
     (sum, row) => sum + Number((row as { deposit_cents?: number }).deposit_cents ?? 0),
     0,
   );
+  const quote = await quoteClientCharge({
+    studioCents,
+    studioCurrency: currency,
+    clientCountry: clientCountryFromRequest(request),
+  });
 
-  try {
-    const url = await paystackCheckoutUrl({
+  const tryCharge = (amount: number, chargeCurrency: string, allowHeldFallback: boolean) =>
+    paystackCheckoutUrl({
       origin,
       slug: profile.slug as string,
       bookingId,
       vendorId: profile.id as string,
       email: (booking.customer_email as string) || "",
       amount,
-      currency,
+      currency: chargeCurrency,
       subaccount,
+      allowHeldFallback,
+      chargeAmount: amount,
+      chargeCurrency,
     });
+
+  try {
+    const url = await tryCharge(
+      quote.chargeCents,
+      quote.charge,
+      quote.charge === currency,
+    );
     return NextResponse.json({ url });
   } catch (error) {
+    if (quote.charge !== currency) {
+      try {
+        const url = await tryCharge(studioCents, currency, true);
+        return NextResponse.json({ url });
+      } catch {
+        // Use the first error below.
+      }
+    }
     const message =
       error instanceof Error ? error.message : "Could not start checkout.";
     return NextResponse.json({ error: message }, { status: 500 });

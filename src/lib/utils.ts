@@ -9,6 +9,14 @@ const CURRENCY_SYMBOL: Record<string, string> = {
   KES: "KSh",
   ZAR: "R",
   XOF: "CFA ",
+  GBP: "£",
+  CAD: "CA$",
+  EUR: "€",
+  AUD: "A$",
+  NZD: "NZ$",
+  AED: "AED ",
+  SAR: "SAR ",
+  INR: "₹",
 };
 
 function groupInt(value: string) {

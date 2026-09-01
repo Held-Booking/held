@@ -5,6 +5,7 @@ import { PackageEditor } from "@/components/dashboard/PackageEditor";
 import { parseIntakeFields } from "@/lib/intake";
 import { parseMeetingKind } from "@/lib/meeting-kind";
 import { planHasGrowth } from "@/lib/plan";
+import { proTerms } from "@/lib/terms";
 import {
   isRepeating,
   parseRepeatCount,
@@ -79,6 +80,8 @@ export default async function ServicesPage() {
     .eq("id", user.id)
     .maybeSingle();
 
+  const terms = proTerms(profile.booking_terms);
+
   return (
     <>
       <PackageEditor
@@ -88,6 +91,7 @@ export default async function ServicesPage() {
         googleOn={Boolean(profile.google_refresh_token)}
         zoomOn={Boolean(zoomRow?.zoom_refresh_token)}
         growth={planHasGrowth(profile)}
+        terms={terms}
       />
       <CategoryEditor initial={categories} />
       <PackageDraft

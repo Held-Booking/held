@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BookBar } from "@/components/booking/BookBar";
+import { moneyLabel, type ClientQuote } from "@/lib/fx";
 import type { TimeSlot } from "@/lib/slots";
 import type { Messages } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n";
@@ -74,6 +75,24 @@ export function ManageSurface({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [quote, setQuote] = useState<ClientQuote | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/client-quote?currency=${encodeURIComponent(currency)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (live && data) setQuote(data as ClientQuote);
+      })
+      .catch(() => {
+        if (live) setQuote(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [currency]);
+
+  const priceLabel = (amount: number) => moneyLabel(amount, quote, formatMoney);
 
   useEffect(() => {
     setSlot("");
@@ -282,7 +301,7 @@ export function ManageSurface({
                   disabled={busy}
                   className="mt-6 min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
                 >
-                  {fill(copy.rest, { amount: formatMoney(rest, currency) })}
+                  {fill(copy.rest, { amount: priceLabel(rest) })}
                 </button>
               )
             ) : null}
