@@ -17,6 +17,13 @@ const nextConfig: NextConfig = {
       { source: "/auth/:path*", headers: NOINDEX },
       { source: "/book/:slug/success", headers: NOINDEX },
       { source: "/book/:slug/manage/:token", headers: NOINDEX },
+      {
+        source: "/oauth-demo.mp4",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
     ];
   },
   async redirects() {

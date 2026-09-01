@@ -34,6 +34,7 @@ ${[
 - [Help](${absUrl("/help")}): Short answers for professionals and clients
 - [Contact](${absUrl("/contact")}): ${CONTACT.email}
 - [Security](${absUrl("/security")}): How payments, login, and calendar tokens work
+- [Google Calendar demo](${absUrl("/oauth-demo")}): Public recording of Connect Google
 - [Terms](${absUrl("/terms")})
 - [Privacy](${absUrl("/privacy")})
 

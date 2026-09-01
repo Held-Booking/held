@@ -37,6 +37,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Google OAuth demo recording. Host as a public HTTPS file; keep large binaries out of git.
+# Put oauth-demo.mp4 in public/ locally, or set NEXT_PUBLIC_OAUTH_DEMO_VIDEO_URL.
+/public/oauth-demo.mp4
+/public/oauth-demo.webm
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

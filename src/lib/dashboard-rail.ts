@@ -4,6 +4,7 @@ import { pagePathLabel } from "@/lib/page-url";
 import { publicAppUrl } from "@/lib/origin";
 import { planDaysLeft, planIsLive } from "@/lib/plan";
 import { requireVendor, type VendorProfile } from "@/lib/supabase/vendor";
+import { verifiedTotpFactor } from "@/lib/mfa";
 import { formatWhen } from "@/lib/when";
 
 export type DashRailStep = {
@@ -66,6 +67,7 @@ export const loadDashRail = cache(async function loadDashRail({
     addBank: string;
     connectGoogle: string;
     addWa: string;
+    addLock: string;
     billing: string;
   };
 }): Promise<DashRailModel> {
@@ -85,6 +87,7 @@ export const loadDashRail = cache(async function loadDashRail({
     { count: packageCount },
     { count: hourCount },
     { data: nextBooking },
+    totp,
   ] = await Promise.all([
     supabase
       .from("services")
@@ -103,6 +106,7 @@ export const loadDashRail = cache(async function loadDashRail({
       .order("starts_at", { ascending: true })
       .limit(1)
       .maybeSingle(),
+    verifiedTotpFactor(supabase),
   ]);
 
   const steps: DashRailStep[] = [
@@ -130,6 +134,11 @@ export const loadDashRail = cache(async function loadDashRail({
       done: Boolean(profile.whatsapp),
       href: "/dashboard/settings?panel=account",
       label: labels.addWa,
+    },
+    {
+      done: Boolean(totp),
+      href: "/dashboard/settings?panel=login",
+      label: labels.addLock,
     },
   ];
 

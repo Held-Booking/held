@@ -30,7 +30,20 @@ export default function SecurityPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Calendar</h2>
       <p>
-        If you connect Google Calendar, we store a refresh token so new bookings can be written there. Virtual Google Meet packages can also get a join link on that event. You can disconnect Google in Settings. If you connect Zoom, we store a refresh token so Zoom packages can get a join link. You can disconnect Zoom in Settings.
+        If you connect Google Calendar, we store a refresh token on the server so new bookings can be written there. The scope is calendar.events. Virtual Google Meet packages can also get a join link on that event. Tokens never go to the browser. You can disconnect Google in Settings, which deletes Held’s copy of the token. If you connect Zoom, we store a refresh token so Zoom packages can get a join link. You can disconnect Zoom in Settings. A public recording of the Google connect flow is on{" "}
+        <Link href="/oauth-demo" className="text-signal">
+          Google Calendar demo
+        </Link>
+        .
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How we protect sensitive data</h2>
+      <p>
+        HTTPS and TLS encrypt data in transit. Supabase encrypts the database at rest. Row Level Security keeps one professional’s rows from another. Refresh tokens, bank details, and authenticator secrets stay on the server. Exports omit OAuth tokens. Recovery codes are stored as hashes. You can add an authenticator lock, sign out other devices, disconnect Google or Zoom, or close the account. Held does not sell Google user data and does not use it to train AI models. The full list of who we share Google user data with is on{" "}
+        <Link href="/privacy" className="text-signal">
+          Privacy
+        </Link>
+        .
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What the public page shows</h2>

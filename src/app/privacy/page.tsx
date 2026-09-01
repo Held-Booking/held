@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Privacy",
   description:
-    "What Held collects, why we collect it, who can see it, and how to ask us to change or delete it.",
+    "What Held collects, who we share Google user data with, how we protect sensitive data, and how to ask us to change or delete it.",
   path: "/privacy",
 });
 
@@ -49,6 +49,38 @@ export default function PrivacyPage() {
       </p>
       <p>
         Paystack processes payments. Supabase stores application data. Resend sends mail when that service is connected. Google Calendar receives booking times only if the professional chooses to connect Google. Zoom receives meeting times only if the professional chooses to connect Zoom. If you paste text to draft packages, that text is used only to suggest packages for your page. If an optional writing key is configured, that text may be sent to that provider to draft the packages, then discarded. Each of those providers processes data to provide that function, not to sell it for us.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Google user data</h2>
+      <p>
+        Held uses Google in two separate ways. Signing in with Google, through Supabase Auth, receives the Google account email and name so we can create or open a Held login. Connecting Google Calendar is optional and is a different action in Settings. That connection uses the Google Calendar API scope{" "}
+        <code className="text-paper">https://www.googleapis.com/auth/calendar.events</code>
+        . With that scope Held can create, read, update, and delete calendar events that Held itself writes: paid bookings and dates added by hand. An event title is the package name and the client name. The description can include the client email and a note that it was booked on Held. For a Google Meet package, Held may ask Calendar to attach a Meet conference and then store the join link on the booking. Held does not read the rest of the calendar to build a profile, send ads, or train models.
+      </p>
+      <p>
+        Held stores a Google refresh token on the professional’s Held profile so the server can write those events later. Access tokens are requested from Google when a write is needed, then discarded. Tokens never go to the browser, never appear in a data export, and are not shown in Settings. Disconnect Google in Settings deletes Held’s copy of the refresh token. You can also revoke Held in your Google Account. Closing the Held account deletes the token with the rest of the login.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Who we share, transfer, or disclose Google user data to</h2>
+      <p>
+        Held does not sell Google user data. We do not share, transfer, or disclose Google user data to advertisers, data brokers, or other apps for their own use. We share or transfer it only as needed to run the feature the professional asked for:
+      </p>
+      <p>
+        Google. Held transfers event titles, times, time zone, optional location, and description to Google Calendar through Google’s APIs, onto the calendar the professional connected. If a Meet join link is created, that link comes from Google. Signing in with Google also sends the person back to Held through Google’s sign-in flow.
+      </p>
+      <p>
+        Supabase. Supabase is our database and auth processor. It stores the Google refresh token, the Google calendar id if set, and the Held booking records that those events refer to. Supabase does not use that data for its own advertising.
+      </p>
+      <p>
+        Resend. If booking mail is turned on, a Google Meet join link created from Calendar may be disclosed in transactional mail to that professional and that client, so both can join the call. Resend is a mail processor. It is not given the Google refresh token.
+      </p>
+      <p>
+        Paystack and Zoom do not receive Google Calendar data or Google tokens. Zoom is a separate optional connection. Held staff can access Google tokens only as needed to operate or repair the service, under the access controls below. We do not disclose Google user data in response to a request unless the law requires it, and then only the minimum required.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How we protect sensitive data</h2>
+      <p>
+        Sensitive data on Held includes Google refresh tokens, Zoom refresh tokens, payout bank details, passwords, authenticator secrets, and recovery codes. Protection mechanisms: all Held pages and APIs are served over HTTPS, so data is encrypted in transit with TLS. Application data, including tokens, sits in a Postgres database hosted by Supabase, which encrypts data at rest. Row Level Security restricts professional rows to that account. Calendar and Zoom API calls run only on the server, using a service role key that is not shipped to the browser. Refresh tokens are omitted from account exports. Bank details and password changes require a second authenticator factor when that lock is on. Recovery codes are stored as hashes, not as the codes shown once in Settings. Sessions use cookies on this device. You can sign out other devices, disconnect Google or Zoom, or close the account. Held does not use Google user data to train AI or machine-learning models, and does not allow others to do so. Held’s use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Mail and WhatsApp</h2>

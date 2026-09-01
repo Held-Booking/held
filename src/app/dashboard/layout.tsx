@@ -91,6 +91,7 @@ export default async function DashboardLayout({
         addBank: t.dash.addBank,
         connectGoogle: t.dash.connectGoogle,
         addWa: t.dash.addWa,
+        addLock: t.dash.addLock,
         billing: t.dash.billing,
       },
     }),
