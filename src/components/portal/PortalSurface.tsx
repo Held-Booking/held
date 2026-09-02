@@ -85,13 +85,14 @@ export function PortalSurface({
   copy,
   bookings,
   packs,
+  nowMs,
 }: {
   lang: Locale;
   copy: Messages["portal"];
   bookings: PortalBooking[];
   packs: PortalPack[];
+  nowMs: number;
 }) {
-  const now = Date.now();
   const upcoming: PortalBooking[] = [];
   const pending: PortalBooking[] = [];
   const past: PortalBooking[] = [];
@@ -99,7 +100,7 @@ export function PortalSurface({
   for (const row of bookings) {
     const start = new Date(row.startsAt).getTime();
     if (row.status === "pending") pending.push(row);
-    else if (row.status === "confirmed" && start >= now) upcoming.push(row);
+    else if (row.status === "confirmed" && start >= nowMs) upcoming.push(row);
     else past.push(row);
   }
   past.reverse();

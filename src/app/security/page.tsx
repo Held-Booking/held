@@ -46,6 +46,11 @@ export default function SecurityPage() {
         .
       </p>
 
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Platform controls</h2>
+      <p>
+        Passwords are hashed by Supabase Auth, not stored in plain text on Held. Database access uses parameterized queries through Supabase, with Row Level Security on every table. Public API routes are rate limited. Login, signup, and password reset are rate limited per IP. Cross origin API calls are blocked except from bookheld.app and localhost during development. Security headers (HSTS, CSP, frame denial, nosniff) are set on every page. Sessions refresh on each request and expire on Supabase’s JWT schedule. Dependency updates are reviewed weekly through Dependabot.
+      </p>
+
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What the public page shows</h2>
       <p>
         Name, photo if you add one, packages, prices, and open times. Not bank numbers, not login details, not a client’s private contact to strangers.

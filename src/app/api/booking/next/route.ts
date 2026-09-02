@@ -3,7 +3,12 @@ import { listVendorSlots } from "@/lib/availability";
 import { balanceForBooking } from "@/lib/client-packages";
 import { notifyBooking } from "@/lib/notify";
 import { syncGoogleEvent } from "@/lib/payment-fulfill";
-import { timeToMinutes } from "@/lib/schedule";
+import {
+  bookingWindowBlocked,
+  parseSchedulingRules,
+  PROFILE_SCHEDULING_SELECT,
+  slotListOptions,
+} from "@/lib/scheduling-rules";import { timeToMinutes } from "@/lib/schedule";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   isServiceRoleConfigured,
@@ -80,15 +85,14 @@ export async function POST(request: NextRequest) {
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("id, slug, timezone, buffer_min, lead_min")
+    .select(`id, slug, timezone, ${PROFILE_SCHEDULING_SELECT}`)
     .eq("id", origin.vendor_id)
     .maybeSingle();
   if (!profile?.slug) {
     return NextResponse.json({ error: "Page not found." }, { status: 404 });
   }
 
-  const { data: service } = await admin
-    .from("services")
+  const { data: service } = await admin    .from("services")
     .select("id, duration_min, active")
     .eq("id", origin.service_id)
     .maybeSingle();
@@ -100,19 +104,22 @@ export async function POST(request: NextRequest) {
   }
 
   const timezone = (profile.timezone as string) || "Africa/Lagos";
+  const rules = parseSchedulingRules(profile as Record<string, unknown>);
   const durationMin = service.duration_min as number;
+  if (bookingWindowBlocked(dateId, timezone, rules)) {
+    return NextResponse.json(
+      { error: "That day is outside the booking window." },
+      { status: 400 },
+    );
+  }
   const slots = await listVendorSlots(
     admin,
     origin.vendor_id as string,
     timezone,
     dateId,
     durationMin,
-    {
-      leadMin: (profile as { lead_min?: number }).lead_min ?? 30,
-      bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
-    },
-  );
-  if (!slots.some((slot) => slot.start === start)) {
+    slotListOptions(rules),
+  );  if (!slots.some((slot) => slot.start === start)) {
     return NextResponse.json(
       { error: "That time was just taken." },
       { status: 409 },

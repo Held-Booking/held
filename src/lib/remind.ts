@@ -2,6 +2,7 @@ import { heldEmail, trialWarningMail } from "@/lib/email";
 import { sendMail } from "@/lib/mail";
 import { publicAppUrl } from "@/lib/origin";
 import { createPortalToken } from "@/lib/portal";
+import { escapeIlike } from "@/lib/security/sanitize";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isResendConfigured } from "@/lib/supabase/config";
 import { formatMoney } from "@/lib/utils";
@@ -36,10 +37,6 @@ function packageName(row: { services?: unknown }) {
 
 function emailKey(raw: string | null | undefined) {
   return (raw ?? "").trim().toLowerCase();
-}
-
-function escapeIlike(value: string) {
-  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
 async function loadStudio(admin: Admin, vendorId: string, cache: Map<string, Studio | null>) {

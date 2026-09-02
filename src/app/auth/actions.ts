@@ -18,6 +18,8 @@ import { parseMeetingKind } from "@/lib/meeting-kind";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { notifyAccountChange } from "@/lib/account-mail";
 import { requireAal2, sessionNeedsMfa } from "@/lib/mfa";
+import { rateLimitAction } from "@/lib/security/action-guard";
+import { sanitizeEmail, sanitizePlainText } from "@/lib/security/sanitize";
 
 type AuthResult = { error: string | null; confirm?: boolean };
 
@@ -43,8 +45,11 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
     return { error: "Add your Supabase keys in .env.local first." };
   }
 
-  const email = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
+  const limited = await rateLimitAction("signUp");
+  if (limited) return { error: limited };
+
+  const email = sanitizeEmail(formData.get("email"));
+  const password = sanitizePlainText(formData.get("password"), 128);
 
   if (!email || password.length < 8) {
     return { error: "Use a real email and at least 8 characters." };
@@ -72,8 +77,15 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
     return { error: "Add your Supabase keys in .env.local first." };
   }
 
-  const email = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
+  const limited = await rateLimitAction("signIn");
+  if (limited) return { error: limited };
+
+  const email = sanitizeEmail(formData.get("email"));
+  const password = sanitizePlainText(formData.get("password"), 128);
+
+  if (!email || !password) {
+    return { error: "Email or password is wrong." };
+  }
 
   const supabase = await createServerSupabase();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -104,8 +116,11 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
     return { error: "Add your Supabase keys in .env.local first." };
   }
 
-  const email = String(formData.get("email") ?? "").trim();
-  if (!email.includes("@")) {
+  const limited = await rateLimitAction("passwordReset");
+  if (limited) return { error: limited };
+
+  const email = sanitizeEmail(formData.get("email"));
+  if (!email) {
     return { error: "Enter the email on your page." };
   }
 
@@ -173,7 +188,7 @@ export async function updatePassword(formData: FormData): Promise<AuthResult> {
     return { error: "Add your Supabase keys in .env.local first." };
   }
 
-  const password = String(formData.get("password") ?? "");
+  const password = sanitizePlainText(formData.get("password"), 128);
   if (password.length < 8) {
     return { error: "Use at least 8 characters." };
   }

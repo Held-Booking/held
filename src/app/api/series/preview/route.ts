@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
 import { listVendorSlots } from "@/lib/availability";
+import {
+  effectiveBuffer,
+  parseSchedulingRules,
+  PROFILE_SCHEDULING_SELECT,
+  slotListOptions,
+} from "@/lib/scheduling-rules";
 import { generateSlots } from "@/lib/slots";
 import { depositCents } from "@/lib/money";
 import { planHasGrowth, planIsLive } from "@/lib/plan";
@@ -82,7 +88,7 @@ export async function GET(request: NextRequest) {
 
   let { data: profile } = await supabase
     .from("profiles")
-    .select("id, timezone, buffer_min, lead_min, plan_expires_at, plan_status, plan_tier")
+    .select(`id, timezone, plan_expires_at, plan_status, plan_tier, ${PROFILE_SCHEDULING_SELECT}`)
     .eq("slug", slug)
     .maybeSingle();
   if (!profile) {
@@ -149,16 +155,15 @@ export async function GET(request: NextRequest) {
 
   const timezone = (profile.timezone as string) || "Africa/Lagos";
   const durationMin = service.duration_min as number;
+  const rules = parseSchedulingRules(profile as Record<string, unknown>);
+  const slotOpts = slotListOptions(rules);
   const firstSlots = await listVendorSlots(
     supabase,
     profile.id as string,
     timezone,
     dateId,
     durationMin,
-    {
-      leadMin: (profile as { lead_min?: number }).lead_min ?? 30,
-      bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
-    },
+    slotOpts,
   );
   if (!firstSlots.some((slot) => slot.start === start)) {
     return NextResponse.json(
@@ -176,8 +181,9 @@ export async function GET(request: NextRequest) {
     durationMin,
     kind,
     count,
-    leadMin: (profile as { lead_min?: number }).lead_min ?? 30,
-    bufferMin: (profile as { buffer_min?: number }).buffer_min ?? 0,
+    leadMin: rules.leadMin,
+    bufferMin: effectiveBuffer(rules),
+    sameDayBooking: rules.sameDayBooking,
   });
   if (!planned.ok) {
     return NextResponse.json({ error: planned.error }, { status: 409 });

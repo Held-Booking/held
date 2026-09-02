@@ -141,10 +141,9 @@ export function parseDashRange(
   const sixStart = addCalendarMonths(thisStart, -5);
   const twelveStart = addCalendarMonths(thisStart, -11);
 
-  let id = (RANGE_IDS as readonly string[]).includes(query.range ?? "")
+  const id = (RANGE_IDS as readonly string[]).includes(query.range ?? "")
     ? (query.range as DashRangeId)
     : "this_month";
-
   let fromId = thisStart;
   let toExclusive = nextStart;
   let label = monthLabel(thisStart);

@@ -1,4 +1,4 @@
-import { zonedParts } from "@/lib/timezone";
+import { zonedParts, addCalendarDays } from "@/lib/timezone";
 
 export type SchedulingRules = {
   leadMin: number;
@@ -31,3 +31,33 @@ export function sameDayBlocked(dateId: string, timezone: string, rules: Scheduli
   if (rules.sameDayBooking) return false;
   return zonedParts(new Date(), timezone).dateId === dateId;
 }
+
+/** True when the date is before today or beyond the vendor booking window. */
+export function bookingWindowBlocked(
+  dateId: string,
+  timezone: string,
+  rules: SchedulingRules,
+) {
+  const today = zonedParts(new Date(), timezone).dateId;
+  if (dateId < today) return true;
+  const lastOpen = addCalendarDays(today, rules.bookingWindowDays);
+  return dateId > lastOpen;
+}
+
+export function slotListOptions(
+  rules: SchedulingRules,
+  extra?: {
+    exceptBookingId?: string;
+    extraWindows?: Array<{ startsAt: string; endsAt: string }>;
+  },
+) {
+  return {
+    leadMin: rules.leadMin,
+    bufferMin: effectiveBuffer(rules),
+    sameDayBooking: rules.sameDayBooking,
+    ...extra,
+  };
+}
+
+export const PROFILE_SCHEDULING_SELECT =
+  "buffer_min, lead_min, travel_buffer_min, booking_window_days, same_day_booking";

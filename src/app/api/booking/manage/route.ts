@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { listVendorSlots } from "@/lib/availability";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
 import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
+import {
+  bookingWindowBlocked,
+  parseSchedulingRules,
+  PROFILE_SCHEDULING_SELECT,
+  slotListOptions,
+} from "@/lib/scheduling-rules";
 import { timeToMinutes } from "@/lib/schedule";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
@@ -57,11 +63,12 @@ export async function POST(request: NextRequest) {
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("timezone, google_refresh_token, google_calendar_id, display_name, buffer_min, lead_min")
+    .select(`timezone, google_refresh_token, google_calendar_id, display_name, ${PROFILE_SCHEDULING_SELECT}`)
     .eq("id", booking.vendor_id)
     .maybeSingle();
 
   const timezone = (profile?.timezone as string) || "Africa/Lagos";
+  const rules = parseSchedulingRules((profile ?? {}) as Record<string, unknown>);
   const service = booking.services as
     | { name?: string; duration_min?: number }
     | { name?: string; duration_min?: number }[]
@@ -116,17 +123,19 @@ export async function POST(request: NextRequest) {
   }
 
   const durationMin = pack?.duration_min ?? 60;
+  if (bookingWindowBlocked(dateId, timezone, rules)) {
+    return NextResponse.json(
+      { error: "That day is outside the booking window." },
+      { status: 400 },
+    );
+  }
   const slots = await listVendorSlots(
     admin,
     booking.vendor_id as string,
     timezone,
     dateId,
     durationMin,
-    {
-      leadMin: (profile as { lead_min?: number } | null)?.lead_min ?? 30,
-      bufferMin: (profile as { buffer_min?: number } | null)?.buffer_min ?? 0,
-      exceptBookingId: booking.id as string,
-    },
+    slotListOptions(rules, { exceptBookingId: booking.id as string }),
   );
   if (!slots.some((slot) => slot.start === start)) {
     return NextResponse.json({ error: "That time was just taken." }, { status: 409 });

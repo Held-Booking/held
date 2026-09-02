@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
 import { listVendorSlots } from "@/lib/availability";
-import { effectiveBuffer, parseSchedulingRules } from "@/lib/scheduling-rules";
+import {
+  bookingWindowBlocked,
+  parseSchedulingRules,
+  PROFILE_SCHEDULING_SELECT,
+  slotListOptions,
+} from "@/lib/scheduling-rules";
 import { generateSlots, type TimeSlot } from "@/lib/slots";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -43,7 +48,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createServerSupabase();
   const profileSelects = [
-    "id, timezone, buffer_min, lead_min, travel_buffer_min, same_day_booking",
+    `id, timezone, ${PROFILE_SCHEDULING_SELECT}`,
     "id, timezone, buffer_min, lead_min",
     "id, timezone",
   ];
@@ -69,18 +74,16 @@ export async function GET(request: NextRequest) {
 
   const timezone = (profile.timezone as string) || "UTC";
   const rules = parseSchedulingRules(profile);
+  if (bookingWindowBlocked(dateId, timezone, rules)) {
+    return NextResponse.json({ ok: true, slots: [] });
+  }
   const slots = await listVendorSlots(
     supabase,
     profile.id as string,
     timezone,
     dateId,
     durationMin,
-    {
-      leadMin: rules.leadMin,
-      bufferMin: effectiveBuffer(rules),
-      exceptBookingId,
-      sameDayBooking: rules.sameDayBooking,
-    },
+    slotListOptions(rules, { exceptBookingId }),
   );
 
   return NextResponse.json({ ok: true, slots });

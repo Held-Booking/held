@@ -1,11 +1,17 @@
 import type { NextConfig } from "next";
+import { SECURITY_HEADERS } from "./src/lib/security/headers";
 
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+const GLOBAL_SECURITY = Object.entries(SECURITY_HEADERS).map(([key, value]) => ({
+  key,
+  value,
+}));
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
+      { source: "/:path*", headers: GLOBAL_SECURITY },
       { source: "/login", headers: NOINDEX },
       { source: "/signup", headers: NOINDEX },
       { source: "/forgot-password", headers: NOINDEX },

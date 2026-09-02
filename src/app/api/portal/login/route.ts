@@ -13,7 +13,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { sanitizeEmail } from "@/lib/security/sanitize";
 
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Bad request." }, { status: 400 });
   }
 
-  const email = String(body.email ?? "").trim().toLowerCase();
-  if (!EMAIL_RE.test(email) || email.length > 254) {
+  const email = sanitizeEmail(body.email);
+  if (!email) {
     return NextResponse.json({ error: "Add a real email." }, { status: 400 });
   }
 

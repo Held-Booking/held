@@ -19,7 +19,12 @@ import {
   upsertPaystackSubaccount,
 } from "@/lib/paystack";
 import { draftPackages, type DraftPackage } from "@/lib/package-draft";
-import { effectiveBuffer } from "@/lib/scheduling-rules";
+import {
+  bookingWindowBlocked,
+  effectiveBuffer,
+  parseSchedulingRules,
+  slotListOptions,
+} from "@/lib/scheduling-rules";
 import { parseBookingTerms } from "@/lib/terms";
 import { isPlanInterval, isPlanTier, planAmountCents, planHasGrowth } from "@/lib/plan";
 import { publicAppUrl } from "@/lib/origin";
@@ -930,6 +935,7 @@ export async function saveRules(formData: FormData) {
   patch.same_day_booking = sameDayBooking;
 
   let { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
+  let proToolsMissing = false;
   if (
     error &&
     /travel_buffer_min|booking_window_days|same_day_booking/i.test(error.message)
@@ -937,10 +943,17 @@ export async function saveRules(formData: FormData) {
     delete patch.travel_buffer_min;
     delete patch.booking_window_days;
     delete patch.same_day_booking;
+    proToolsMissing = true;
     ({ error } = await supabase.from("profiles").update(patch).eq("id", user.id));
   }
 
   if (error) return { error: dbErrorMessage(error.message) };
+  if (proToolsMissing) {
+    return {
+      error:
+        "Travel gap, booking window, and same day settings need supabase/migrations/026_pro_tools.sql in the Supabase SQL Editor.",
+    };
+  }
   refresh(profile.slug);
   return { error: null };
 }
@@ -1375,6 +1388,12 @@ export async function createManualBooking(input: {
     return { error: "Pick a day and a time." };
   }
 
+  const rules = parseSchedulingRules(profile as Record<string, unknown>);
+  const timezone = (profile.timezone as string) || "Africa/Lagos";
+  if (bookingWindowBlocked(dateId, timezone, rules)) {
+    return { error: "That day is outside the booking window." };
+  }
+
   let { data: service } = await supabase
     .from("services")
     .select(
@@ -1394,7 +1413,6 @@ export async function createManualBooking(input: {
   }
   if (!service?.active) return { error: "That package is not available." };
 
-  const timezone = (profile.timezone as string) || "Africa/Lagos";
   const durationMin = service.duration_min as number;
   const { listVendorSlots } = await import("@/lib/availability");
   const slots = await listVendorSlots(
@@ -1403,17 +1421,7 @@ export async function createManualBooking(input: {
     timezone,
     dateId,
     durationMin,
-    {
-      leadMin: profile.lead_min ?? 0,
-      bufferMin: effectiveBuffer({
-        leadMin: profile.lead_min ?? 0,
-        bufferMin: profile.buffer_min ?? 0,
-        travelBufferMin: profile.travel_buffer_min ?? 0,
-        sameDayBooking: profile.same_day_booking !== false,
-        bookingWindowDays: profile.booking_window_days ?? 14,
-      }),
-      sameDayBooking: profile.same_day_booking !== false,
-    },
+    slotListOptions(rules),
   );
   if (!slots.some((slot) => slot.start === start)) {
     return { error: "That time is not open. Pick another." };
@@ -1446,14 +1454,9 @@ export async function createManualBooking(input: {
       durationMin,
       kind,
       count,
-      leadMin: profile.lead_min ?? 0,
-      bufferMin: effectiveBuffer({
-        leadMin: profile.lead_min ?? 0,
-        bufferMin: profile.buffer_min ?? 0,
-        travelBufferMin: profile.travel_buffer_min ?? 0,
-        sameDayBooking: profile.same_day_booking !== false,
-        bookingWindowDays: profile.booking_window_days ?? 14,
-      }),
+      leadMin: rules.leadMin,
+      bufferMin: effectiveBuffer(rules),
+      sameDayBooking: rules.sameDayBooking,
     });
     if (!planned.ok) return { error: planned.error };
     const series = await createBookingSeries(admin, {

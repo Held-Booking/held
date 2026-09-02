@@ -8,6 +8,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { formatWhen } from "@/lib/when";
+import { escapeIlike } from "@/lib/security/sanitize";
 
 export const PORTAL_COOKIE = "held_portal";
 export const PORTAL_MAX_AGE = 60 * 60 * 24 * 7;
@@ -44,10 +45,6 @@ export type PortalPack = {
 
 function emailKey(raw: string) {
   return raw.trim().toLowerCase();
-}
-
-function escapeIlike(value: string) {
-  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
 export function hashPortalToken(raw: string) {

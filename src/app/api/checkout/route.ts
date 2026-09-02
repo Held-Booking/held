@@ -2,7 +2,13 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
 import { listVendorSlots } from "@/lib/availability";
-import { effectiveBuffer, parseSchedulingRules } from "@/lib/scheduling-rules";
+import {
+  bookingWindowBlocked,
+  effectiveBuffer,
+  parseSchedulingRules,
+  PROFILE_SCHEDULING_SELECT,
+  slotListOptions,
+} from "@/lib/scheduling-rules";
 import { resolveProvider } from "@/lib/gateways";
 import { holdUntilIso } from "@/lib/hold";
 import { phoneLooksValid } from "@/lib/phone";
@@ -87,10 +93,10 @@ export async function POST(request: NextRequest) {
 
   const admin = createAdminSupabase();
   const profileSelects = [
-    "id, display_name, slug, timezone, country, currency, plan_expires_at, plan_status, plan_tier, buffer_min, lead_min",
-    "id, display_name, slug, timezone, country, currency, plan_expires_at, plan_status, buffer_min, lead_min",
-    "id, display_name, slug, timezone, country, currency, plan_expires_at, buffer_min, lead_min",
-    "id, display_name, slug, timezone, country, currency",
+    `id, display_name, slug, timezone, country, currency, plan_expires_at, plan_status, plan_tier, ${PROFILE_SCHEDULING_SELECT}`,
+    `id, display_name, slug, timezone, country, currency, plan_expires_at, plan_status, buffer_min, lead_min`,
+    `id, display_name, slug, timezone, country, currency, plan_expires_at, buffer_min, lead_min`,
+    `id, display_name, slug, timezone, country, currency`,
   ];
   let profile: Record<string, unknown> | null = null;
   for (const select of profileSelects) {
@@ -186,17 +192,19 @@ export async function POST(request: NextRequest) {
   const timezone = (profile.timezone as string) || "Africa/Lagos";
   const durationMin = service.duration_min as number;
   const rules = parseSchedulingRules(profile as Record<string, unknown>);
+  if (bookingWindowBlocked(dateId, timezone, rules)) {
+    return NextResponse.json(
+      { error: "That day is outside the booking window." },
+      { status: 400 },
+    );
+  }
   const slots = await listVendorSlots(
     admin,
     profile.id as string,
     timezone,
     dateId,
     durationMin,
-    {
-      leadMin: rules.leadMin,
-      bufferMin: effectiveBuffer(rules),
-      sameDayBooking: rules.sameDayBooking,
-    },
+    slotListOptions(rules),
   );
 
   if (!slots.some((slot) => slot.start === start)) {
@@ -226,6 +234,7 @@ export async function POST(request: NextRequest) {
         count: repeatCount,
         leadMin: rules.leadMin,
         bufferMin: effectiveBuffer(rules),
+        sameDayBooking: rules.sameDayBooking,
       })
     : await findSeriesOccurrences({
         supabase: admin,
@@ -238,6 +247,7 @@ export async function POST(request: NextRequest) {
         count: 1,
         leadMin: rules.leadMin,
         bufferMin: effectiveBuffer(rules),
+        sameDayBooking: rules.sameDayBooking,
       });
 
   if (!planned.ok) {

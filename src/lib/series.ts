@@ -75,6 +75,7 @@ export async function findSeriesOccurrences(input: {
   count: number;
   leadMin?: number;
   bufferMin?: number;
+  sameDayBooking?: boolean;
 }): Promise<
   { ok: true; occurrences: SeriesOccurrence[] } | { ok: false; error: string }
 > {
@@ -116,6 +117,7 @@ export async function findSeriesOccurrences(input: {
         leadMin: input.leadMin,
         bufferMin: input.bufferMin,
         extraWindows,
+        sameDayBooking: input.sameDayBooking,
       },
     );
     if (!slots.some((slot) => slot.start === input.start)) continue;

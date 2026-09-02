@@ -31,6 +31,12 @@ export default async function MePage({
   const bookings = await loadPortalBookings(email);
   const packs = await loadPortalPacks(email);
   return (
-    <PortalSurface lang={lang} copy={t.portal} bookings={bookings} packs={packs} />
+    <PortalSurface
+      lang={lang}
+      copy={t.portal}
+      bookings={bookings}
+      packs={packs}
+      nowMs={Date.now()}
+    />
   );
 }

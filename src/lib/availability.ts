@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { listGoogleBusyWindows } from "@/lib/google-calendar";
 import { planHasGrowth } from "@/lib/plan";
 import { busyOnDate, generateSlots, type TimeSlot } from "@/lib/slots";
@@ -53,16 +54,10 @@ async function googleBusyForDay(vendorId: string, fromIso: string, toIso: string
   }
 }
 
+type SlotQuery = Pick<SupabaseClient, "from" | "rpc">;
+
 export async function listVendorSlots(
-  supabase: {
-    from: (table: string) => any;
-    rpc: (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{
-      data: Array<{ starts_at: string; ends_at: string }> | null;
-    }>;
-  },
+  supabase: SlotQuery,
   vendorId: string,
   timezone: string,
   dateId: string,

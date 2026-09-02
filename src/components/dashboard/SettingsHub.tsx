@@ -51,7 +51,6 @@ export function SettingsHub({
 }: {
   lang: Locale;
   theme: DashTheme;
-  initialPanel?: string | null;
   labels: {
     settings: string;
     account: string;
