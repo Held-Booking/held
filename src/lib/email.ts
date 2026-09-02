@@ -1,4 +1,4 @@
-import { BRAND, CONTACT, PRICE } from "@/lib/constants";
+import { BRAND, CONTACT, PRICE, visibleSocials } from "@/lib/constants";
 
 export type MailBlock = {
   subject: string;
@@ -37,6 +37,43 @@ function textParts(block: MailBlock) {
     lines.push("", block.note);
   }
   return lines.join("\n");
+}
+
+/** Plain text footer for every outbound message. Social rows appear only when URLs are set in constants. */
+export function emailFooterText() {
+  const socials = visibleSocials();
+  const lines = [
+    "",
+    CONTACT.legalName,
+    CONTACT.addressShort,
+    CONTACT.email,
+    "https://www.bookheld.app",
+  ];
+  if (socials.length) {
+    lines.push("", "Follow Held");
+    for (const item of socials) {
+      lines.push(`${item.label}: ${item.href}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+function emailFooterHtml() {
+  const socials = visibleSocials();
+  const socialLinks = socials
+    .map(
+      (item) =>
+        `<a href="${esc(item.href)}" style="color:#0b63f6;text-decoration:none;margin:0 10px 0 0;">${esc(item.label)}</a>`,
+    )
+    .join("");
+  const socialBlock = socials.length
+    ? `<p style="margin:14px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#5f6d77;">Follow Held<br />${socialLinks}</p>`
+    : "";
+  return `<p style="margin:18px 8px 0;max-width:560px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#5f6d77;">
+          ${esc(CONTACT.legalName)} · ${esc(CONTACT.addressShort)}<br />
+          <a href="mailto:${esc(CONTACT.email)}" style="color:#0b63f6;text-decoration:none;">${esc(CONTACT.email)}</a>
+          · <a href="https://www.bookheld.app" style="color:#0b63f6;text-decoration:none;">bookheld.app</a>
+        </p>${socialBlock}`;
 }
 
 export function heldEmail(block: MailBlock): { subject: string; text: string; html: string } {
@@ -109,11 +146,7 @@ export function heldEmail(block: MailBlock): { subject: string; text: string; ht
             </td>
           </tr>
         </table>
-        <p style="margin:18px 8px 0;max-width:560px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#5f6d77;">
-          ${esc(CONTACT.legalName)} · ${esc(CONTACT.addressShort)}<br />
-          <a href="mailto:${esc(CONTACT.email)}" style="color:#0b63f6;text-decoration:none;">${esc(CONTACT.email)}</a>
-          · <a href="https://www.bookheld.app" style="color:#0b63f6;text-decoration:none;">bookheld.app</a>
-        </p>
+        ${emailFooterHtml()}
       </td>
     </tr>
   </table>

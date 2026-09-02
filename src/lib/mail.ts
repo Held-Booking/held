@@ -1,6 +1,5 @@
 import { Resend } from "resend";
-import { CONTACT } from "@/lib/constants";
-import { heldEmail } from "@/lib/email";
+import { emailFooterText, heldEmail } from "@/lib/email";
 import { isResendConfigured } from "@/lib/supabase/config";
 
 function fromAddress() {
@@ -8,13 +7,7 @@ function fromAddress() {
 }
 
 function mailFooter() {
-  return [
-    "",
-    CONTACT.legalName,
-    CONTACT.addressShort,
-    CONTACT.email,
-    "https://www.bookheld.app",
-  ].join("\n");
+  return emailFooterText();
 }
 
 export async function sendMail(input: {
