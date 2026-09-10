@@ -195,7 +195,7 @@ function List({
                     {/zoom\.us/i.test(row.meetingUrl) ? (
                       <ZoomMark size={20} />
                     ) : (
-                      <VideoCamera size={20} weight="fill" />
+                      <VideoCamera size={20} weight="regular" />
                     )}
                   </a>
                 ) : null}

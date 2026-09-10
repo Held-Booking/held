@@ -28,7 +28,7 @@ export function DashRightRail({
 
   return (
     <aside className={cn("flex w-full min-w-0 flex-col gap-3", className)}>
-      <section className="min-w-0 rounded-2xl border border-line bg-void-2 p-4">
+      <section className="min-w-0 rounded-xl border border-line bg-void-2 p-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-dim">
           {rail.yourPage}
         </p>
@@ -47,7 +47,7 @@ export function DashRightRail({
             className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm hover:bg-void"
           >
             <span className="truncate">{rail.viewLabel}</span>
-            <ArrowSquareOut size={15} weight="bold" className="shrink-0" />
+            <ArrowSquareOut size={15} weight="regular" className="shrink-0" />
           </a>
           <div className="grid grid-cols-2 gap-2">
             <ShareMark href={rail.shareHref} label={rail.shareLabel} external>
@@ -61,7 +61,7 @@ export function DashRightRail({
       </section>
 
       {setupOpen ? (
-        <section className="min-w-0 rounded-2xl border border-line bg-void-2 p-4">
+        <section className="min-w-0 rounded-xl border border-line bg-void-2 p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 truncate text-sm font-medium">{rail.getStarted}</p>
             <p className="shrink-0 text-xs tabular-nums text-dim">
@@ -84,7 +84,7 @@ export function DashRightRail({
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     {step.done ? (
-                      <CheckCircle size={16} weight="fill" className="shrink-0 text-signal" />
+                      <CheckCircle size={16} weight="regular" className="shrink-0 text-signal" />
                     ) : (
                       <Circle size={16} weight="regular" className="shrink-0 text-dim" />
                     )}
@@ -103,9 +103,9 @@ export function DashRightRail({
       ) : null}
 
       {rail.next ? (
-        <section className="min-w-0 rounded-2xl border border-line bg-void-2 p-4">
+        <section className="min-w-0 rounded-xl border border-line bg-void-2 p-4">
           <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-dim">
-            <CalendarBlank size={14} weight="fill" className="shrink-0" />
+            <CalendarBlank size={14} weight="regular" className="shrink-0" />
             {rail.nextLabel}
           </p>
           <p className="mt-2 break-words text-sm font-medium">{rail.next.name}</p>
@@ -123,14 +123,14 @@ export function DashRightRail({
       {rail.planBody ? (
         <section
           className={cn(
-            "min-w-0 rounded-2xl border border-line bg-void-2 p-4",
+            "min-w-0 rounded-xl border border-line bg-void-2 p-4",
             rail.planUrgent && "dash-trial-alert",
           )}
         >
           <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
             <CreditCard
               size={16}
-              weight="duotone"
+              weight="regular"
               className={cn("shrink-0", rail.planUrgent ? "text-[var(--danger)]" : "text-signal")}
             />
             <span className={cn("min-w-0 truncate", rail.planUrgent && "dash-trial-title")}>
@@ -165,7 +165,7 @@ export function DashRightRail({
         prefetch={false}
         className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm text-dim hover:bg-void-2 hover:text-paper"
       >
-        <Question size={16} weight="fill" />
+        <Question size={16} weight="regular" />
         {rail.helpLabel}
       </Link>
     </aside>

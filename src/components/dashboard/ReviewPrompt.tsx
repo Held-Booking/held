@@ -57,7 +57,7 @@ export function ReviewPrompt({
       <div className="relative z-10 flex h-full min-h-0 items-center justify-center p-5 pt-12 sm:p-8 sm:pt-14">
         <div className="relative flex max-h-full w-full max-w-[26rem] flex-col">
           <div className="pointer-events-none absolute left-1/2 top-0 z-20 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-void-2 text-signal">
-            <CalendarCheck size={28} weight="duotone" />
+            <CalendarCheck size={28} weight="regular" />
           </div>
           <div
             role="dialog"
@@ -71,7 +71,7 @@ export function ReviewPrompt({
               aria-label="Close"
               className="absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-full text-dim hover:bg-void hover:text-paper"
             >
-              <X size={16} weight="bold" />
+              <X size={16} weight="regular" />
             </button>
             <div className="px-5 pb-5 sm:px-6 sm:pb-6">
               <div className="text-center">

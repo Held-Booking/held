@@ -78,7 +78,7 @@ export function DashDialog({
             aria-label="Close"
             className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-dim hover:bg-void hover:text-paper"
           >
-            <X size={18} weight="bold" />
+            <X size={18} weight="regular" />
           </button>
         </header>
         <div className="min-h-0 min-w-0 flex-1 overflow-x-clip overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">

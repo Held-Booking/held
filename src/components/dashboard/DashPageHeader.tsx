@@ -13,24 +13,26 @@ export function DashPageHeader({
 }) {
   return (
     <header className="text-start">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <h1 className="min-w-0 break-words text-[1.25rem] font-medium leading-snug tracking-tight sm:font-display sm:text-3xl sm:leading-tight">
-          {title}
-        </h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="min-w-0 break-words text-[1.5rem] font-medium leading-tight tracking-tight text-paper sm:text-[1.75rem]">
+            {title}
+          </h1>
+          {description ? (
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-dim sm:text-[15px]">
+              {description}
+            </p>
+          ) : null}
+        </div>
         {actions ? (
           <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
-      {description ? (
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-dim sm:text-[15px]">
-          {description}
-        </p>
-      ) : null}
       {tabs ? (
         <div className="mt-5 border-b border-line">
           <div
             className={cn(
-              "-mb-px flex gap-1 overflow-x-auto",
+              "-mb-px flex gap-0.5 overflow-x-auto",
               "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
             )}
           >
@@ -56,16 +58,23 @@ export function DashTab({
   count?: number;
 }) {
   const className = cn(
-    "inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap",
+    "inline-flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap transition-colors",
     on
-      ? "border-signal font-medium text-paper"
+      ? "border-paper font-medium text-paper"
       : "border-transparent text-dim hover:text-paper",
   );
   const inner = (
     <>
       {label}
       {typeof count === "number" ? (
-        <span className="text-xs text-dim">{count}</span>
+        <span
+          className={cn(
+            "rounded-full px-1.5 py-0.5 text-[11px] tabular-nums",
+            on ? "bg-mist text-paper" : "bg-void text-dim",
+          )}
+        >
+          {count}
+        </span>
       ) : null}
     </>
   );
