@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, X } from "@phosphor-icons/react";
+import { CalendarCheck, X } from "@/components/brand/icons";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { SocialLinks } from "@/components/brand/SocialLinks";

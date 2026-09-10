@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Desktop, Moon, Sun } from "@phosphor-icons/react";
+import { Desktop, Moon, Sun } from "@/components/brand/icons";
 import { setTheme } from "@/app/theme/actions";
 import { paintDashTheme, type DashTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";

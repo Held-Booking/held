@@ -9,7 +9,7 @@ import {
   SignOut,
   Storefront,
   X,
-} from "@phosphor-icons/react";
+} from "@/components/brand/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";

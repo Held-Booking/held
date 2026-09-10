@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { fill } from "@/lib/i18n";
 import type { PublishedReview } from "@/lib/review-public";
 import { cn } from "@/lib/utils";
-import { Star } from "@phosphor-icons/react";
+import { Star } from "@/components/brand/icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
