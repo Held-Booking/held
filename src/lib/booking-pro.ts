@@ -1,6 +1,7 @@
 import { deleteGoogleEvent } from "@/lib/google-calendar";
 import { listVendorSlots } from "@/lib/availability";
 import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
+import { loadProfileSecrets } from "@/lib/profile-secrets";
 import {
   effectiveBuffer,
   parseSchedulingRules,
@@ -31,19 +32,20 @@ export async function cancelVendorBooking(
     return { ok: false as const, error: "Only confirmed bookings can be cancelled." };
   }
 
+  const secrets = await loadProfileSecrets(vendorId, admin);
   const { data: profile } = await admin
     .from("profiles")
-    .select("google_refresh_token, google_calendar_id")
+    .select("google_calendar_id")
     .eq("id", vendorId)
     .maybeSingle();
 
   await admin.from("bookings").update({ status: "cancelled" }).eq("id", bookingId);
 
-  if (profile?.google_refresh_token && booking.google_event_id) {
+  if (secrets.google_refresh_token && booking.google_event_id) {
     try {
       await deleteGoogleEvent({
-        refreshToken: profile.google_refresh_token as string,
-        calendarId: profile.google_calendar_id as string | null,
+        refreshToken: secrets.google_refresh_token,
+        calendarId: profile?.google_calendar_id as string | null,
         eventId: booking.google_event_id as string,
       });
     } catch {

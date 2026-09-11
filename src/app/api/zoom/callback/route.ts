@@ -1,3 +1,4 @@
+import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { NextRequest, NextResponse } from "next/server";
 import { cookieDomainForApp, originFromRequest } from "@/lib/origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -56,14 +57,12 @@ export async function GET(request: NextRequest) {
   try {
     const refresh = await exchangeZoomCode(code, origin);
     const db = isServiceRoleConfigured() ? createAdminSupabase() : supabase;
-    const { error } = await db
-      .from("profiles")
-      .update({
-        zoom_refresh_token: refresh,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", userId);
-    if (error) throw new Error(error.message);
+    const secretWrite = await patchProfileSecrets(
+      userId,
+      { zoom_refresh_token: refresh },
+      db,
+    );
+    if (secretWrite.error) throw new Error(secretWrite.error);
   } catch (err) {
     settings.searchParams.set("zoom", "token");
     const reason = err instanceof Error ? err.message : "";

@@ -1,6 +1,7 @@
 import { listVendorSlots } from "@/lib/availability";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
 import { removeBookingMeeting } from "@/lib/meeting";
+import { loadProfileSecrets } from "@/lib/profile-secrets";
 import { timeToMinutes } from "@/lib/schedule";
 import {
   isRepeating,
@@ -247,12 +248,16 @@ export async function cancelRemainingSeries(
       }
     | undefined;
   if (vendorId) {
+    const secrets = await loadProfileSecrets(vendorId, admin);
     const { data: profile } = await admin
       .from("profiles")
-      .select("google_refresh_token, google_calendar_id")
+      .select("google_calendar_id")
       .eq("id", vendorId)
       .maybeSingle();
-    tokens = profile ?? undefined;
+    tokens = {
+      google_refresh_token: secrets.google_refresh_token,
+      google_calendar_id: (profile?.google_calendar_id as string | null) ?? null,
+    };
   }
 
   for (const row of rows ?? []) {

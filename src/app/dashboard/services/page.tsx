@@ -74,12 +74,6 @@ export default async function ServicesPage() {
     })(),
   }));
 
-  const { data: zoomRow } = await supabase
-    .from("profiles")
-    .select("zoom_refresh_token")
-    .eq("id", user.id)
-    .maybeSingle();
-
   const terms = proTerms(profile.booking_terms);
 
   return (
@@ -89,7 +83,7 @@ export default async function ServicesPage() {
         categories={categories}
         currency={(profile.currency as string) || "NGN"}
         googleOn={Boolean(profile.google_refresh_token)}
-        zoomOn={Boolean(zoomRow?.zoom_refresh_token)}
+        zoomOn={Boolean(profile.zoom_refresh_token)}
         growth={planHasGrowth(profile)}
         terms={terms}
       />

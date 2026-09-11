@@ -3,6 +3,7 @@ import { deleteGoogleEvent } from "@/lib/google-calendar";
 import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
 import type { PaymentProvider } from "@/lib/gateways";
 import { notifyBooking } from "@/lib/notify";
+import { loadProfileSecrets } from "@/lib/profile-secrets";
 import { pendingHoldGroup, seriesMemberIds } from "@/lib/series";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
@@ -39,16 +40,17 @@ export async function fulfillPayment(input: {
         .eq("status", "pending");
     }
     if (booking?.google_event_id && booking.status === "confirmed") {
+      const secrets = await loadProfileSecrets(booking.vendor_id as string, admin);
       const { data: profile } = await admin
         .from("profiles")
-        .select("google_refresh_token, google_calendar_id")
+        .select("google_calendar_id")
         .eq("id", booking.vendor_id)
         .maybeSingle();
-      if (profile?.google_refresh_token) {
+      if (secrets.google_refresh_token) {
         try {
           await deleteGoogleEvent({
-            refreshToken: profile.google_refresh_token as string,
-            calendarId: profile.google_calendar_id as string | null,
+            refreshToken: secrets.google_refresh_token,
+            calendarId: profile?.google_calendar_id as string | null,
             eventId: booking.google_event_id as string,
           });
         } catch {

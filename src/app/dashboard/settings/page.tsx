@@ -1,3 +1,4 @@
+import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BlockEditor } from "@/components/dashboard/BlockEditor";
@@ -42,13 +43,7 @@ export default async function SettingsPage() {
       if (isDeadGoogleAuth(message) && isServiceRoleConfigured()) {
         try {
           const { createAdminSupabase } = await import("@/lib/supabase/admin");
-          await createAdminSupabase()
-            .from("profiles")
-            .update({
-              google_refresh_token: null,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", user.id);
+          await patchProfileSecrets(user.id, { google_refresh_token: null });
         } catch {
           // Settings still opens.
         }

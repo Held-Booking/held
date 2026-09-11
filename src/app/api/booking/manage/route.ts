@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { listVendorSlots } from "@/lib/availability";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
 import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
+import { loadProfileSecrets } from "@/lib/profile-secrets";
 import {
   bookingWindowBlocked,
   parseSchedulingRules,
@@ -61,9 +62,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "This booking cannot be changed." }, { status: 400 });
   }
 
+  const secrets = await loadProfileSecrets(booking.vendor_id as string, admin);
   const { data: profile } = await admin
     .from("profiles")
-    .select(`timezone, google_refresh_token, google_calendar_id, display_name, ${PROFILE_SCHEDULING_SELECT}`)
+    .select(`timezone, google_calendar_id, display_name, ${PROFILE_SCHEDULING_SELECT}`)
     .eq("id", booking.vendor_id)
     .maybeSingle();
 
@@ -77,11 +79,11 @@ export async function POST(request: NextRequest) {
 
   if (action === "cancel") {
     await admin.from("bookings").update({ status: "cancelled" }).eq("id", booking.id);
-    if (profile?.google_refresh_token && booking.google_event_id) {
+    if (secrets.google_refresh_token && booking.google_event_id) {
       try {
         await deleteGoogleEvent({
-          refreshToken: profile.google_refresh_token as string,
-          calendarId: profile.google_calendar_id as string | null,
+          refreshToken: secrets.google_refresh_token,
+          calendarId: profile?.google_calendar_id as string | null,
           eventId: booking.google_event_id as string,
         });
       } catch {

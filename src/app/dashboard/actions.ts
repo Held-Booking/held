@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import { requireVendor } from "@/lib/supabase/vendor";
 import {
@@ -1118,14 +1119,12 @@ export async function rescheduleBookingByPro(formData: FormData) {
 
 export async function disconnectGoogle() {
   const { supabase, user, profile } = await requireVendor();
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      google_refresh_token: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", user.id);
-  if (error) return { error: dbErrorMessage(error.message) };
+  const { error } = await patchProfileSecrets(
+    user.id,
+    { google_refresh_token: null },
+    supabase,
+  );
+  if (error) return { error: dbErrorMessage(error) };
   refresh(profile.slug);
   revalidatePath("/dashboard/settings");
   return { error: null };
@@ -1174,14 +1173,12 @@ export async function pushLastBookingToGoogle() {
 
 export async function disconnectZoom() {
   const { supabase, user, profile } = await requireVendor();
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      zoom_refresh_token: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", user.id);
-  if (error) return { error: dbErrorMessage(error.message) };
+  const { error } = await patchProfileSecrets(
+    user.id,
+    { zoom_refresh_token: null },
+    supabase,
+  );
+  if (error) return { error: dbErrorMessage(error) };
   refresh(profile.slug);
   revalidatePath("/dashboard/settings");
   return { error: null };

@@ -29,6 +29,7 @@ export function rateLimitKey(
   return suffix ? `${prefix}:${ip}:${suffix}` : `${prefix}:${ip}`;
 }
 
+/** In-memory limiter (single instance). Prefer checkRateLimitAsync on Vercel. */
 export function checkRateLimit(
   key: string,
   limit: number,
@@ -51,9 +52,53 @@ export function checkRateLimit(
   return { ok: true };
 }
 
+/**
+ * Prefer Upstash Redis when configured so limits hold across Vercel instances.
+ * Falls back to in-memory otherwise.
+ */
+export async function checkRateLimitAsync(
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, "");
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return checkRateLimit(key, limit, windowMs);
+
+  try {
+    const redisKey = `held:rl:${key}`;
+    const incr = await fetch(`${url}/incr/${encodeURIComponent(redisKey)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!incr.ok) return checkRateLimit(key, limit, windowMs);
+    const body = (await incr.json()) as { result?: number };
+    const count = Number(body.result ?? 0);
+    if (count === 1) {
+      const seconds = Math.max(1, Math.ceil(windowMs / 1000));
+      await fetch(
+        `${url}/expire/${encodeURIComponent(redisKey)}/${seconds}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        },
+      );
+    }
+    if (count > limit) {
+      return { ok: false, retryAfterSec: Math.max(1, Math.ceil(windowMs / 1000)) };
+    }
+    return { ok: true };
+  } catch {
+    return checkRateLimit(key, limit, windowMs);
+  }
+}
+
 export const LIMITS = {
   apiPublic: { limit: 60, windowMs: 60_000 },
   signIn: { limit: 15, windowMs: 15 * 60_000 },
   signUp: { limit: 10, windowMs: 60 * 60_000 },
   passwordReset: { limit: 5, windowMs: 60 * 60_000 },
+  mfaVerify: { limit: 10, windowMs: 15 * 60_000 },
+  holdExtend: { limit: 8, windowMs: 60 * 60_000 },
+  checkout: { limit: 20, windowMs: 15 * 60_000 },
 } as const;

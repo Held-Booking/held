@@ -1,3 +1,4 @@
+import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { NextRequest, NextResponse } from "next/server";
 import { exchangeGoogleCode } from "@/lib/google-calendar";
 import { cookieDomainForApp, originFromRequest } from "@/lib/origin";
@@ -59,10 +60,15 @@ export async function GET(request: NextRequest) {
     const db = isServiceRoleConfigured()
       ? createAdminSupabase()
       : supabase;
+    const secretWrite = await patchProfileSecrets(
+      userId,
+      { google_refresh_token: refresh },
+      db,
+    );
+    if (secretWrite.error) throw new Error(secretWrite.error);
     const { error } = await db
       .from("profiles")
       .update({
-        google_refresh_token: refresh,
         google_calendar_id: "primary",
         updated_at: new Date().toISOString(),
       })

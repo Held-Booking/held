@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { holdIsLive, holdUntilIso } from "@/lib/hold";
+import { holdIsLive, nextHoldUntilIso } from "@/lib/hold";
+import { clientIp, checkRateLimitAsync, LIMITS } from "@/lib/security/rate-limit";
+import { fingerprint, securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import {
@@ -13,6 +15,20 @@ export async function POST(
 ) {
   if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
     return NextResponse.json({ error: "Not ready." }, { status: 503 });
+  }
+
+  const ip = clientIp(request);
+  const limited = await checkRateLimitAsync(
+    `hold-extend:${ip}`,
+    LIMITS.holdExtend.limit,
+    LIMITS.holdExtend.windowMs,
+  );
+  if (!limited.ok) {
+    securityLog("hold_extend_rate_limited", { ip }, "warn");
+    return NextResponse.json(
+      { error: "Too many extend attempts. Try again shortly." },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
+    );
   }
 
   const { bookingId } = await context.params;
@@ -70,7 +86,16 @@ export async function POST(
     );
   }
 
-  const holdUntil = holdUntilIso();
+  const holdUntil = nextHoldUntilIso(booking.created_at as string);
+  if (!holdUntil) {
+    securityLog("hold_extend_capped", {
+      booking: fingerprint(bookingId),
+    }, "warn");
+    return NextResponse.json(
+      { error: "This hold cannot be extended further. Pay now or pick another time." },
+      { status: 409 },
+    );
+  }
   const token = booking.hold_token as string;
   let { error } = await admin
     .from("bookings")

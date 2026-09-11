@@ -3,7 +3,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseCookieOptions } from "@/lib/auth-origin";
 import { isAllowedOrigin } from "@/lib/security/cors";
 import { applySecurityHeaders } from "@/lib/security/headers";
-import { checkRateLimit, clientIp, LIMITS } from "@/lib/security/rate-limit";
+import { securityLog } from "@/lib/security/log";
+import {
+  checkRateLimitAsync,
+  clientIp,
+  LIMITS,
+} from "@/lib/security/rate-limit";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 function hasAuthCookie(request: NextRequest) {
@@ -30,7 +35,7 @@ function httpsRedirect(request: NextRequest) {
   return null;
 }
 
-function apiRateLimit(request: NextRequest) {
+async function apiRateLimit(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (!path.startsWith("/api/")) return null;
   if (path.startsWith("/api/webhooks/")) return null;
@@ -38,16 +43,18 @@ function apiRateLimit(request: NextRequest) {
 
   const origin = request.headers.get("origin");
   if (origin && !isAllowedOrigin(origin)) {
+    securityLog("cors_blocked", { path, origin }, "warn");
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
   const ip = clientIp(request);
-  const result = checkRateLimit(
+  const result = await checkRateLimitAsync(
     `api:${ip}:${path}`,
     LIMITS.apiPublic.limit,
     LIMITS.apiPublic.windowMs,
   );
   if (result.ok) return null;
+  securityLog("api_rate_limited", { path, ip }, "warn");
   return NextResponse.json(
     { error: "Too many requests. Try again shortly." },
     {
@@ -98,7 +105,7 @@ export async function proxy(request: NextRequest) {
   const forcedHttps = httpsRedirect(request);
   if (forcedHttps) return applySecurityHeaders(forcedHttps);
 
-  const limited = apiRateLimit(request);
+  const limited = await apiRateLimit(request);
   if (limited) return applySecurityHeaders(limited);
 
   const path = request.nextUrl.pathname;

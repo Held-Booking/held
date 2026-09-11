@@ -1,3 +1,5 @@
+import { checkRateLimitAsync, clientIp, LIMITS } from "@/lib/security/rate-limit";
+import { securityLog } from "@/lib/security/log";
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
@@ -45,6 +47,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Payments are not on yet. Add the Supabase service role key." },
       { status: 503 },
+    );
+  }
+
+  const checkoutIp = clientIp(request);
+  const checkoutLimit = await checkRateLimitAsync(
+    `checkout:${checkoutIp}`,
+    LIMITS.checkout.limit,
+    LIMITS.checkout.windowMs,
+  );
+  if (!checkoutLimit.ok) {
+    securityLog("checkout_rate_limited", { ip: checkoutIp }, "warn");
+    return NextResponse.json(
+      { error: "Too many checkout attempts. Try again shortly." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(checkoutLimit.retryAfterSec) },
+      },
     );
   }
 

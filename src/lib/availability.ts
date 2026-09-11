@@ -1,3 +1,4 @@
+import { loadProfileSecrets } from "@/lib/profile-secrets";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listGoogleBusyWindows } from "@/lib/google-calendar";
 import { planHasGrowth } from "@/lib/plan";
@@ -31,12 +32,11 @@ async function googleBusyForDay(vendorId: string, fromIso: string, toIso: string
     const admin = createAdminSupabase();
     const { data } = await admin
       .from("profiles")
-      .select(
-        "google_refresh_token, google_calendar_id, plan_status, plan_expires_at, plan_tier",
-      )
+      .select("google_calendar_id, plan_status, plan_expires_at, plan_tier")
       .eq("id", vendorId)
       .maybeSingle();
-    const token = (data?.google_refresh_token as string | null | undefined)?.trim();
+    const secrets = await loadProfileSecrets(vendorId, admin);
+    const token = secrets.google_refresh_token?.trim();
     if (!data || !token || !planHasGrowth(data)) {
       googleBusyCache.set(key, { at: Date.now(), windows: [] });
       return [];
