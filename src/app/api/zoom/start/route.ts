@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { cookieDomainForApp, originFromRequest } from "@/lib/origin";
 import { isZoomConfigured } from "@/lib/supabase/config";
@@ -22,14 +23,16 @@ export async function GET(request: NextRequest) {
     login.searchParams.set("next", "/dashboard/settings");
     return NextResponse.redirect(login);
   }
-  const url = zoomConnectUrl(user.id, origin);
+  const nonce = randomBytes(24).toString("hex");
+  const state = `${user.id}.${nonce}`;
+  const url = zoomConnectUrl(state, origin);
   if (!url) {
     settings.searchParams.set("zoom", "not_configured");
     return NextResponse.redirect(settings);
   }
   const res = NextResponse.redirect(url);
   const domain = cookieDomainForApp();
-  res.cookies.set(COOKIE, user.id, {
+  res.cookies.set(COOKIE, state, {
     httpOnly: true,
     secure: origin.startsWith("https"),
     sameSite: "lax",

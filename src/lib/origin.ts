@@ -75,3 +75,33 @@ export function cookieDomainForApp() {
 export async function appOrigin() {
   return originFromHeaders(await headers());
 }
+
+function isTrustedAppHost(hostname: string) {
+  if (hostname === "localhost" || hostname.startsWith("127.")) return true;
+  if (hostname === "bookheld.app" || hostname === "www.bookheld.app") return true;
+  if (hostname.endsWith(".vercel.app") && process.env.VERCEL_ENV === "preview") {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Prefer the request host when it is ours; otherwise pin to NEXT_PUBLIC_APP_URL.
+ * Use for Paystack callbacks and auth emails so Host-header tricks cannot win.
+ */
+export function trustedAppOrigin(request?: {
+  headers: Headers;
+  nextUrl?: { origin: string };
+}) {
+  const configured = publicAppUrl();
+  if (!request) return configured;
+  const fromReq = originFromRequest(request);
+  try {
+    const host = new URL(fromReq).hostname;
+    if (isTrustedAppHost(host)) return withHeldWww(fromReq);
+  } catch {
+    // fall through
+  }
+  return configured;
+}
+

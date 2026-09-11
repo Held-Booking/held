@@ -63,7 +63,24 @@ export async function checkRateLimitAsync(
 ): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
   const url = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, "");
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return checkRateLimit(key, limit, windowMs);
+  if (!url || !token) {
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.VERCEL_ENV === "production" &&
+      !(globalThis as { __heldUpstashWarned?: boolean }).__heldUpstashWarned
+    ) {
+      (globalThis as { __heldUpstashWarned?: boolean }).__heldUpstashWarned = true;
+      console.warn(
+        JSON.stringify({
+          kind: "held.security",
+          event: "rate_limit_memory_fallback",
+          at: new Date().toISOString(),
+          message: "UPSTASH_REDIS_REST_URL/TOKEN missing; limits are per-instance only.",
+        }),
+      );
+    }
+    return checkRateLimit(key, limit, windowMs);
+  }
 
   try {
     const redisKey = `held:rl:${key}`;

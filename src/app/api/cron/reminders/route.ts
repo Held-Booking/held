@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { expireStaleHolds } from "@/lib/hold-sweep";
 import { runBookingAutomations } from "@/lib/remind";
 import { securityLog } from "@/lib/security/log";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
@@ -27,11 +28,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const holds = await expireStaleHolds();
     const result = await runBookingAutomations();
     securityLog("cron_reminders_ok", {
       reminders: Number((result as { reminders?: number }).reminders ?? 0),
+      holdsExpired: holds.expired,
     });
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, holdsExpired: holds.expired, ...result });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Could not send reminders.";
