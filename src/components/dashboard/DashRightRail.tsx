@@ -79,7 +79,7 @@ export function DashRightRail({
               <li key={step.label} className="min-w-0">
                 <Link
                   href={step.href}
-                  prefetch={false}
+                  prefetch={true}
                   className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-sm hover:bg-void"
                 >
                   <span className="flex min-w-0 items-center gap-2">
@@ -112,7 +112,7 @@ export function DashRightRail({
           <p className="mt-1 break-words text-sm text-dim">{rail.next.detail}</p>
           <Link
             href="/dashboard/bookings"
-            prefetch={false}
+            prefetch={true}
             className="mt-3 inline-flex text-sm text-signal"
           >
             {rail.open}
@@ -147,7 +147,7 @@ export function DashRightRail({
           </p>
           <Link
             href={rail.upgradeHref}
-            prefetch={false}
+            prefetch={true}
             className={cn(
               "mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-xl px-3 text-sm sm:w-auto",
               rail.planUrgent
@@ -162,7 +162,7 @@ export function DashRightRail({
 
       <Link
         href={rail.helpHref}
-        prefetch={false}
+        prefetch={true}
         className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm text-dim hover:bg-void-2 hover:text-paper"
       >
         <Question size={16} weight="regular" />

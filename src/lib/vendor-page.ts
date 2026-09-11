@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { DEMO_NAME, DEMO_SLUG, DEMO_TIMEZONE } from "@/lib/constants";
 import { PAYSTACK_COUNTRIES, paymentsReady } from "@/lib/gateways";
@@ -17,7 +18,7 @@ import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createPublicSupabase } from "@/lib/supabase/public";
 
 export type VendorPagePackage = {
   id: string;
@@ -206,14 +207,15 @@ export function demoVendorPage(): VendorPage {
   };
 }
 
-export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | null> => {
+async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
   const isDemoSlug = slug === DEMO_SLUG;
 
   if (!isSupabaseConfigured()) {
     return isDemoSlug ? demoVendorPage() : null;
   }
 
-  const supabase = await createServerSupabase();
+  // Cookie-free so storefront data can be cached across requests.
+  const supabase = createPublicSupabase();
   const profileSelects = [
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body, booking_window_days",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body",
@@ -376,4 +378,11 @@ export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | n
       })),
     },
   };
+}
+
+/** Request-deduped + 60s cross-request cache for public storefronts. */
+export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | null> => {
+  return unstable_cache(() => fetchVendorPage(slug), ["vendor-page", slug], {
+    revalidate: 60,
+  })();
 });

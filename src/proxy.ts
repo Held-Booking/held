@@ -122,7 +122,12 @@ export async function proxy(request: NextRequest) {
     return applySecurityHeaders(NextResponse.redirect(login));
   }
 
+  // Session refresh only on gated routes. Public pages stay fast even when
+  // a vendor cookie is present (previewing /book, marketing, etc.).
   const pass = NextResponse.next();
+  if (!gated || !hasAuthCookie(request)) {
+    return applySecurityHeaders(pass);
+  }
   return applySecurityHeaders(await refreshSupabaseSession(request, pass));
 }
 

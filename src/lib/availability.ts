@@ -76,23 +76,28 @@ export async function listVendorSlots(
   }
 
   const weekday = weekdayOfDate(dateId, timezone);
-  const { data: hoursData } = await supabase
-    .from("availability")
-    .select("weekday, start_min, end_min")
-    .eq("vendor_id", vendorId)
-    .eq("weekday", weekday);
+  const from = instantFromZoned(dateId, 0, timezone);
+  const to = instantFromZoned(addCalendarDays(dateId, 1), 0, timezone);
+  const fromIso = from.toISOString();
+  const toIso = to.toISOString();
+
+  const [{ data: hoursData }, { data: busyRows }, googleBusy] = await Promise.all([
+    supabase
+      .from("availability")
+      .select("weekday, start_min, end_min")
+      .eq("vendor_id", vendorId)
+      .eq("weekday", weekday),
+    supabase.rpc("busy_windows_for", {
+      p_vendor: vendorId,
+      p_from: fromIso,
+      p_to: toIso,
+    }),
+    googleBusyForDay(vendorId, fromIso, toIso),
+  ]);
   const hours = (hoursData ?? []) as Array<{
     start_min: number;
     end_min: number;
   }>;
-
-  const from = instantFromZoned(dateId, 0, timezone);
-  const to = instantFromZoned(addCalendarDays(dateId, 1), 0, timezone);
-  const { data: busyRows } = await supabase.rpc("busy_windows_for", {
-    p_vendor: vendorId,
-    p_from: from.toISOString(),
-    p_to: to.toISOString(),
-  });
 
   let windows = (busyRows ?? []).map((row: { starts_at: string; ends_at: string }) => ({
     startsAt: row.starts_at,
@@ -109,7 +114,6 @@ export async function listVendorSlots(
     ];
   }
 
-  const googleBusy = await googleBusyForDay(vendorId, from.toISOString(), to.toISOString());
   if (googleBusy.length) {
     windows = [...windows, ...googleBusy];
   }

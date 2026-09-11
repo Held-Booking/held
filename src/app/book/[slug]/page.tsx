@@ -7,7 +7,8 @@ import { getLang } from "@/lib/i18n/server";
 import { absUrl, breadcrumbNode, pageMeta, professionalServiceNode } from "@/lib/seo";
 import { loadVendorPage } from "@/lib/vendor-page";
 
-export const dynamic = "force-dynamic";
+// Public storefront can refresh periodically; slots still fetch live on the client.
+export const revalidate = 60;
 
 function bookDescription(
   name: string,

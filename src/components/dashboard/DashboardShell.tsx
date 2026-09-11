@@ -17,8 +17,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
-import { DashRightRail } from "@/components/dashboard/DashRightRail";
-import type { DashRailModel } from "@/lib/dashboard-rail";
 import type { Locale } from "@/lib/i18n";
 import { paintDashTheme, type DashTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -57,7 +55,7 @@ export function DashboardShell({
   photoUrl,
   pageHref,
   theme,
-  rail,
+  railSlot = null,
   children,
 }: {
   lang: Locale;
@@ -66,7 +64,8 @@ export function DashboardShell({
   photoUrl?: string | null;
   pageHref: string;
   theme: DashTheme;
-  rail: DashRailModel | null;
+  /** Server-streamed right rail (Suspense-friendly). */
+  railSlot?: React.ReactNode;
   children: React.ReactNode;
 }) {
   void _lang;
@@ -235,12 +234,7 @@ export function DashboardShell({
             <div className="dash-stage dash-canvas min-w-0 flex-1 px-4 py-5 text-start sm:px-6 sm:py-6 lg:px-8 lg:py-7">
               {children}
             </div>
-            {rail ? (
-              <DashRightRail
-                rail={rail}
-                className="min-w-0 px-3 sm:px-0 lg:sticky lg:top-3 lg:w-[17.5rem] lg:shrink-0"
-              />
-            ) : null}
+            {railSlot}
           </div>
         </div>
       </div>
@@ -285,7 +279,7 @@ function SideLink({
   return (
     <Link
       href={href}
-      prefetch={false}
+      prefetch={true}
       onClick={onNavigate}
       className={cn(
         "group relative flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",

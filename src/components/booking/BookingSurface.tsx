@@ -361,6 +361,7 @@ export function BookingSurface({
 
   useEffect(() => {
     if (!hold) return;
+    if (paying) return;
     const left = holdDeadline(hold.holdUntil) - Date.now();
     if (left <= 0) {
       void releaseHold();
@@ -370,7 +371,7 @@ export function BookingSurface({
       void releaseHold();
     }, left);
     return () => window.clearTimeout(id);
-  }, [hold]);
+  }, [hold, paying]);
 
   return (
     <main className="book-page relative min-h-dvh bg-void text-paper">

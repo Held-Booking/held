@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export function DashPageHeader({
@@ -80,9 +81,9 @@ export function DashTab({
   );
   if (href) {
     return (
-      <a href={href} className={className}>
+      <Link href={href} prefetch className={className}>
         {inner}
-      </a>
+      </Link>
     );
   }
   return (

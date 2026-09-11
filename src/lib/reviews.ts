@@ -140,19 +140,21 @@ export async function shouldAskHeldReview(
   supabase: VendorDb,
   vendorId: string,
 ): Promise<{ ask: boolean; at: string | null }> {
-  const review = await supabase
-    .from("held_reviews")
-    .select("id")
-    .eq("vendor_id", vendorId)
-    .maybeSingle();
+  const [review, latestEnded, hidden] = await Promise.all([
+    supabase
+      .from("held_reviews")
+      .select("id")
+      .eq("vendor_id", vendorId)
+      .maybeSingle(),
+    latestEndedBookedAt(supabase, vendorId),
+    supabase
+      .from("profiles")
+      .select("review_prompt_hidden_at")
+      .eq("id", vendorId)
+      .maybeSingle(),
+  ]);
   if (reviewTableMissing(review.error?.message)) return { ask: false, at: null };
 
-  const latestEnded = await latestEndedBookedAt(supabase, vendorId);
-  const hidden = await supabase
-    .from("profiles")
-    .select("review_prompt_hidden_at")
-    .eq("id", vendorId)
-    .maybeSingle();
   const hiddenAt = reviewTableMissing(hidden.error?.message)
     ? null
     : String(hidden.data?.review_prompt_hidden_at ?? "").trim() || null;
