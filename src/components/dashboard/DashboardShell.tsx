@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ArrowSquareOut,
   CalendarBlank,
+  CreditCard,
   GearSix,
   House,
   List,
@@ -53,7 +55,7 @@ export function DashboardShell({
   labels,
   displayName,
   photoUrl,
-  pageHref: _pageHref,
+  pageHref,
   theme,
   rail,
   children,
@@ -67,9 +69,11 @@ export function DashboardShell({
   rail: DashRailModel | null;
   children: React.ReactNode;
 }) {
+  void _lang;
   const pathname = usePathname();
   const panelId = useId();
   const [open, setOpen] = useState(false);
+  const closeMenu = () => setOpen(false);
 
   useEffect(() => {
     paintDashTheme(theme);
@@ -84,10 +88,6 @@ export function DashboardShell({
   }, [theme]);
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -100,36 +100,62 @@ export function DashboardShell({
     };
   }, [open]);
 
-  const nav = (
-    <nav className="flex flex-col gap-0.5">
-      {PRIMARY.map((item) => (
+  const mainNav = (
+    <nav aria-label={labels.menu} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-0.5">
+        {PRIMARY.map((item) => (
+          <SideLink
+            key={item.href}
+            href={item.href}
+            label={labels[item.key]}
+            Icon={item.Icon}
+            on={isOn(pathname, item.href)}
+            onNavigate={closeMenu}
+          />
+        ))}
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-dim/80">
+          {labels.more}
+        </p>
         <SideLink
-          key={item.href}
-          href={item.href}
-          label={labels[item.key]}
-          Icon={item.Icon}
-          on={isOn(pathname, item.href)}
+          href="/dashboard/settings"
+          label={labels.settings}
+          Icon={GearSix}
+          on={pathname.startsWith("/dashboard/settings")}
+          onNavigate={closeMenu}
         />
-      ))}
+        <SideLink
+          href="/dashboard/billing"
+          label={labels.billing}
+          Icon={CreditCard}
+          on={pathname.startsWith("/dashboard/billing")}
+          onNavigate={closeMenu}
+        />
+      </div>
     </nav>
   );
 
-  const footer = (
-    <div className="space-y-0.5">
-      <SideLink
-        href="/dashboard/settings"
-        label={labels.settings}
-        Icon={GearSix}
-        on={pathname.startsWith("/dashboard/settings")}
+  const account = (
+    <div className="space-y-2">
+      <a
+        href={pageHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-line bg-void px-2.5 text-sm text-paper transition-colors hover:border-signal/35 hover:bg-void-2"
+      >
+        <span className="truncate font-medium">{labels.view}</span>
+        <ArrowSquareOut size={16} weight="regular" className="shrink-0 text-dim" />
+      </a>
+      <div className="flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1.5">
+        <DashAvatar name={displayName} photoUrl={photoUrl} />
+        <p className="min-w-0 flex-1 truncate text-sm font-medium leading-5">{displayName}</p>
+      </div>
+      <SignOutButton
+        label={labels.logout}
+        compact
+        icon={<SignOut size={18} weight="regular" className="shrink-0" />}
       />
-      <SignOutButton label={labels.logout} compact icon={<SignOut size={18} weight="fill" />} />
-    </div>
-  );
-
-  const identity = (
-    <div className="flex min-w-0 items-center gap-2.5 px-2 py-2">
-      <DashAvatar name={displayName} photoUrl={photoUrl} />
-      <p className="min-w-0 flex-1 truncate text-sm font-medium">{displayName}</p>
     </div>
   );
 
@@ -146,20 +172,20 @@ export function DashboardShell({
         </Link>
         <button
           type="button"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-paper hover:bg-void"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-paper hover:bg-void"
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={open ? labels.close : labels.menu}
           onClick={() => setOpen(true)}
         >
-          <List size={20} weight="bold" />
+          <List size={20} weight="regular" />
         </button>
       </header>
 
       {open ? (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-paper/20 lg:hidden"
+          className="fixed inset-0 z-40 bg-paper/25 lg:hidden"
           aria-label={labels.close}
           onClick={() => setOpen(false)}
         />
@@ -168,52 +194,51 @@ export function DashboardShell({
       <div
         id={panelId}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[min(19.5rem,88vw)] flex-col border-r border-line bg-void-2 pt-[env(safe-area-inset-top)] shadow-[8px_0_32px_-18px_rgba(7,26,49,0.35)] lg:hidden",
+          "fixed inset-y-0 left-0 z-50 flex w-[min(17.5rem,88vw)] flex-col border-r border-line bg-void-2 pt-[env(safe-area-inset-top)] shadow-[8px_0_32px_-18px_rgba(7,26,49,0.28)] lg:hidden",
           open ? "translate-x-0" : "-translate-x-full",
         )}
         aria-hidden={!open}
         {...(!open ? { inert: true } : {})}
         style={{ transition: "transform 180ms ease" }}
       >
-        <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 px-2 sm:px-3">
-          <div className="min-w-0 flex-1">{identity}</div>
+        <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-3">
+          <BrandWordmark className="truncate text-[1.25rem]" />
           <button
             type="button"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-paper"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-paper hover:bg-void"
             aria-label={labels.close}
             tabIndex={open ? 0 : -1}
             onClick={() => setOpen(false)}
           >
-            <X size={18} weight="bold" />
+            <X size={18} weight="regular" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
-          {nav}
-        </div>
-        <div className="border-t border-line px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {footer}
+        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4">{mainNav}</div>
+        <div className="border-t border-line px-2.5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {account}
         </div>
       </div>
 
-      <aside className="hidden h-full w-[15.75rem] shrink-0 flex-col border-r border-line bg-void-2 px-3 py-4 lg:flex">
-        <Link href="/dashboard" className="mb-5 inline-flex px-2">
-          <BrandWordmark className="text-[1.45rem]" />
-        </Link>
-        {identity}
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">{nav}</div>
-        <div className="mt-auto border-t border-line pt-3">{footer}</div>
+      <aside className="hidden h-full w-[15.5rem] shrink-0 flex-col border-r border-line bg-void-2 lg:flex">
+        <div className="flex h-14 shrink-0 items-center border-b border-line px-4">
+          <Link href="/dashboard" className="inline-flex min-w-0">
+            <BrandWordmark className="text-[1.35rem]" />
+          </Link>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4">{mainNav}</div>
+        <div className="mt-auto border-t border-line px-2.5 py-3">{account}</div>
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <div className="min-h-0 min-w-0 flex-1 overflow-x-clip overflow-y-auto p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 lg:p-5">
-          <div className="mx-auto flex w-full min-w-0 max-w-[88rem] flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start lg:gap-5">
-            <div className="dash-stage dash-canvas min-w-0 flex-1 p-3 text-start sm:p-6 lg:p-7">
+        <div className="min-h-0 min-w-0 flex-1 overflow-x-clip overflow-y-auto p-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3 lg:p-4">
+          <div className="mx-auto flex w-full min-w-0 max-w-[90rem] flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start lg:gap-4">
+            <div className="dash-stage dash-canvas min-w-0 flex-1 px-4 py-5 text-start sm:px-6 sm:py-6 lg:px-8 lg:py-7">
               {children}
             </div>
             {rail ? (
               <DashRightRail
                 rail={rail}
-                className="min-w-0 lg:sticky lg:top-0 lg:w-[18.5rem] lg:shrink-0"
+                className="min-w-0 px-3 sm:px-0 lg:sticky lg:top-3 lg:w-[17.5rem] lg:shrink-0"
               />
             ) : null}
           </div>
@@ -232,13 +257,13 @@ function DashAvatar({ name, photoUrl }: { name: string; photoUrl?: string | null
       <img
         src={photoUrl}
         alt=""
-        className="size-8 shrink-0 rounded-full object-cover"
+        className="size-8 shrink-0 rounded-full object-cover ring-1 ring-line"
         onError={() => setBroken(true)}
       />
     );
   }
   return (
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-signal/15 text-xs font-semibold text-paper">
+    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-mist text-xs font-semibold text-paper ring-1 ring-line">
       {letter}
     </span>
   );
@@ -249,22 +274,31 @@ function SideLink({
   label,
   Icon,
   on,
+  onNavigate,
 }: {
   href: string;
   label: string;
   Icon: typeof House;
   on: boolean;
+  onNavigate?: () => void;
 }) {
   return (
     <Link
       href={href}
       prefetch={false}
+      onClick={onNavigate}
       className={cn(
-        "flex min-h-10 min-w-0 items-center gap-2.5 rounded-xl px-2.5 text-sm",
-        on ? "bg-signal/15 font-medium text-paper" : "text-dim hover:bg-void hover:text-paper",
+        "group relative flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
+        on ? "bg-mist font-medium text-paper" : "text-dim hover:bg-void hover:text-paper",
       )}
     >
-      <Icon size={18} weight="fill" className="shrink-0" />
+      <span
+        className={cn(
+          "absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-signal transition-opacity",
+          on ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <Icon size={18} weight="regular" className="shrink-0" />
       <span className="truncate">{label}</span>
     </Link>
   );

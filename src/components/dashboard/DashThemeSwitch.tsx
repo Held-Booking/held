@@ -67,7 +67,7 @@ export function DashThemeSwitch({
               selected === option.id && "bg-void-2 text-paper shadow-sm",
             )}
           >
-            <option.Icon size={16} weight="fill" />
+            <option.Icon size={16} weight="regular" />
           </button>
         ))}
       </div>
