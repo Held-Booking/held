@@ -30,6 +30,9 @@ function repeatCopy(kind: RepeatKind | null | undefined, copy: Messages["book"])
   return "";
 }
 
+const emptyPanel =
+  "held-shell mt-4 rounded-2xl border border-line/60 px-4 py-6 text-sm leading-relaxed text-dim";
+
 export function BookingSurface({
   page,
   lang,
@@ -423,9 +426,7 @@ export function BookingSurface({
           </p>
           <p className="mt-2 text-base font-medium">{copy.choose}</p>
           {page.packages.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-              {copy.noPackages}
-            </p>
+            <p className={emptyPanel}>{copy.noPackages}</p>
           ) : (
             <>
               {categoryTabs.length > 0 ? (
@@ -524,9 +525,7 @@ export function BookingSurface({
           </p>
           <p className="mt-2 text-base font-medium">{copy.pickDay}</p>
           {page.days.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-              {copy.noDays}
-            </p>
+            <p className={emptyPanel}>{copy.noDays}</p>
           ) : (
             <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {page.days.map((item) => {
@@ -563,12 +562,15 @@ export function BookingSurface({
             {fill(copy.timesIn, { zone: page.timezone })}
           </p>
           {slotsLoading ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-              {copy.loading}
-            </p>
+            <p className={emptyPanel}>{copy.loading}</p>
           ) : slots.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
+            <p className={emptyPanel}>
               {copy.noTimes}
+              {page.days.length > 0 ? (
+                <span className="mt-2 block text-paper/80">
+                  {copy.pickDay}
+                </span>
+              ) : null}
             </p>
           ) : (
             <div className="mt-4 grid grid-cols-3 gap-2">
@@ -717,7 +719,7 @@ export function BookingSurface({
                   </label>
                 </div>
               ) : (
-                <p className="rounded-[1.35rem] border border-dashed border-line px-4 py-6 text-center text-sm text-dim">
+                <p className={`${emptyPanel} text-center`}>
                   {page.isDemo ? (
                     <>
                       {copy.demoOnly}
@@ -827,9 +829,7 @@ export function BookingSurface({
               ) : null}
             </div>
           ) : (
-            <p className="mt-4 rounded-[1.35rem] border border-dashed border-line px-4 py-6 text-sm text-dim">
-              {copy.pickFirst}
-            </p>
+            <p className={emptyPanel}>{copy.pickFirst}</p>
           )}
         </section>
       </div>

@@ -60,6 +60,27 @@ export default async function HowItWorksPage() {
           </p>
         </Reveal>
 
+        <Reveal delay={0.03} className="mt-8">
+          <ol className="grid gap-3 sm:grid-cols-3">
+            {[
+              { step: "1", title: "Share your link", body: "Send your Held page in chat, email, or bio." },
+              { step: "2", title: "They choose and pay", body: "Service, date, time, and deposit in one flow." },
+              { step: "3", title: "The date is held", body: "Deposit confirms the booking. You get on with the work." },
+            ].map((item) => (
+              <li
+                key={item.step}
+                className="held-shell rounded-[1.25rem] px-4 py-5 text-start sm:px-5"
+              >
+                <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
+                  {item.step}
+                </p>
+                <p className="mt-2 text-base font-medium text-paper">{item.title}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-dim">{item.body}</p>
+              </li>
+            ))}
+          </ol>
+        </Reveal>
+
         <Reveal delay={0.05} className="mt-10 space-y-8 text-sm leading-relaxed text-dim sm:text-base">
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">

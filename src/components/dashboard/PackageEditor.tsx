@@ -138,8 +138,13 @@ export function PackageEditor({
 
       <ul className="mt-8 space-y-3">
         {initial.length === 0 ? (
-          <li className="rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-            No {terms.packages.toLowerCase()} yet. Add the first one below.
+          <li className="held-shell rounded-2xl border border-line/60 px-4 py-6 text-sm text-dim">
+            <p>
+              No {terms.packages.toLowerCase()} yet. Add the first one below.
+            </p>
+            <p className="mt-2 text-xs font-medium text-signal">
+              Use a template or start from scratch in the form below.
+            </p>
           </li>
         ) : (
           initial.map((item) => (

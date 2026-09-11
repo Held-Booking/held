@@ -256,6 +256,7 @@ export async function completeOnboarding(formData: FormData) {
 
   const headerStore = await headers();
   const detected = detectCountry({
+    formCountry: String(formData.get("country") ?? ""),
     timezone: String(formData.get("timezone") ?? ""),
     headerCountry:
       headerStore.get("x-vercel-ip-country") || headerStore.get("cf-ipcountry"),

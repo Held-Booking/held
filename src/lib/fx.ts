@@ -68,10 +68,16 @@ export function chargeCurrencyForClient(input: {
 }) {
   const studio = input.studioCurrency.toUpperCase();
   const client = currencyForCountry(input.clientCountry);
-  if (!client || client === studio) return studio;
-  if (PAYSTACK_CHARGE_CURRENCIES.has(client)) return client;
+  // Prefer the client's currency when Paystack can charge it; otherwise
+  // fall back to USD (covers CI/XOF studios — Paystack has no XOF charge).
+  const preferred =
+    client && PAYSTACK_CHARGE_CURRENCIES.has(client)
+      ? client
+      : studio;
+  if (PAYSTACK_CHARGE_CURRENCIES.has(preferred)) return preferred;
   if (PAYSTACK_CHARGE_CURRENCIES.has("USD")) return "USD";
-  return studio;
+  if (PAYSTACK_CHARGE_CURRENCIES.has(studio)) return studio;
+  return "USD";
 }
 
 export function displayCurrencyForClient(input: {
