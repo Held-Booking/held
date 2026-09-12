@@ -107,7 +107,7 @@ export const loadVendor = cache(async () => {
   return { supabase, user, profile, payout, schemaError };
 });
 
-export async function requireVendor() {
+export const requireVendor = cache(async () => {
   const { supabase, user, profile, payout } = await loadVendor();
   if (!user) redirect("/login");
   if (!profile) redirect("/onboarding");
@@ -153,4 +153,4 @@ export async function requireVendor() {
   };
 
   return { supabase, user, profile: vendor };
-}
+});

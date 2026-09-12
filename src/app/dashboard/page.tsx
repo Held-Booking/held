@@ -1,8 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { after } from "next/server";
 import { CopyDraft } from "@/components/dashboard/CopyDraft";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
-import { HomeStats } from "@/components/dashboard/HomeStats";
+import nextDynamic from "next/dynamic";
+
+const HomeStats = nextDynamic(
+  () =>
+    import("@/components/dashboard/HomeStats").then((mod) => mod.HomeStats),
+  {
+    loading: () => (
+      <div className="mt-6 h-64 animate-pulse rounded-[1.5rem] bg-mist" aria-hidden />
+    ),
+  },
+);
 import {
   dashCsv,
   parseDashRange,
@@ -43,23 +54,25 @@ export default async function DashboardHomePage({
   const dayStart = instantFromZoned(todayId, 0, timezone);
   const dayEnd = instantFromZoned(addCalendarDays(todayId, 1), 0, timezone);
 
-  const googleBackfill =
-    profile.google_refresh_token && isServiceRoleConfigured()
-      ? (async () => {
-          try {
-            const { createAdminSupabase } = await import("@/lib/supabase/admin");
-            const { backfillUpcomingGoogle } = await import("@/lib/meeting");
-            await backfillUpcomingGoogle(createAdminSupabase(), user.id);
-          } catch {
-            // Home still renders if Google write fails.
-          }
-        })()
-      : Promise.resolve();
+  // Never block home paint on Google Calendar writes.
+  if (profile.google_refresh_token && isServiceRoleConfigured()) {
+    const vendorId = user.id;
+    after(async () => {
+      try {
+        const { createAdminSupabase } = await import("@/lib/supabase/admin");
+        const { backfillUpcomingGoogle } = await import("@/lib/meeting");
+        await backfillUpcomingGoogle(createAdminSupabase(), vendorId);
+      } catch {
+        // Soft fail — home already painted.
+      }
+    });
+  }
 
   const [
     { count: packageCount },
     { count: hourCount },
     { count: todayCount },
+    rangeRows,
   ] = await Promise.all([
     supabase
       .from("services")
@@ -76,17 +89,15 @@ export default async function DashboardHomePage({
       .eq("status", "confirmed")
       .gte("starts_at", dayStart.toISOString())
       .lt("starts_at", dayEnd.toISOString()),
-    googleBackfill,
+    range
+      ? loadDashBookings(
+          supabase,
+          user.id,
+          range.start.toISOString(),
+          range.end.toISOString(),
+        )
+      : Promise.resolve([] as DashBooking[]),
   ]);
-
-  const rangeRows = range
-    ? await loadDashBookings(
-        supabase,
-        user.id,
-        range.start.toISOString(),
-        range.end.toISOString(),
-      )
-    : [];
   const summary = range ? summarizeDash(rangeRows, range, timezone) : null;
   const csv = range
     ? dashCsv(rangeRows, timezone, currency, formatWhen, formatMoney)

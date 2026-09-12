@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { DashboardShell, type DashLabels } from "@/components/dashboard/DashboardShell";
+import { DashRightRail } from "@/components/dashboard/DashRightRail";
 import { SetupNotice } from "@/components/dashboard/SetupNotice";
 import { ReviewPrompt } from "@/components/dashboard/ReviewPrompt";
 import { proTerms } from "@/lib/terms";
@@ -11,7 +13,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
 import { loadVendor, requireVendor } from "@/lib/supabase/vendor";
 import { shouldAskHeldReview } from "@/lib/reviews";
-import { sessionNeedsMfa } from "@/lib/mfa";
 import { getDashTheme } from "@/lib/theme-server";
 import { redirect } from "next/navigation";
 
@@ -34,7 +35,6 @@ export default async function DashboardLayout({
         displayName="Held"
         pageHref="/"
         theme={theme}
-        rail={null}
       >
         <SetupNotice
           title="Keys missing"
@@ -54,7 +54,6 @@ export default async function DashboardLayout({
         displayName="Held"
         pageHref="/"
         theme={theme}
-        rail={null}
       >
         <SetupNotice
           title="Tables missing"
@@ -66,44 +65,35 @@ export default async function DashboardLayout({
 
   if (!profile?.slug) redirect("/onboarding");
 
+  // requireVendor is request-cached and already enforces MFA.
   const vendor = await requireVendor();
-  if (await sessionNeedsMfa(vendor.supabase)) {
-    redirect("/login/verify");
-  }
   const terms = proTerms(vendor.profile.booking_terms);
   const navLabels = {
     ...labels,
     packages: terms.packages,
     bookings: terms.bookings,
   };
-  const [rail, reviewPrompt] = await Promise.all([
-    loadDashRail({
-      supabase: vendor.supabase,
-      profile: vendor.profile,
-      labels: {
-        yourPage: t.dash.yourPage,
-        view: t.dash.view,
-        copy: t.dash.copy,
-        copied: t.dash.copied,
-        share: t.dash.share,
-        shareEmail: t.dash.shareEmail,
-        getStarted: t.dash.getStarted,
-        done: t.dash.done,
-        open: t.dash.open,
-        next: t.dash.next,
-        help: t.footer.help,
-        upgrade: t.dash.upgrade,
-        addPackage: t.dash.addPackage,
-        setHours: t.dash.setHours,
-        addBank: t.dash.addBank,
-        connectGoogle: t.dash.connectGoogle,
-        addWa: t.dash.addWa,
-        addLock: t.dash.addLock,
-        billing: t.dash.billing,
-      },
-    }),
-    shouldAskHeldReview(vendor.supabase, vendor.user.id),
-  ]);
+  const railLabels = {
+    yourPage: t.dash.yourPage,
+    view: t.dash.view,
+    copy: t.dash.copy,
+    copied: t.dash.copied,
+    share: t.dash.share,
+    shareEmail: t.dash.shareEmail,
+    getStarted: t.dash.getStarted,
+    done: t.dash.done,
+    open: t.dash.open,
+    next: t.dash.next,
+    help: t.footer.help,
+    upgrade: t.dash.upgrade,
+    addPackage: t.dash.addPackage,
+    setHours: t.dash.setHours,
+    addBank: t.dash.addBank,
+    connectGoogle: t.dash.connectGoogle,
+    addWa: t.dash.addWa,
+    addLock: t.dash.addLock,
+    billing: t.dash.billing,
+  };
 
   return (
     <DashboardShell
@@ -113,16 +103,71 @@ export default async function DashboardLayout({
       photoUrl={vendor.profile.logo_url}
       pageHref={`/book/${vendor.profile.slug}`}
       theme={theme}
-      rail={rail}
+      railSlot={
+        <Suspense fallback={<RailFallback />}>
+          <DashRailSlot
+            labels={railLabels}
+            supabase={vendor.supabase}
+            profile={vendor.profile}
+          />
+        </Suspense>
+      }
     >
       {children}
-      {reviewPrompt.ask ? (
-        <ReviewPrompt
-          key={reviewPrompt.at ?? "held-review"}
+      <Suspense fallback={null}>
+        <ReviewPromptSlot
+          supabase={vendor.supabase}
+          vendorId={vendor.user.id}
           displayName={vendor.profile.display_name || ""}
         />
-      ) : null}
+      </Suspense>
     </DashboardShell>
+  );
+}
+
+async function DashRailSlot({
+  labels,
+  supabase,
+  profile,
+}: {
+  labels: Parameters<typeof loadDashRail>[0]["labels"];
+  supabase: Awaited<ReturnType<typeof requireVendor>>["supabase"];
+  profile: Awaited<ReturnType<typeof requireVendor>>["profile"];
+}) {
+  const rail = await loadDashRail({ supabase, profile, labels });
+  return (
+    <DashRightRail
+      rail={rail}
+      className="min-w-0 px-3 sm:px-0 lg:sticky lg:top-3 lg:w-[17.5rem] lg:shrink-0"
+    />
+  );
+}
+
+async function ReviewPromptSlot({
+  supabase,
+  vendorId,
+  displayName,
+}: {
+  supabase: Awaited<ReturnType<typeof requireVendor>>["supabase"];
+  vendorId: string;
+  displayName: string;
+}) {
+  const reviewPrompt = await shouldAskHeldReview(supabase, vendorId);
+  if (!reviewPrompt.ask) return null;
+  return (
+    <ReviewPrompt
+      key={reviewPrompt.at ?? "held-review"}
+      displayName={displayName}
+    />
+  );
+}
+
+function RailFallback() {
+  return (
+    <aside
+      className="hidden min-h-[12rem] min-w-0 animate-pulse rounded-2xl bg-mist lg:sticky lg:top-3 lg:block lg:w-[17.5rem] lg:shrink-0"
+      aria-hidden
+    />
   );
 }
 
