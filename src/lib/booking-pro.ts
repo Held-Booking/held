@@ -58,6 +58,13 @@ export async function cancelVendorBooking(
     // Zoom delete can fail without undoing cancel.
   }
 
+  try {
+    const { notifyBookingCancelled } = await import("@/lib/booking-mail");
+    await notifyBookingCancelled(bookingId);
+  } catch {
+    // Cancel still stands if mail does not send.
+  }
+
   return { ok: true as const };
 }
 
@@ -76,7 +83,7 @@ export async function rescheduleVendorBooking(
 
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, vendor_id, service_id, status, services(duration_min)")
+    .select("id, vendor_id, service_id, status, starts_at, services(duration_min)")
     .eq("id", input.bookingId)
     .maybeSingle();
 
@@ -86,6 +93,8 @@ export async function rescheduleVendorBooking(
   if (booking.status !== "confirmed") {
     return { ok: false as const, error: "Only confirmed bookings can move." };
   }
+
+  const previousStartsAt = booking.starts_at as string;
 
   const { data: profile } = await admin
     .from("profiles")
@@ -146,5 +155,13 @@ export async function rescheduleVendorBooking(
   }
 
   await syncGoogleEvent(admin, input.bookingId);
+
+  try {
+    const { notifyBookingRescheduled } = await import("@/lib/booking-mail");
+    await notifyBookingRescheduled(input.bookingId, previousStartsAt);
+  } catch {
+    // Reschedule still stands if mail does not send.
+  }
+
   return { ok: true as const };
 }

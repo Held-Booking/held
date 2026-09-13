@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
-import { heldEmail } from "@/lib/email";
+import { heldEmail, welcomeMail } from "@/lib/email";
 import { sendMail } from "@/lib/mail";
-import { originFromHeaders } from "@/lib/origin";
+import { originFromHeaders, publicAppUrl } from "@/lib/origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   isResendConfigured,
@@ -146,10 +146,10 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
           ...heldEmail({
             subject: "Reset your Held password",
             preview: "Use this link to choose a new password. It expires soon.",
-            heading: "Choose a new password.",
-            intro: "Open the link below to set a new password for your Held account. It expires soon.",
+            heading: "Reset your password",
+            intro: "Use the button below to choose a new password for your Held account. This link expires soon.",
             cta: { label: "Reset password", href: link },
-            note: "If you did not ask for this, ignore the message. Your password stays as it is.",
+            note: "If you did not request a password reset, you can ignore this message. Your password will remain unchanged.",
           }),
         });
         sent = true;
@@ -302,6 +302,22 @@ export async function completeOnboarding(formData: FormData) {
         end_min: 18 * 60,
       })),
     );
+  }
+
+  if (isResendConfigured() && user.email) {
+    try {
+      const origin = publicAppUrl();
+      await sendMail({
+        to: user.email,
+        ...welcomeMail({
+          name: displayName,
+          pageUrl: `${origin}/book/${slug}`,
+          dashboardUrl: `${origin}/dashboard`,
+        }),
+      });
+    } catch {
+      // Onboarding still completes if welcome mail does not send.
+    }
   }
 
   if (String(formData.get("after") ?? "") === "google") {
