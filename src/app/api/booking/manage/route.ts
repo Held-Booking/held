@@ -95,6 +95,12 @@ export async function POST(request: NextRequest) {
     } catch {
       // Zoom delete can fail without undoing cancel.
     }
+    try {
+      const { notifyBookingCancelled } = await import("@/lib/booking-mail");
+      await notifyBookingCancelled(booking.id as string);
+    } catch {
+      // Cancel still stands if mail does not send.
+    }
     return NextResponse.json({ ok: true });
   }
 
@@ -151,6 +157,8 @@ export async function POST(request: NextRequest) {
       ? instantFromZoned(addCalendarDays(dateId, 1), endMin - 24 * 60, timezone)
       : instantFromZoned(dateId, endMin, timezone);
 
+  const previousStartsAt = booking.starts_at as string;
+
   const { error: moved } = await admin
     .from("bookings")
     .update({
@@ -170,6 +178,14 @@ export async function POST(request: NextRequest) {
   }
 
   const calendar = await syncGoogleEvent(admin, booking.id as string);
+
+  try {
+    const { notifyBookingRescheduled } = await import("@/lib/booking-mail");
+    await notifyBookingRescheduled(booking.id as string, previousStartsAt);
+  } catch {
+    // Reschedule still stands if mail does not send.
+  }
+
   return NextResponse.json({
     ok: true,
     when: formatWhen(startsAt.toISOString(), timezone),

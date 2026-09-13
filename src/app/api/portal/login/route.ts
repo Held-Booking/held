@@ -46,11 +46,11 @@ export async function POST(request: NextRequest) {
   try {
     const mail = heldEmail({
       subject: "Your Held bookings",
-      preview: "A private link to every booking under this email. It works for 7 days.",
-      heading: "Your bookings are here.",
-      intro: "This link opens every booking under this email. No password. It works for 7 days.",
-      cta: { label: "Open your bookings", href: `${origin}/me/s/${token}` },
-      note: "If you did not ask for this, you can ignore the message.",
+      preview: "A private link to every booking under this email. Valid for 7 days.",
+      heading: "Access your bookings",
+      intro: "Use the button below to open every booking associated with this email address. No password is required. This link is valid for 7 days.",
+      cta: { label: "Open bookings", href: `${origin}/me/s/${token}` },
+      note: "If you did not request this link, you can ignore this message.",
     });
     await sendMail({
       to: email,

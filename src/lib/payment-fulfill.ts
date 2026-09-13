@@ -390,5 +390,13 @@ export async function fulfillBalance(input: {
     { onConflict: "stripe_id" },
   );
   if (payError) return { ok: false as const, error: payError.message };
+
+  try {
+    const { notifyBalancePaid } = await import("@/lib/booking-mail");
+    await notifyBalancePaid(input.bookingId, input.amountCents);
+  } catch {
+    // Balance payment still stands if mail does not send.
+  }
+
   return { ok: true as const };
 }

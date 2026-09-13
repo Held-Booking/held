@@ -176,6 +176,31 @@ export async function markPlanPastDue(input: {
     .eq("id", vendorId);
   if (error) return { ok: false as const, error: error.message };
   refresh();
+
+  try {
+    if (isResendConfigured()) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("display_name")
+        .eq("id", vendorId)
+        .maybeSingle();
+      const { data: userData } = await admin.auth.admin.getUserById(vendorId);
+      const email = userData.user?.email;
+      if (email) {
+        const { planPastDueMail } = await import("@/lib/email");
+        await sendMail({
+          to: email,
+          ...planPastDueMail({
+            name: (profile?.display_name as string) || "there",
+            billingUrl: `${publicAppUrl()}/dashboard/billing`,
+          }),
+        });
+      }
+    }
+  } catch {
+    // Past-due status still stands if mail does not send.
+  }
+
   return { ok: true as const };
 }
 
@@ -205,11 +230,11 @@ async function askHeldReview(vendorId: string) {
   await sendMail({
     to: email,
     ...heldEmail({
-      subject: "One line about Held",
-      preview: "If a booked time ended, Held will ask for one sentence.",
-      heading: "One line, if you wish.",
-      intro: `Hi ${name}. After a booked time ends, Held will ask for one sentence. Submitting it can show on bookheld.app.`,
-      cta: { label: "Open the dashboard", href: `${origin}/dashboard` },
+      subject: "A quick note about Held",
+      preview: "After a booked visit ends, Held may ask for one sentence of feedback.",
+      heading: "Share a short review",
+      intro: `Hi ${name}. After a booked visit ends, Held may ask for one sentence about your experience. If you submit it, it can appear on bookheld.app.`,
+      cta: { label: "Open dashboard", href: `${origin}/dashboard` },
     }),
   });
   await admin
