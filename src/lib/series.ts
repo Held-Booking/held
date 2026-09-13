@@ -260,7 +260,9 @@ export async function cancelRemainingSeries(
     };
   }
 
+  const confirmedIds: string[] = [];
   for (const row of rows ?? []) {
+    const wasConfirmed = row.status === "confirmed";
     await admin
       .from("bookings")
       .update({ status: "cancelled" })
@@ -276,12 +278,24 @@ export async function cancelRemainingSeries(
       },
       tokens,
     );
+    if (wasConfirmed) confirmedIds.push(row.id as string);
   }
 
   await admin
     .from("booking_series")
     .update({ status: "cancelled" })
     .eq("id", seriesId);
+
+  if (confirmedIds.length) {
+    try {
+      const { notifyBookingCancelled } = await import("@/lib/booking-mail");
+      await Promise.allSettled(
+        confirmedIds.map((id) => notifyBookingCancelled(id)),
+      );
+    } catch {
+      // Series cancel still stands if mail does not send.
+    }
+  }
 
   return { error: null as string | null, count: rows?.length ?? 0 };
 }

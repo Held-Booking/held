@@ -70,7 +70,7 @@ export function HomeStats({
       <div className="flex flex-col gap-4 border-b border-line pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
-            Performance
+            Overview
           </p>
           <h2 className="mt-1 text-lg font-medium tracking-tight lg:font-display lg:text-2xl">
             {label}
