@@ -9,6 +9,8 @@ import {
   removeFaq,
   removeQuote,
   saveAbout,
+  saveCancelPolicy,
+  saveExpectBody,
   saveHeroLine,
   updateFaq,
   updateQuote,
@@ -17,6 +19,8 @@ import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import {
   ABOUT_MAX,
   ATTRIBUTION_MAX,
+  CANCEL_POLICY_MAX,
+  EXPECT_MAX,
   FAQ_A_MAX,
   FAQ_Q_MAX,
   HERO_LINE_MAX,
@@ -47,11 +51,15 @@ const area =
 export function StorefrontEditor({
   heroLine,
   about,
+  expectBody = "",
+  cancelPolicy = "",
   quotes,
   faqs,
 }: {
   heroLine: string;
   about: string;
+  expectBody?: string;
+  cancelPolicy?: string;
   quotes: QuoteRow[];
   faqs: FaqRow[];
 }) {
@@ -121,7 +129,7 @@ export function StorefrontEditor({
       </form>
 
       <form
-        className="mt-6 space-y-3 rounded-2xl border border-line bg-void-2 p-4 text-start"
+        className="mt-6 space-y-3 rounded-2xl bg-mist/60 p-4 text-start"
         action={(formData) => run(saveAbout, formData)}
       >
         <p className="text-sm font-medium">About</p>
@@ -142,6 +150,56 @@ export function StorefrontEditor({
           className="min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
         >
           {pending ? "Saving..." : "Save about"}
+        </button>
+      </form>
+
+      <form
+        className="mt-6 space-y-3 rounded-2xl bg-mist/60 p-4 text-start"
+        action={(formData) => run(saveExpectBody, formData)}
+      >
+        <p className="text-sm font-medium">What to expect</p>
+        <label className="block text-sm text-dim">
+          How the visit works. Builds trust before they pay.
+          <textarea
+            name="expectBody"
+            maxLength={EXPECT_MAX}
+            rows={4}
+            defaultValue={expectBody}
+            placeholder="Bring references. Sessions start on time. Location is sent after the deposit."
+            className={area}
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={pending}
+          className="min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
+        >
+          {pending ? "Saving..." : "Save what to expect"}
+        </button>
+      </form>
+
+      <form
+        className="mt-6 space-y-3 rounded-2xl bg-mist/60 p-4 text-start"
+        action={(formData) => run(saveCancelPolicy, formData)}
+      >
+        <p className="text-sm font-medium">Cancellation policy</p>
+        <label className="block text-sm text-dim">
+          Shown before pay. Clients must acknowledge it.
+          <textarea
+            name="cancelPolicy"
+            maxLength={CANCEL_POLICY_MAX}
+            rows={4}
+            defaultValue={cancelPolicy}
+            placeholder="Move or cancel at least 24 hours ahead. Late cancels and no-shows keep the deposit."
+            className={area}
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={pending}
+          className="min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
+        >
+          {pending ? "Saving..." : "Save cancellation policy"}
         </button>
       </form>
 

@@ -27,6 +27,10 @@ export type VendorPagePackage = {
   durationMin: number;
   price: number;
   depositPercent: number;
+  depositShortLeadPercent: number | null;
+  shortLeadDays: number | null;
+  depositReturningPercent: number | null;
+  depositPeakPercent: number | null;
   note: string;
   location: string;
   sessionCount: number;
@@ -76,6 +80,10 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     durationMin: 120,
     price: 15000,
     depositPercent: 30,
+    depositShortLeadPercent: null,
+    shortLeadDays: null,
+    depositReturningPercent: null,
+    depositPeakPercent: null,
     note: "",
     location: "",
     sessionCount: 1,
@@ -100,6 +108,10 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     durationMin: 45,
     price: 8000,
     depositPercent: 30,
+    depositShortLeadPercent: null,
+    shortLeadDays: null,
+    depositReturningPercent: null,
+    depositPeakPercent: null,
     note: "",
     location: "",
     sessionCount: 1,
@@ -116,6 +128,10 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     durationMin: 60,
     price: 12000,
     depositPercent: 30,
+    depositShortLeadPercent: null,
+    shortLeadDays: null,
+    depositReturningPercent: null,
+    depositPeakPercent: null,
     note: "Same time each week",
     location: "",
     sessionCount: 1,
@@ -132,6 +148,10 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     durationMin: 240,
     price: 25000,
     depositPercent: 40,
+    depositShortLeadPercent: null,
+    shortLeadDays: null,
+    depositReturningPercent: null,
+    depositPeakPercent: null,
     note: "",
     location: "Your address",
     sessionCount: 1,
@@ -181,6 +201,10 @@ export function demoVendorPage(): VendorPage {
       heroLine: "Math and English for WAEC",
       about:
         "Saturday and Sunday mornings in Lagos. Small groups. The deposit holds the seat.",
+      expectBody:
+        "Bring the syllabus page you are stuck on. Sessions run on time. The deposit holds your seat.",
+      cancelPolicy:
+        "Move or cancel at least 24 hours ahead from your booking link. Late cancels and no-shows keep the deposit.",
       quotes: [
         {
           quote: "She showed up ready. My daughter stopped skipping Saturday.",
@@ -203,6 +227,8 @@ export function demoVendorPage(): VendorPage {
           a: "Yes, from the link in your mail, while the slot is still confirmed.",
         },
       ],
+      portfolio: [],
+      visitReviews: [],
     },
   };
 }
@@ -217,6 +243,8 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
   // Cookie-free so storefront data can be cached across requests.
   const supabase = createPublicSupabase();
   const profileSelects = [
+    "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body, cancel_policy, expect_body, booking_window_days",
+    "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body, cancel_policy, expect_body",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body, booking_window_days",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, hero_line, about_body",
@@ -238,6 +266,7 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
   }
 
   const selects = [
+    "id, name, duration_min, price_cents, deposit_percent, deposit_short_lead_percent, short_lead_days, deposit_returning_percent, deposit_peak_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields",
@@ -260,7 +289,14 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
     }
   }
 
-  const [{ data: hours }, categoryResult, quoteResult, faqResult] = await Promise.all([
+  const [
+    { data: hours },
+    categoryResult,
+    quoteResult,
+    faqResult,
+    portfolioResult,
+    visitReviewResult,
+  ] = await Promise.all([
     supabase.from("availability").select("weekday").eq("vendor_id", profile.id),
     supabase
       .from("service_categories")
@@ -277,6 +313,18 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
       .select("question, answer")
       .eq("vendor_id", profile.id)
       .order("sort_order", { ascending: true }),
+    supabase
+      .from("page_portfolio")
+      .select("id, image_url, caption, sort_order")
+      .eq("vendor_id", profile.id)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("visit_reviews")
+      .select("rating, body, display_name")
+      .eq("vendor_id", profile.id)
+      .eq("publish", true)
+      .order("created_at", { ascending: false })
+      .limit(8),
   ]);
 
   const categories: VendorPageCategory[] = (categoryResult.data ?? []).map(
@@ -294,6 +342,20 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
     durationMin: row.duration_min as number,
     price: (row.price_cents as number) / 100,
     depositPercent: row.deposit_percent as number,
+    depositShortLeadPercent:
+      row.deposit_short_lead_percent == null
+        ? null
+        : Number(row.deposit_short_lead_percent) || null,
+    shortLeadDays:
+      row.short_lead_days == null ? null : Number(row.short_lead_days) || null,
+    depositReturningPercent:
+      row.deposit_returning_percent == null
+        ? null
+        : Number(row.deposit_returning_percent) || null,
+    depositPeakPercent:
+      row.deposit_peak_percent == null
+        ? null
+        : Number(row.deposit_peak_percent) || null,
     note: (row.note as string) || "",
     location: (row.location as string) || "",
     sessionCount: Math.max(
@@ -367,6 +429,8 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
     storefront: {
       heroLine: ((profile.hero_line as string) || "").trim(),
       about: ((profile.about_body as string) || "").trim(),
+      expectBody: ((profile.expect_body as string) || "").trim(),
+      cancelPolicy: ((profile.cancel_policy as string) || "").trim(),
       quotes: (quoteResult.data ?? []).map((row) => ({
         quote: (row.quote as string) || "",
         attribution: (row.attribution as string) || "",
@@ -376,6 +440,16 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
         q: (row.question as string) || "",
         a: (row.answer as string) || "",
       })),
+      portfolio: (portfolioResult.error ? [] : portfolioResult.data ?? []).map((row) => ({
+        id: row.id as string,
+        imageUrl: (row.image_url as string) || "",
+        caption: (row.caption as string) || "",
+      })).filter((item) => item.imageUrl),
+      visitReviews: (visitReviewResult.error ? [] : visitReviewResult.data ?? []).map((row) => ({
+        rating: Number(row.rating) || 5,
+        body: (row.body as string) || "",
+        attribution: (row.display_name as string) || "Client",
+      })).filter((item) => item.body),
     },
   };
 }

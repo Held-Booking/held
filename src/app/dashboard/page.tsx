@@ -80,6 +80,7 @@ export default async function DashboardHomePage({
     todayRows,
     nextRows,
     rangeRows,
+    packageRows,
   ] = await Promise.all([
     supabase
       .from("services")
@@ -121,6 +122,13 @@ export default async function DashboardHomePage({
           range.end.toISOString(),
         )
       : Promise.resolve([] as DashBooking[]),
+    supabase
+      .from("services")
+      .select("id, name")
+      .eq("vendor_id", user.id)
+      .eq("active", true)
+      .order("created_at", { ascending: true })
+      .limit(8),
   ]);
   const summary = range ? summarizeDash(rangeRows, range, timezone) : null;
   const csv = range
@@ -249,7 +257,18 @@ export default async function DashboardHomePage({
       <CopyDraft
         name={(profile.display_name as string) || "Held"}
         pageUrl={pageUrl}
+        packages={(packageRows.data ?? []).map((row) => ({
+          id: row.id as string,
+          name: (row.name as string) || "Package",
+        }))}
       />
+      <p className="mt-6 text-sm text-dim">
+        <Link href="/dashboard/clients" className="text-signal hover:underline">
+          Open clients
+        </Link>
+        {" · "}
+        last visit, preferred package, balance owed.
+      </p>
     </div>
   );
 }
@@ -280,6 +299,7 @@ async function loadDashBookings(
   endIso: string,
 ): Promise<DashBooking[]> {
   const selects = [
+    "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, balance_paid_at, no_show_outcome, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, balance_paid_at, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, services(name)",
@@ -347,6 +367,11 @@ async function loadDashBookings(
         (row as { balance_paid_at?: string | null }).balance_paid_at,
       ),
       packageName: pack?.name || "Package",
+      noShowOutcome:
+        ((row as { no_show_outcome?: string | null }).no_show_outcome as
+          | string
+          | null
+          | undefined) ?? null,
     };
   });
 }
