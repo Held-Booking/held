@@ -1,5 +1,9 @@
 import type { Messages } from "@/lib/i18n";
-import { hasStorefrontBody, type Storefront } from "@/lib/storefront";
+import {
+  hasStorefrontBody,
+  normalizeStorefront,
+  type Storefront,
+} from "@/lib/storefront";
 import { cn } from "@/lib/utils";
 
 export function StorefrontBlocks({
@@ -9,39 +13,40 @@ export function StorefrontBlocks({
   storefront: Storefront;
   copy: Messages["book"];
 }) {
-  if (!hasStorefrontBody(storefront)) return null;
+  const page = normalizeStorefront(storefront);
+  if (!hasStorefrontBody(page)) return null;
 
   return (
     <div className="mt-10 space-y-10 text-start sm:mt-12">
-      {storefront.about ? (
+      {page.about ? (
         <section className="book-reveal">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             {copy.about}
           </p>
           <p className="mt-3 min-w-0 whitespace-pre-wrap break-words text-pretty text-sm leading-relaxed text-dim sm:text-[0.95rem]">
-            {storefront.about}
+            {page.about}
           </p>
         </section>
       ) : null}
 
-      {storefront.expectBody ? (
+      {page.expectBody ? (
         <section className="book-reveal">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             {copy.expect}
           </p>
           <p className="mt-3 min-w-0 whitespace-pre-wrap break-words text-pretty text-sm leading-relaxed text-dim sm:text-[0.95rem]">
-            {storefront.expectBody}
+            {page.expectBody}
           </p>
         </section>
       ) : null}
 
-      {storefront.portfolio && storefront.portfolio.length > 0 ? (
+      {page.portfolio.length > 0 ? (
         <section className="book-reveal">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             {copy.portfolio}
           </p>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-3.5">
-            {storefront.portfolio.map((item, index) => (
+            {page.portfolio.map((item, index) => (
               <li
                 key={item.id ?? `${item.imageUrl}-${index}`}
                 className="overflow-hidden rounded-2xl bg-mist"
@@ -62,14 +67,13 @@ export function StorefrontBlocks({
         </section>
       ) : null}
 
-      {(storefront.visitReviews?.length ?? 0) > 0 ||
-      storefront.quotes.length > 0 ? (
+      {page.visitReviews.length > 0 || page.quotes.length > 0 ? (
         <section className="book-reveal">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             {copy.quotes}
           </p>
           <ul className="mt-4 space-y-3">
-            {(storefront.visitReviews ?? []).map((item, index) => (
+            {page.visitReviews.map((item, index) => (
               <li
                 key={`vr-${item.attribution}-${index}`}
                 className="rounded-2xl bg-mist/80 px-4 py-3.5"
@@ -83,7 +87,7 @@ export function StorefrontBlocks({
                 <p className="mt-2 text-sm text-dim">{item.attribution}</p>
               </li>
             ))}
-            {storefront.quotes.map((item) => (
+            {page.quotes.map((item) => (
               <li
                 key={`${item.attribution}-${item.quote.slice(0, 24)}`}
                 className="rounded-2xl bg-mist/80 px-4 py-3.5"
@@ -101,24 +105,24 @@ export function StorefrontBlocks({
         </section>
       ) : null}
 
-      {storefront.cancelPolicy ? (
+      {page.cancelPolicy ? (
         <section className="book-reveal">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             {copy.policy}
           </p>
           <p className="mt-3 min-w-0 whitespace-pre-wrap break-words text-pretty text-sm leading-relaxed text-dim">
-            {storefront.cancelPolicy}
+            {page.cancelPolicy}
           </p>
         </section>
       ) : null}
 
-      {storefront.faqs.length > 0 ? (
+      {page.faqs.length > 0 ? (
         <section className="book-reveal">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             {copy.questions}
           </p>
           <div className="mt-3 divide-y divide-line/50">
-            {storefront.faqs.map((item) => (
+            {page.faqs.map((item) => (
               <details key={item.q} className="group py-1">
                 <summary
                   className={cn(

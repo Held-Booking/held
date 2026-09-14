@@ -18,6 +18,7 @@ import { meetingPlace } from "@/lib/meeting-kind";
 import { moneyLabel, type ClientQuote } from "@/lib/fx";
 import { isRepeating, type RepeatKind } from "@/lib/series-kind";
 import type { VendorPage } from "@/lib/vendor-page";
+import { normalizeStorefront } from "@/lib/storefront";
 import { cn, formatMoney } from "@/lib/utils";
 
 type SeriesDate = { date: string; start: string; when: string };
@@ -53,6 +54,7 @@ export function BookingSurface({
   initialPkg?: string;
   initialDate?: string;
 }) {
+  const storefront = normalizeStorefront(page.storefront);
   const [pkg, setPkg] = useState(initialPkg || page.packages[0]?.id || "");
   const [cat, setCat] = useState("all");
   const [day, setDay] = useState(initialDate || page.days[0]?.id || "");
@@ -65,7 +67,7 @@ export function BookingSurface({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [policyOk, setPolicyOk] = useState(!page.storefront.cancelPolicy);
+  const [policyOk, setPolicyOk] = useState(!storefront.cancelPolicy);
   const [payError, setPayError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -423,14 +425,14 @@ export function BookingSurface({
             {page.name}
           </p>
           <h1 className="mt-2 max-w-full break-words font-display text-[clamp(1.85rem,6.2vw,3.35rem)] leading-[1.05] tracking-[-0.02em]">
-            {page.storefront.heroLine || page.name}
+            {storefront.heroLine || page.name}
           </h1>
           <p className="mt-4 max-w-full text-pretty break-words text-sm font-normal leading-relaxed text-dim sm:max-w-sm sm:text-base">
             {page.blurb}
           </p>
         </header>
 
-        <StorefrontBlocks storefront={page.storefront} copy={copy} />
+        <StorefrontBlocks storefront={storefront} copy={copy} />
 
         <section className="book-reveal mt-11 text-center sm:mt-12">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
@@ -821,13 +823,13 @@ export function BookingSurface({
                   ))}
                 </div>
               ) : null}
-              {page.storefront.cancelPolicy ? (
+              {storefront.cancelPolicy ? (
                 <div className="space-y-3 rounded-[1.5rem] bg-mist/70 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-signal">
                     {copy.policy}
                   </p>
                   <p className="whitespace-pre-wrap text-sm leading-relaxed text-dim">
-                    {page.storefront.cancelPolicy}
+                    {storefront.cancelPolicy}
                   </p>
                   <label className="flex items-start gap-3 text-sm text-paper">
                     <input

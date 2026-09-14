@@ -58,14 +58,31 @@ export const EMPTY_STOREFRONT: Storefront = {
   visitReviews: [],
 };
 
-export function hasStorefrontBody(storefront: Storefront) {
+/** Normalize partial/cached storefront shapes so render never crashes. */
+export function normalizeStorefront(
+  raw: Partial<Storefront> | null | undefined,
+): Storefront {
+  return {
+    heroLine: (raw?.heroLine ?? "").trim(),
+    about: (raw?.about ?? "").trim(),
+    expectBody: (raw?.expectBody ?? "").trim(),
+    cancelPolicy: (raw?.cancelPolicy ?? "").trim(),
+    quotes: Array.isArray(raw?.quotes) ? raw.quotes : [],
+    faqs: Array.isArray(raw?.faqs) ? raw.faqs : [],
+    portfolio: Array.isArray(raw?.portfolio) ? raw.portfolio : [],
+    visitReviews: Array.isArray(raw?.visitReviews) ? raw.visitReviews : [],
+  };
+}
+
+export function hasStorefrontBody(storefront: Storefront | Partial<Storefront>) {
+  const page = normalizeStorefront(storefront);
   return Boolean(
-    storefront.about.trim() ||
-      storefront.expectBody.trim() ||
-      storefront.cancelPolicy.trim() ||
-      storefront.quotes.length > 0 ||
-      storefront.faqs.length > 0 ||
-      storefront.portfolio.length > 0 ||
-      storefront.visitReviews.length > 0,
+    page.about ||
+      page.expectBody ||
+      page.cancelPolicy ||
+      page.quotes.length > 0 ||
+      page.faqs.length > 0 ||
+      page.portfolio.length > 0 ||
+      page.visitReviews.length > 0,
   );
 }
