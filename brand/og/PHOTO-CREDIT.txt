@@ -1,4 +1,6 @@
 portrait-hd.jpg
-Source: Unsplash — https://unsplash.com/photos/1506956191951-7a88da4435e5
-License: Unsplash License (free for commercial use; not AI-generated)
-Used for Held OG / link-card banner (1200×630).
+Source: Unsplash — https://unsplash.com/photos/1611432579699-484f7990b127
+License: Unsplash License (free for commercial use; real photograph, not AI-generated)
+Used as the human subject in the Held OG / link-card banner (1200×630).
+Layout (weekmark, cards, abstract ground) matches the previous Held share image;
+only the portrait was replaced.
