@@ -229,7 +229,18 @@ export async function verifyMfaRecovery(formData: FormData): Promise<Ok> {
     );
     return { error: "That recovery code is wrong or already used." };
   }
-  await adminDeleteTotpFactors(user.id);
+  const removed = await adminDeleteTotpFactors(user.id);
+  if (!removed) {
+    securityLog(
+      "mfa_recovery_factor_delete_failed",
+      { user: fingerprint(user.id) },
+      "error",
+    );
+    return {
+      error:
+        "Could not turn off the authenticator app. Try again. If you stay locked out, contact support — that recovery code was used.",
+    };
+  }
   await clearRecoveryCodes(user.id);
   await supabase.auth.refreshSession();
   redirect(await afterAuthPath(supabase));

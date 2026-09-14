@@ -161,20 +161,13 @@ export async function fulfillPayment(input: {
   }
 
   if (!holdIsLive(booking.hold_until, booking.created_at)) {
+    // Paystack may settle after the on-page hold ends (bank transfer). Money
+    // already cleared — keep the pending row and confirm if the slot is free.
     securityLog(
-      "fulfill_reject_expired_hold",
+      "fulfill_expired_hold_after_pay",
       { bookingId: input.bookingId },
       "warn",
     );
-    await admin
-      .from("bookings")
-      .update({ status: "cancelled" })
-      .eq("id", booking.id)
-      .eq("status", "pending");
-    return {
-      ok: false as const,
-      error: "This hold ended before payment cleared.",
-    };
   }
 
   const group = await pendingHoldGroup(
@@ -190,15 +183,14 @@ export async function fulfillPayment(input: {
       sum + Math.max(0, Number(row.deposit_cents ?? booking.deposit_cents ?? 0)),
     0,
   );
-  // Prefer DB deposit; fall back to caller hint only when rows lack deposit_cents.
+  // Prefer the amount we asked Paystack to charge (may be FX). Fall back to
+  // studio-currency deposit sum only when metadata has no charge amount.
   const requiredCents =
-    depositDue > 0
-      ? depositDue
-      : typeof input.expectedCents === "number" &&
-          Number.isFinite(input.expectedCents) &&
-          input.expectedCents > 0
-        ? input.expectedCents
-        : 0;
+    typeof input.expectedCents === "number" &&
+    Number.isFinite(input.expectedCents) &&
+    input.expectedCents > 0
+      ? input.expectedCents
+      : depositDue;
 
   if (requiredCents > 0 && input.amountCents + 2 < requiredCents) {
     securityLog(
@@ -216,18 +208,33 @@ export async function fulfillPayment(input: {
     };
   }
 
-  if (await hasLiveOverlap(admin, booking, ids)) {
-    securityLog(
-      "fulfill_reject_overlap",
-      { bookingId: input.bookingId },
-      "warn",
-    );
-    return {
-      ok: false as const,
-      error:
-        "That time was taken. Contact the professional for a refund if you were charged.",
-    };
+  for (const member of members) {
+    if (await hasLiveOverlap(admin, member, ids)) {
+      securityLog(
+        "fulfill_reject_overlap",
+        { bookingId: member.id },
+        "warn",
+      );
+      return {
+        ok: false as const,
+        error:
+          "That time was taken. Contact the professional for a refund if you were charged.",
+      };
+    }
   }
+
+  // Record payment before confirm so retries can finish confirm if a later update fails.
+  const { error: payError } = await admin.from("payments").upsert(
+    {
+      booking_id: input.bookingId,
+      stripe_id: input.reference,
+      amount_cents: input.amountCents,
+      status: "paid",
+      provider: input.provider,
+    },
+    { onConflict: "stripe_id" },
+  );
+  if (payError) return { ok: false as const, error: payError.message };
 
   for (const id of ids) {
     const { data: updated, error } = await admin
@@ -239,6 +246,13 @@ export async function fulfillPayment(input: {
       .maybeSingle();
     if (error) return { ok: false as const, error: error.message };
     if (!updated) {
+      // Already confirmed in a prior attempt — continue.
+      const { data: already } = await admin
+        .from("bookings")
+        .select("id, status")
+        .eq("id", id)
+        .maybeSingle();
+      if (already?.status === "confirmed") continue;
       securityLog("fulfill_reject_race", { bookingId: id }, "warn");
       return {
         ok: false as const,
@@ -246,19 +260,6 @@ export async function fulfillPayment(input: {
       };
     }
   }
-
-  const { error: payError } = await admin.from("payments").upsert(
-    {
-      booking_id: input.bookingId,
-      stripe_id: input.reference,
-      amount_cents: input.amountCents,
-      status: "paid",
-      provider: input.provider,
-    },
-    { onConflict: "stripe_id" },
-  );
-
-  if (payError) return { ok: false as const, error: payError.message };
 
   for (const id of ids) {
     try {
@@ -369,14 +370,13 @@ export async function fulfillBalance(input: {
     0,
     Number(pack?.price_cents ?? 0) - Number(booking.deposit_cents ?? 0),
   );
+  // Prefer charged amount from Paystack metadata (FX-safe).
   const required =
-    restDue > 0
-      ? restDue
-      : typeof input.expectedCents === "number" &&
-          Number.isFinite(input.expectedCents) &&
-          input.expectedCents > 0
-        ? input.expectedCents
-        : 0;
+    typeof input.expectedCents === "number" &&
+    Number.isFinite(input.expectedCents) &&
+    input.expectedCents > 0
+      ? input.expectedCents
+      : restDue;
 
   if (required > 0 && input.amountCents + 2 < required) {
     securityLog(

@@ -8,8 +8,11 @@ import { HoldTimer } from "@/components/booking/HoldTimer";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { holdDeadline } from "@/lib/hold";
 import { intakeReady } from "@/lib/intake";
+import { isPeakSlot, resolveDeposit } from "@/lib/deposit-rules";
 import { depositAmount } from "@/lib/money";
 import { phoneLooksValid } from "@/lib/phone";
+import { timeToMinutes } from "@/lib/schedule";
+import { instantFromZoned } from "@/lib/timezone";
 import type { TimeSlot } from "@/lib/slots";
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import type { Locale, Messages } from "@/lib/i18n";
@@ -162,9 +165,43 @@ export function BookingSurface({
   const repeating =
     page.growth && isRepeating(selected?.repeatKind, selected?.repeatCount ?? 1);
   const visitCount = repeating ? (series?.count ?? selected?.repeatCount ?? 1) : 1;
-  const deposit = selected
-    ? depositAmount(selected.price, selected.depositPercent) * visitCount
-    : 0;
+  const depositPreview = (() => {
+    if (!selected) return { amount: 0, percent: 0 };
+    if (!day || !slot) {
+      return {
+        amount: depositAmount(selected.price, selected.depositPercent) * visitCount,
+        percent: selected.depositPercent,
+      };
+    }
+    try {
+      const startMin = timeToMinutes(slot);
+      const startsAt = instantFromZoned(day, startMin, page.timezone);
+      const hoursUntilStart =
+        (startsAt.getTime() - Date.now()) / (60 * 60 * 1000);
+      const resolved = resolveDeposit({
+        priceCents: Math.round(selected.price * 100),
+        depositPercent: selected.depositPercent,
+        depositShortLeadPercent: selected.depositShortLeadPercent,
+        shortLeadDays: selected.shortLeadDays,
+        depositReturningPercent: selected.depositReturningPercent,
+        depositPeakPercent: selected.depositPeakPercent,
+        hoursUntilStart,
+        isReturning: false,
+        isPeak: isPeakSlot(startsAt, page.timezone),
+      });
+      return {
+        amount: (resolved.cents / 100) * visitCount,
+        percent: resolved.percent,
+      };
+    } catch {
+      return {
+        amount: depositAmount(selected.price, selected.depositPercent) * visitCount,
+        percent: selected.depositPercent,
+      };
+    }
+  })();
+  const deposit = depositPreview.amount;
+  const depositPercentShown = depositPreview.percent;
   const rest = selected
     ? Math.max(0, selected.price * visitCount - deposit)
     : 0;
@@ -625,12 +662,12 @@ export function BookingSurface({
                 <p className="mt-3 text-sm text-dim">
                   {repeating
                     ? fill(copy.seriesNow, {
-                        percent: selected.depositPercent,
+                        percent: depositPercentShown,
                         count: visitCount,
                         name: page.name,
                       })
                     : fill(copy.percentNow, {
-                        percent: selected.depositPercent,
+                        percent: depositPercentShown,
                         name: page.name,
                       })}
                   {rest > 0

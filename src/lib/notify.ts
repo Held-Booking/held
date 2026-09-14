@@ -230,5 +230,30 @@ export async function notifyBooking(bookingId: string) {
     );
   }
 
-  await Promise.allSettled([...waJobs, ...jobs]);
+  const mailJobs = [...waJobs, ...jobs];
+  if (mailJobs.length === 0) return;
+
+  const results = await Promise.allSettled(mailJobs);
+  const anyOk = results.some((result) => {
+    if (result.status !== "fulfilled") return false;
+    const value = result.value;
+    if (value === false) return false;
+    if (
+      value &&
+      typeof value === "object" &&
+      "ok" in value &&
+      (value as { ok?: boolean }).ok === false
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  // Claim stamped notified_at before send. Release on total failure so retry can run.
+  if (!anyOk) {
+    await admin
+      .from("bookings")
+      .update({ notified_at: null })
+      .eq("id", bookingId);
+  }
 }
