@@ -67,7 +67,7 @@ export function HomeStats({
 
   return (
     <section className="mt-8">
-      <div className="flex flex-col gap-4 border-b border-line pb-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
             Overview
@@ -162,9 +162,12 @@ export function HomeStats({
 
       <p className="mt-4 text-xs text-dim">
         Taken in is deposits plus rest paid, by visit date. Pending stays off the count.
+        {summary.recoveredDepositCents > 0
+          ? ` No-shows kept ${formatMoney(summary.recoveredDepositCents / 100, currency)} in deposits.`
+          : ""}
       </p>
 
-      <ul className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line xl:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Card
           label="Taken in"
           value={formatMoney(summary.takenInCents / 100, currency)}
@@ -220,7 +223,7 @@ function Card({
   hint?: string;
 }) {
   return (
-    <li className="min-w-0 bg-void-2 p-3 sm:p-4 md:text-start">
+    <li className="min-w-0 rounded-2xl bg-mist/70 p-3 sm:p-4 md:text-start">
       <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-dim">{label}</p>
       <p className="mt-2 break-words text-[1.05rem] font-medium leading-snug tabular-nums tracking-tight sm:text-[1.65rem] sm:leading-tight">
         {value}

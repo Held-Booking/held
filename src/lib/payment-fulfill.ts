@@ -1,4 +1,5 @@
 import { grantOnPaidBooking } from "@/lib/client-packages";
+import { upsertClientFromBooking } from "@/lib/clients";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
 import { holdIsLive } from "@/lib/hold";
 import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
@@ -305,6 +306,28 @@ export async function fulfillPayment(input: {
     await grantOnPaidBooking(admin, input.bookingId);
   } catch {
     // Session balances are extra. The paid booking still stands.
+  }
+  try {
+    const { data: clientRow } = await admin
+      .from("bookings")
+      .select(
+        "id, vendor_id, customer_name, customer_email, customer_phone, service_id, starts_at",
+      )
+      .eq("id", input.bookingId)
+      .maybeSingle();
+    if (clientRow?.customer_email) {
+      await upsertClientFromBooking(admin, {
+        vendorId: clientRow.vendor_id as string,
+        email: clientRow.customer_email as string,
+        name: (clientRow.customer_name as string) || "",
+        phone: (clientRow.customer_phone as string | null) ?? null,
+        serviceId: (clientRow.service_id as string | null) ?? null,
+        bookingId: clientRow.id as string,
+        lastVisitAt: (clientRow.starts_at as string | null) ?? null,
+      });
+    }
+  } catch {
+    // CRM rollup is optional. Paid booking still stands.
   }
   return { ok: true as const };
 }

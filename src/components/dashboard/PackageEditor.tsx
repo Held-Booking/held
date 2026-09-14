@@ -34,6 +34,10 @@ export type PackageRow = {
   durationMin: number;
   price: number;
   depositPercent: number;
+  depositShortLeadPercent: number | null;
+  shortLeadDays: number | null;
+  depositReturningPercent: number | null;
+  depositPeakPercent: number | null;
   note: string;
   location: string;
   sessionCount: number;
@@ -523,13 +527,72 @@ export function PackageEditor({
             />
           </label>
         </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label className="min-w-0 text-sm text-dim">
+            Short-lead %
+            <input
+              name="depositShortLeadPercent"
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              inputMode="numeric"
+              defaultValue={editing?.depositShortLeadPercent ?? ""}
+              placeholder="—"
+              className={`${field} px-2 text-center`}
+            />
+          </label>
+          <label className="min-w-0 text-sm text-dim">
+            Lead days
+            <input
+              name="shortLeadDays"
+              type="number"
+              min={1}
+              max={30}
+              step={1}
+              inputMode="numeric"
+              defaultValue={editing?.shortLeadDays ?? ""}
+              placeholder="2"
+              className={`${field} px-2 text-center`}
+            />
+          </label>
+          <label className="min-w-0 text-sm text-dim">
+            Returning %
+            <input
+              name="depositReturningPercent"
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              inputMode="numeric"
+              defaultValue={editing?.depositReturningPercent ?? ""}
+              placeholder="—"
+              className={`${field} px-2 text-center`}
+            />
+          </label>
+          <label className="min-w-0 text-sm text-dim">
+            Peak %
+            <input
+              name="depositPeakPercent"
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              inputMode="numeric"
+              defaultValue={editing?.depositPeakPercent ?? ""}
+              placeholder="—"
+              className={`${field} px-2 text-center`}
+            />
+          </label>
+        </div>
         <IntakeFieldsEditor
           key={formKey + (editing?.id ?? seed?.name ?? "new")}
           initial={draft?.intake ?? []}
         />
         <p className="text-xs leading-5 text-dim">
           Currency defaults to your country. Checkout charges this currency.
-          Deposit is 1 to 100. 100 means they pay in full now.
+          Deposit is 1 to 100. Optional overrides: short-lead (within lead days),
+          returning clients, and weekend peak. Leave blank to keep the base %.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
           {editing ? (

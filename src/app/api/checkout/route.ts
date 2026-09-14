@@ -1,5 +1,6 @@
 import { checkRateLimitAsync, clientIp, LIMITS } from "@/lib/security/rate-limit";
 import { securityLog } from "@/lib/security/log";
+import { escapeIlike } from "@/lib/security/sanitize";
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
@@ -14,8 +15,8 @@ import {
 import { resolveProvider } from "@/lib/gateways";
 import { holdUntilIso } from "@/lib/hold";
 import { phoneLooksValid } from "@/lib/phone";
-import { depositCents } from "@/lib/money";
 import { studioSubaccount } from "@/lib/checkout-paystack";
+import { isPeakSlot, resolveDeposit } from "@/lib/deposit-rules";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import {
   isServiceRoleConfigured,
@@ -165,35 +166,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let { data: service } = await admin
-    .from("services")
-    .select(
-      "id, name, duration_min, price_cents, deposit_percent, active, intake_fields, repeat_kind, repeat_count",
-    )
-    .eq("id", serviceId)
-    .eq("vendor_id", profile.id)
-    .maybeSingle();
-
-  if (!service) {
-    const retry = await admin
+  const serviceSelects = [
+    "id, name, duration_min, price_cents, deposit_percent, deposit_short_lead_percent, short_lead_days, deposit_returning_percent, deposit_peak_percent, active, intake_fields, repeat_kind, repeat_count",
+    "id, name, duration_min, price_cents, deposit_percent, active, intake_fields, repeat_kind, repeat_count",
+    "id, name, duration_min, price_cents, deposit_percent, active, intake_fields",
+    "id, name, duration_min, price_cents, deposit_percent, active",
+  ];
+  let service: Record<string, unknown> | null = null;
+  for (const select of serviceSelects) {
+    const result = await admin
       .from("services")
-      .select(
-        "id, name, duration_min, price_cents, deposit_percent, active, intake_fields",
-      )
+      .select(select)
       .eq("id", serviceId)
       .eq("vendor_id", profile.id)
       .maybeSingle();
-    service = retry.data as typeof service;
-  }
-
-  if (!service) {
-    const retry = await admin
-      .from("services")
-      .select("id, name, duration_min, price_cents, deposit_percent, active")
-      .eq("id", serviceId)
-      .eq("vendor_id", profile.id)
-      .maybeSingle();
-    service = retry.data as typeof service;
+    if (result.error || !result.data) continue;
+    service = result.data as unknown as Record<string, unknown>;
+    break;
   }
 
   if (!service?.active) {
@@ -273,10 +262,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: planned.error }, { status: 409 });
   }
 
-  const unit = depositCents(
-    (service.price_cents as number) / 100,
-    service.deposit_percent as number,
-  );
+  const firstStart = new Date(planned.occurrences[0].startsAt);
+  const hoursUntilStart =
+    (firstStart.getTime() - Date.now()) / (60 * 60 * 1000);
+
+  let isReturning = false;
+  const prior = await admin
+    .from("bookings")
+    .select("id")
+    .eq("vendor_id", profile.id)
+    .ilike("customer_email", escapeIlike(email))
+    .in("status", ["confirmed", "completed"])
+    .limit(1)
+    .maybeSingle();
+  if (!prior.error && prior.data) isReturning = true;
+
+  const resolved = resolveDeposit({
+    priceCents: service.price_cents as number,
+    depositPercent: service.deposit_percent as number,
+    depositShortLeadPercent:
+      (service.deposit_short_lead_percent as number | null | undefined) ?? null,
+    shortLeadDays: (service.short_lead_days as number | null | undefined) ?? null,
+    depositReturningPercent:
+      (service.deposit_returning_percent as number | null | undefined) ?? null,
+    depositPeakPercent:
+      (service.deposit_peak_percent as number | null | undefined) ?? null,
+    hoursUntilStart,
+    isReturning,
+    isPeak: isPeakSlot(firstStart, timezone),
+  });
+  const unit = resolved.cents;
   const holdUntil = holdUntilIso();
   const holdToken = randomBytes(18).toString("hex");
 
@@ -296,7 +311,7 @@ export async function POST(request: NextRequest) {
 
   const rows = planned.occurrences.map((item) => ({
     vendor_id: profile.id,
-    service_id: service.id,
+    service_id: service!.id,
     customer_name: name,
     customer_email: email,
     customer_phone: phone || null,

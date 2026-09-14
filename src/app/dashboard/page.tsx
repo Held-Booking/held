@@ -80,6 +80,7 @@ export default async function DashboardHomePage({
     todayRows,
     nextRows,
     rangeRows,
+    packageRows,
   ] = await Promise.all([
     supabase
       .from("services")
@@ -121,6 +122,13 @@ export default async function DashboardHomePage({
           range.end.toISOString(),
         )
       : Promise.resolve([] as DashBooking[]),
+    supabase
+      .from("services")
+      .select("id, name")
+      .eq("vendor_id", user.id)
+      .eq("active", true)
+      .order("created_at", { ascending: true })
+      .limit(8),
   ]);
   const summary = range ? summarizeDash(rangeRows, range, timezone) : null;
   const csv = range
@@ -249,7 +257,18 @@ export default async function DashboardHomePage({
       <CopyDraft
         name={(profile.display_name as string) || "Held"}
         pageUrl={pageUrl}
+        packages={(packageRows.data ?? []).map((row) => ({
+          id: row.id as string,
+          name: (row.name as string) || "Package",
+        }))}
       />
+      <p className="mt-6 text-sm text-dim">
+        <Link href="/dashboard/clients" className="text-signal hover:underline">
+          Open clients
+        </Link>
+        {" · "}
+        last visit, preferred package, balance owed.
+      </p>
     </div>
   );
 }

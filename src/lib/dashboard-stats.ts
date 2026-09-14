@@ -58,6 +58,7 @@ export type DashSummary = {
   completed: number;
   noShow: number;
   noShowRate: number | null;
+  recoveredDepositCents: number;
   topPackage: string | null;
   trend: DashPoint[];
   packages: DashPackage[];
@@ -242,6 +243,7 @@ export function summarizeDash(
   let booked = 0;
   let completed = 0;
   let noShow = 0;
+  let recoveredDepositCents = 0;
   const byPack = new Map<string, DashPackage>();
   const { monthly, ids } = fillBuckets(range.fromId, range.toId);
   const trendMap = new Map<string, DashPoint>();
@@ -281,7 +283,10 @@ export function summarizeDash(
       }
     }
     if (row.status === "completed") completed += 1;
-    if (row.status === "no_show") noShow += 1;
+    if (row.status === "no_show") {
+      noShow += 1;
+      recoveredDepositCents += Math.max(0, row.depositCents || 0);
+    }
   }
 
   const closed = completed + noShow;
@@ -295,6 +300,7 @@ export function summarizeDash(
     completed,
     noShow,
     noShowRate: closed > 0 ? noShow / closed : null,
+    recoveredDepositCents,
     topPackage: packages[0]?.name ?? null,
     trend: ids.map((id) => trendMap.get(id)!),
     packages: packages.slice(0, 6),

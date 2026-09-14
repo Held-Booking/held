@@ -68,6 +68,26 @@ async function portalLine(email: string | null | undefined, origin: string) {
   return token ? `${origin}/me/s/${token}` : `${origin}/me`;
 }
 
+async function settledOk(jobs: Array<Promise<unknown>>) {
+  const r = await Promise.allSettled(jobs);
+  return r.some((x) => x.status === "fulfilled") || jobs.length === 0;
+}
+
+function trackJob(job: Promise<unknown>) {
+  return job.then((value) => {
+    if (value === false) throw new Error("send failed");
+    if (
+      value &&
+      typeof value === "object" &&
+      "ok" in value &&
+      (value as { ok?: boolean }).ok === false
+    ) {
+      throw new Error("send failed");
+    }
+    return value;
+  });
+}
+
 async function pingClient(input: {
   email?: string | null;
   phone?: string | null;
@@ -80,25 +100,29 @@ async function pingClient(input: {
   const jobs: Array<Promise<unknown>> = [];
   if (input.whatsapp !== false) {
     jobs.push(
-      sendWhatsAppNotice({
-        to: input.phone,
-        country: input.country,
-        kind: "reminder",
-        text: input.text,
-      }),
+      trackJob(
+        sendWhatsAppNotice({
+          to: input.phone,
+          country: input.country,
+          kind: "reminder",
+          text: input.text,
+        }),
+      ),
     );
   }
   if (isResendConfigured() && input.email) {
     jobs.push(
-      sendMail({
-        to: input.email,
-        subject: input.subject,
-        text: input.text,
-        html: input.html,
-      }),
+      trackJob(
+        sendMail({
+          to: input.email,
+          subject: input.subject,
+          text: input.text,
+          html: input.html,
+        }),
+      ),
     );
   }
-  await Promise.allSettled(jobs);
+  return settledOk(jobs);
 }
 
 export async function sendUpcomingReminders() {
@@ -180,23 +204,27 @@ async function sendUpcomingFromRows(
     const jobs: Array<Promise<unknown>> = [];
     if (growth) {
       jobs.push(
-        sendWhatsAppNotice({
-          to: row.customer_phone as string | null,
-          country,
-          kind: "reminder",
-          text: line,
-        }),
-        sendWhatsAppNotice({
-          to: studio.whatsapp,
-          country,
-          kind: "reminder",
-          text: [
-            `Held reminder: ${clientName} is booked for ${when} (${name}).`,
-            joinUrl ? `Join: ${joinUrl}` : "",
-          ]
-            .filter(Boolean)
-            .join(" "),
-        }),
+        trackJob(
+          sendWhatsAppNotice({
+            to: row.customer_phone as string | null,
+            country,
+            kind: "reminder",
+            text: line,
+          }),
+        ),
+        trackJob(
+          sendWhatsAppNotice({
+            to: studio.whatsapp,
+            country,
+            kind: "reminder",
+            text: [
+              `Held reminder: ${clientName} is booked for ${when} (${name}).`,
+              joinUrl ? `Join: ${joinUrl}` : "",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          }),
+        ),
       );
     }
     if (isResendConfigured() && row.customer_email) {
@@ -215,10 +243,12 @@ async function sendUpcomingFromRows(
         note: "If you can no longer attend, please reschedule or cancel in advance.",
       });
       jobs.push(
-        sendMail({
-          to: row.customer_email as string,
-          ...clientMail,
-        }),
+        trackJob(
+          sendMail({
+            to: row.customer_email as string,
+            ...clientMail,
+          }),
+        ),
       );
     }
 
@@ -228,33 +258,36 @@ async function sendUpcomingFromRows(
       );
       if (isResendConfigured() && vendorUser.user?.email) {
         jobs.push(
-          sendMail({
-            to: vendorUser.user.email,
-            ...heldEmail({
-              subject: `Reminder · ${clientName}`,
-              preview: `${clientName} is booked for ${when}.`,
-              heading: "Upcoming booking",
-              intro: `${clientName} is booked with you. The deposit already holds the date.`,
-              details: [
-                { label: "Client", value: clientName },
-                { label: "Service", value: name },
-                { label: "When", value: when },
-                ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
-              ],
-              paragraphs: remind ? [`WhatsApp: ${remind}`] : [],
-              cta: {
-                label: "Open bookings",
-                href: `${publicAppUrl()}/dashboard/bookings`,
-              },
+          trackJob(
+            sendMail({
+              to: vendorUser.user.email,
+              ...heldEmail({
+                subject: `Reminder · ${clientName}`,
+                preview: `${clientName} is booked for ${when}.`,
+                heading: "Upcoming booking",
+                intro: `${clientName} is booked with you. The deposit already holds the date.`,
+                details: [
+                  { label: "Client", value: clientName },
+                  { label: "Service", value: name },
+                  { label: "When", value: when },
+                  ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
+                ],
+                paragraphs: remind ? [`WhatsApp: ${remind}`] : [],
+                cta: {
+                  label: "Open bookings",
+                  href: `${publicAppUrl()}/dashboard/bookings`,
+                },
+              }),
             }),
-          }),
+          ),
         );
       }
     } catch {
       // Mail to the professional can fail without blocking the client reminder.
     }
 
-    await Promise.allSettled(jobs);
+    const ok = await settledOk(jobs);
+    if (!ok) continue;
     await admin
       .from("bookings")
       .update({ reminder_sent_at: new Date().toISOString() })
@@ -308,12 +341,13 @@ export async function sendCompleteFollowups() {
       paragraphs: [`View your bookings: ${portalUrl}`],
     });
 
-    await pingClient({
+    const ok = await pingClient({
       email: row.customer_email as string | null,
       phone: row.customer_phone as string | null,
       country: studio.country || "NG",
       ...follow,
     });
+    if (!ok) continue;
     await admin
       .from("bookings")
       .update({ followup_sent_at: new Date().toISOString() })
@@ -387,13 +421,14 @@ export async function sendBalanceReminders() {
       cta: { label: "Pay remaining balance", href: payUrl },
     });
 
-    await pingClient({
+    const ok = await pingClient({
       email: row.customer_email as string | null,
       phone: row.customer_phone as string | null,
       country: studio.country || "NG",
       whatsapp: planHasGrowth(studio),
       ...balance,
     });
+    if (!ok) continue;
     await admin
       .from("bookings")
       .update({ balance_reminded_at: new Date().toISOString() })
@@ -495,12 +530,13 @@ export async function sendWinbacks() {
       paragraphs: [`View your bookings: ${portalUrl}`],
     });
 
-    await pingClient({
+    const ok = await pingClient({
       email,
       phone: row.customer_phone as string | null,
       country: studio.country || "NG",
       ...winback,
     });
+    if (!ok) continue;
 
     const { error: stampError } = await admin.from("client_winbacks").upsert({
       vendor_id: vendorId,
