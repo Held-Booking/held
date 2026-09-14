@@ -47,7 +47,7 @@ export function CopyDraft({
           },
           {
             id: "slot",
-            label: "Hold-this-slot card",
+            label: "Hold this slot",
             text: holdSlotCopy({
               name,
               pageUrl,
@@ -77,8 +77,8 @@ export function CopyDraft({
   ];
 
   return (
-    <section className="mt-8 overflow-hidden rounded-2xl bg-mist/60">
-      <div className="px-4 py-3 sm:px-5">
+    <section className="mt-8">
+      <div className="px-1 py-1">
         <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
           Reply drafts
         </p>
@@ -86,9 +86,9 @@ export function CopyDraft({
           Short lines for WhatsApp and Instagram. Edit before you send.
         </p>
       </div>
-      <ul className="divide-y divide-line/40">
+      <ul className="mt-4 space-y-3">
         {items.map((item) => (
-          <li key={item.id} className="px-4 py-4 sm:px-5">
+          <li key={item.id} className="rounded-2xl bg-mist/60 px-4 py-4 sm:px-5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-paper">{item.label}</p>

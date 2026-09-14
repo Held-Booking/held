@@ -28,6 +28,7 @@ export type DashBooking = {
   priceCents: number | null;
   restPaid: boolean;
   packageName: string;
+  noShowOutcome?: string | null;
 };
 
 export type DashPoint = {
@@ -285,7 +286,10 @@ export function summarizeDash(
     if (row.status === "completed") completed += 1;
     if (row.status === "no_show") {
       noShow += 1;
-      recoveredDepositCents += Math.max(0, row.depositCents || 0);
+      const outcome = row.noShowOutcome;
+      if (!outcome || outcome === "forfeit") {
+        recoveredDepositCents += Math.max(0, row.depositCents || 0);
+      }
     }
   }
 

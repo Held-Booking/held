@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ClientNotesForm } from "@/components/dashboard/ClientNotesForm";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { formatMoney } from "@/lib/utils";
@@ -122,9 +123,7 @@ export default async function ClientsPage() {
                   ) : null}
                 </div>
               </div>
-              {item.notes ? (
-                <p className="mt-3 text-sm text-dim">{item.notes}</p>
-              ) : null}
+              <ClientNotesForm id={item.id} notes={item.notes} />
             </li>
           ))}
         </ul>

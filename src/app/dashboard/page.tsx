@@ -299,6 +299,7 @@ async function loadDashBookings(
   endIso: string,
 ): Promise<DashBooking[]> {
   const selects = [
+    "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, balance_paid_at, no_show_outcome, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, balance_paid_at, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, services(name)",
@@ -366,6 +367,11 @@ async function loadDashBookings(
         (row as { balance_paid_at?: string | null }).balance_paid_at,
       ),
       packageName: pack?.name || "Package",
+      noShowOutcome:
+        ((row as { no_show_outcome?: string | null }).no_show_outcome as
+          | string
+          | null
+          | undefined) ?? null,
     };
   });
 }
