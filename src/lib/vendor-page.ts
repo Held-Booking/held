@@ -12,7 +12,7 @@ import {
 } from "@/lib/series-kind";
 import { planHasGrowth, planIsLive } from "@/lib/plan";
 import { formatDuration, upcomingOpenDays } from "@/lib/schedule";
-import { type Storefront } from "@/lib/storefront";
+import { normalizeStorefront, type Storefront } from "@/lib/storefront";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   isServiceRoleConfigured,
@@ -289,30 +289,28 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
     }
   }
 
-  const [
-    { data: hours },
-    categoryResult,
-    quoteResult,
-    faqResult,
-    portfolioResult,
-    visitReviewResult,
-  ] = await Promise.all([
-    supabase.from("availability").select("weekday").eq("vendor_id", profile.id),
-    supabase
-      .from("service_categories")
-      .select("id, name, icon, sort_order")
-      .eq("vendor_id", profile.id)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("page_testimonials")
-      .select("quote, attribution, detail")
-      .eq("vendor_id", profile.id)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("page_faqs")
-      .select("question, answer")
-      .eq("vendor_id", profile.id)
-      .order("sort_order", { ascending: true }),
+  const [{ data: hours }, categoryResult, quoteResult, faqResult] =
+    await Promise.all([
+      supabase.from("availability").select("weekday").eq("vendor_id", profile.id),
+      supabase
+        .from("service_categories")
+        .select("id, name, icon, sort_order")
+        .eq("vendor_id", profile.id)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("page_testimonials")
+        .select("quote, attribution, detail")
+        .eq("vendor_id", profile.id)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("page_faqs")
+        .select("question, answer")
+        .eq("vendor_id", profile.id)
+        .order("sort_order", { ascending: true }),
+    ]);
+
+  // New tables may not exist until migration 029 — never fail the page for them.
+  const [portfolioSettled, visitReviewSettled] = await Promise.allSettled([
     supabase
       .from("page_portfolio")
       .select("id, image_url, caption, sort_order")
@@ -326,6 +324,14 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
       .order("created_at", { ascending: false })
       .limit(8),
   ]);
+  const portfolioResult =
+    portfolioSettled.status === "fulfilled"
+      ? portfolioSettled.value
+      : { data: null, error: { message: "unavailable" } };
+  const visitReviewResult =
+    visitReviewSettled.status === "fulfilled"
+      ? visitReviewSettled.value
+      : { data: null, error: { message: "unavailable" } };
 
   const categories: VendorPageCategory[] = (categoryResult.data ?? []).map(
     (row) => ({
@@ -426,7 +432,7 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
     planLive,
     growth,
     showHeldMark: !growth,
-    storefront: {
+    storefront: normalizeStorefront({
       heroLine: ((profile.hero_line as string) || "").trim(),
       about: ((profile.about_body as string) || "").trim(),
       expectBody: ((profile.expect_body as string) || "").trim(),
@@ -440,23 +446,27 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
         q: (row.question as string) || "",
         a: (row.answer as string) || "",
       })),
-      portfolio: (portfolioResult.error ? [] : portfolioResult.data ?? []).map((row) => ({
-        id: row.id as string,
-        imageUrl: (row.image_url as string) || "",
-        caption: (row.caption as string) || "",
-      })).filter((item) => item.imageUrl),
-      visitReviews: (visitReviewResult.error ? [] : visitReviewResult.data ?? []).map((row) => ({
-        rating: Number(row.rating) || 5,
-        body: (row.body as string) || "",
-        attribution: (row.display_name as string) || "Client",
-      })).filter((item) => item.body),
-    },
+      portfolio: (portfolioResult.error ? [] : portfolioResult.data ?? [])
+        .map((row) => ({
+          id: row.id as string,
+          imageUrl: (row.image_url as string) || "",
+          caption: (row.caption as string) || "",
+        }))
+        .filter((item) => item.imageUrl),
+      visitReviews: (visitReviewResult.error ? [] : visitReviewResult.data ?? [])
+        .map((row) => ({
+          rating: Number(row.rating) || 5,
+          body: (row.body as string) || "",
+          attribution: (row.display_name as string) || "Client",
+        }))
+        .filter((item) => item.body),
+    }),
   };
 }
 
 /** Request-deduped + 60s cross-request cache for public storefronts. */
 export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | null> => {
-  return unstable_cache(() => fetchVendorPage(slug), ["vendor-page", slug], {
+  return unstable_cache(() => fetchVendorPage(slug), ["vendor-page-v2", slug], {
     revalidate: 60,
   })();
 });
