@@ -1,0 +1,5 @@
+Real Unsplash photographs (not AI-generated):
+- beauty.webp — https://unsplash.com/photos/1562322140-8baeececf3df
+- photo.webp — https://unsplash.com/photos/1542038784456-1ea8e935640e
+- lesson.webp — https://unsplash.com/photos/1509062522246-3755977927d7
+License: Unsplash License
