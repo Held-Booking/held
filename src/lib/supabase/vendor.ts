@@ -1,13 +1,15 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
+import { loadProfileSecrets } from "@/lib/profile-secrets";
+import { sessionNeedsMfa } from "@/lib/mfa";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseBookingTerms, type BookingTerms } from "@/lib/terms";
 
 const PROFILE_FULL =
-  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, travel_buffer_min, booking_window_days, same_day_booking, booking_terms, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id, zoom_refresh_token";
+  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, travel_buffer_min, booking_window_days, same_day_booking, booking_terms, plan_status, plan_interval, plan_expires_at, plan_tier, google_calendar_id";
 const PROFILE_CORE =
-  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, paystack_subscription_code, paystack_email_token, google_refresh_token, google_calendar_id";
+  "id, display_name, slug, timezone, country, currency, whatsapp, bio, logo_url, buffer_min, lead_min, plan_status, plan_interval, plan_expires_at, plan_tier, google_calendar_id";
 const PROFILE_BASE =
   "id, display_name, slug, timezone, country, currency, whatsapp";
 
@@ -105,12 +107,19 @@ export const loadVendor = cache(async () => {
   return { supabase, user, profile, payout, schemaError };
 });
 
-export async function requireVendor() {
+export const requireVendor = cache(async () => {
   const { supabase, user, profile, payout } = await loadVendor();
   if (!user) redirect("/login");
   if (!profile) redirect("/onboarding");
   const slug = text(profile, "slug");
   if (!slug) redirect("/onboarding");
+
+  // Bind MFA to every vendor page and server action, not only the layout.
+  if (await sessionNeedsMfa(supabase)) {
+    redirect("/login/verify");
+  }
+
+  const secrets = await loadProfileSecrets(user.id, supabase);
 
   const vendor: VendorProfile = {
     id: text(profile, "id", user.id),
@@ -132,11 +141,11 @@ export async function requireVendor() {
     plan_interval: maybe(profile, "plan_interval"),
     plan_expires_at: maybe(profile, "plan_expires_at"),
     plan_tier: text(profile, "plan_tier", "starter") || "starter",
-    paystack_subscription_code: maybe(profile, "paystack_subscription_code"),
-    paystack_email_token: maybe(profile, "paystack_email_token"),
-    google_refresh_token: maybe(profile, "google_refresh_token"),
+    paystack_subscription_code: secrets.paystack_subscription_code,
+    paystack_email_token: secrets.paystack_email_token,
+    google_refresh_token: secrets.google_refresh_token,
     google_calendar_id: text(profile, "google_calendar_id", "primary") || "primary",
-    zoom_refresh_token: maybe(profile, "zoom_refresh_token"),
+    zoom_refresh_token: secrets.zoom_refresh_token,
     bank_code: payout?.bank_code ?? null,
     account_number: payout?.account_number ?? null,
     account_name: payout?.account_name ?? null,
@@ -144,4 +153,4 @@ export async function requireVendor() {
   };
 
   return { supabase, user, profile: vendor };
-}
+});

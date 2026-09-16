@@ -19,6 +19,7 @@ export const dynamic = "force-dynamic";
 export default async function ServicesPage() {
   const { supabase, user, profile } = await requireVendor();
   const selects = [
+    "id, name, duration_min, price_cents, deposit_percent, deposit_short_lead_percent, short_lead_days, deposit_returning_percent, deposit_peak_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields",
@@ -57,6 +58,20 @@ export default async function ServicesPage() {
     durationMin: row.duration_min as number,
     price: (row.price_cents as number) / 100,
     depositPercent: row.deposit_percent as number,
+    depositShortLeadPercent:
+      row.deposit_short_lead_percent == null
+        ? null
+        : Number(row.deposit_short_lead_percent) || null,
+    shortLeadDays:
+      row.short_lead_days == null ? null : Number(row.short_lead_days) || null,
+    depositReturningPercent:
+      row.deposit_returning_percent == null
+        ? null
+        : Number(row.deposit_returning_percent) || null,
+    depositPeakPercent:
+      row.deposit_peak_percent == null
+        ? null
+        : Number(row.deposit_peak_percent) || null,
     note: (row.note as string) || "",
     location: (row.location as string) || "",
     sessionCount: Math.max(
@@ -74,12 +89,6 @@ export default async function ServicesPage() {
     })(),
   }));
 
-  const { data: zoomRow } = await supabase
-    .from("profiles")
-    .select("zoom_refresh_token")
-    .eq("id", user.id)
-    .maybeSingle();
-
   const terms = proTerms(profile.booking_terms);
 
   return (
@@ -89,7 +98,7 @@ export default async function ServicesPage() {
         categories={categories}
         currency={(profile.currency as string) || "NGN"}
         googleOn={Boolean(profile.google_refresh_token)}
-        zoomOn={Boolean(zoomRow?.zoom_refresh_token)}
+        zoomOn={Boolean(profile.zoom_refresh_token)}
         growth={planHasGrowth(profile)}
         terms={terms}
       />

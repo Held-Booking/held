@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { PLAN_CURRENCY, planAmountCents, type PlanInterval, type PlanTier } from "@/lib/plan";
 import { isPaystackConfigured, paystackSecret } from "@/lib/supabase/config";
 
@@ -337,5 +337,8 @@ export async function verifyPaystack(reference: string) {
 export function paystackSignatureOk(raw: string, signature: string | null) {
   if (!signature) return false;
   const hash = createHmac("sha512", secret()).update(raw).digest("hex");
-  return hash === signature;
+  const left = Buffer.from(hash);
+  const right = Buffer.from(signature);
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
 }

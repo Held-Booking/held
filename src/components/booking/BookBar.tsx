@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND } from "@/lib/constants";
+import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import type { Locale } from "@/lib/i18n";
 
@@ -19,10 +19,7 @@ export function BookBar({
     >
       <div className="glass-island mx-auto flex h-12 max-w-lg items-center justify-between rounded-full px-4">
         {mark ? (
-          <p className="font-display text-lg tracking-tight text-paper">
-            {BRAND.name}
-            <span className="text-signal">.</span>
-          </p>
+          <BrandWordmark className="text-lg" />
         ) : (
           <span className="size-4" aria-hidden />
         )}

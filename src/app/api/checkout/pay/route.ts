@@ -6,7 +6,7 @@ import { planIsLive } from "@/lib/plan";
 import { pendingHoldGroup } from "@/lib/series";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { clientCountryFromRequest, quoteClientCharge } from "@/lib/fx";
-import { originFromRequest } from "@/lib/origin";
+import { trustedAppOrigin } from "@/lib/origin";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import {
   isServiceRoleConfigured,
@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const origin = originFromRequest(request);
+  const origin = trustedAppOrigin(request);
 
   const group = await pendingHoldGroup(
     admin,

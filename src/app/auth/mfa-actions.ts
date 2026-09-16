@@ -14,6 +14,8 @@ import {
   verifiedTotpFactor,
 } from "@/lib/mfa";
 import { disablePaystackSubscription } from "@/lib/paystack";
+import { rateLimitAction } from "@/lib/security/action-guard";
+import { fingerprint, securityLog } from "@/lib/security/log";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
@@ -160,6 +162,15 @@ export async function verifyMfaLogin(formData: FormData): Promise<Ok> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Log in first." };
+  const limited = await rateLimitAction("mfaVerify", user.id);
+  if (limited) {
+    securityLog(
+      "mfa_verify_rate_limited",
+      { user: fingerprint(user.id), via: "totp" },
+      "warn",
+    );
+    return { error: limited };
+  }
   const factor = await verifiedTotpFactor(supabase);
   if (!factor) {
     redirect(await afterAuthPath(supabase));
@@ -179,7 +190,14 @@ export async function verifyMfaLogin(formData: FormData): Promise<Ok> {
     challengeId: challenge.id,
     code,
   });
-  if (error) return { error: "That code is wrong or expired." };
+  if (error) {
+    securityLog(
+      "mfa_verify_failed",
+      { user: fingerprint(user.id), via: "totp" },
+      "warn",
+    );
+    return { error: "That code is wrong or expired." };
+  }
   redirect(await afterAuthPath(supabase));
 }
 
@@ -189,13 +207,40 @@ export async function verifyMfaRecovery(formData: FormData): Promise<Ok> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Log in first." };
+  const limited = await rateLimitAction("mfaVerify", user.id);
+  if (limited) {
+    securityLog(
+      "mfa_verify_rate_limited",
+      { user: fingerprint(user.id), via: "recovery" },
+      "warn",
+    );
+    return { error: limited };
+  }
   const raw = String(formData.get("recovery") ?? "");
   if (raw.trim().length < 8) {
     return { error: "Enter a recovery code." };
   }
   const ok = await takeRecoveryCode(user.id, raw);
-  if (!ok) return { error: "That recovery code is wrong or already used." };
-  await adminDeleteTotpFactors(user.id);
+  if (!ok) {
+    securityLog(
+      "mfa_verify_failed",
+      { user: fingerprint(user.id), via: "recovery" },
+      "warn",
+    );
+    return { error: "That recovery code is wrong or already used." };
+  }
+  const removed = await adminDeleteTotpFactors(user.id);
+  if (!removed) {
+    securityLog(
+      "mfa_recovery_factor_delete_failed",
+      { user: fingerprint(user.id) },
+      "error",
+    );
+    return {
+      error:
+        "Could not turn off the authenticator app. Try again. If you stay locked out, contact support — that recovery code was used.",
+    };
+  }
   await clearRecoveryCodes(user.id);
   await supabase.auth.refreshSession();
   redirect(await afterAuthPath(supabase));

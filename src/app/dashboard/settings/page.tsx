@@ -1,5 +1,7 @@
+import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { BlockEditor } from "@/components/dashboard/BlockEditor";
 import { HoursEditor } from "@/components/dashboard/HoursEditor";
 import { PayoutSettings } from "@/components/dashboard/PayoutSettings";
@@ -29,36 +31,13 @@ export default async function SettingsPage() {
   const t = dict(lang);
   const origin = originFromHeaders(headerList);
   const googleOn = Boolean(profile.google_refresh_token);
-  let googleLive: boolean | null = googleOn ? null : false;
-  if (googleOn && profile.google_refresh_token) {
-    try {
-      const { probeGoogleCalendar } = await import("@/lib/google-calendar");
-      await probeGoogleCalendar(profile.google_refresh_token);
-      googleLive = true;
-    } catch (err) {
-      googleLive = false;
-      const message = err instanceof Error ? err.message : "";
-      const { isDeadGoogleAuth } = await import("@/lib/google-calendar");
-      if (isDeadGoogleAuth(message) && isServiceRoleConfigured()) {
-        try {
-          const { createAdminSupabase } = await import("@/lib/supabase/admin");
-          await createAdminSupabase()
-            .from("profiles")
-            .update({
-              google_refresh_token: null,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", user.id);
-        } catch {
-          // Settings still opens.
-        }
-      }
-    }
-  }
+  // Optimistic: token present ⇒ connected. Probe/clear dead tokens after paint.
+  const googleLive: boolean | null = googleOn ? true : false;
   const zoomOn = Boolean(profile.zoom_refresh_token);
+  const googleRefreshToken = profile.google_refresh_token;
 
   const empty = { data: null as { google_event_id?: string | null } | null, error: null as { message?: string } | null };
-  const [googleLast, hours, blocks] = await Promise.all([
+  const [googleLast, hours, blocks, totpOn] = await Promise.all([
     googleOn
       ? supabase
           .from("bookings")
@@ -79,26 +58,37 @@ export default async function SettingsPage() {
       .eq("vendor_id", user.id)
       .gte("ends_at", new Date().toISOString())
       .order("starts_at", { ascending: true }),
+    verifiedTotpFactor(supabase).then(Boolean),
   ]);
 
-  let lastGoogle = googleLast;
-  if (googleOn && googleLive !== false && isServiceRoleConfigured()) {
-    try {
-      const { createAdminSupabase } = await import("@/lib/supabase/admin");
-      const { backfillUpcomingGoogle } = await import("@/lib/meeting");
-      await backfillUpcomingGoogle(createAdminSupabase(), user.id);
-      const again = await supabase
-        .from("bookings")
-        .select("google_event_id")
-        .eq("vendor_id", user.id)
-        .eq("status", "confirmed")
-        .order("starts_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!again.error) lastGoogle = again;
-    } catch {
-      // Settings still opens if Google write fails.
-    }
+  const lastGoogle = googleLast;
+
+  if (googleOn && googleRefreshToken) {
+    after(async () => {
+      try {
+        const { probeGoogleCalendar } = await import("@/lib/google-calendar");
+        await probeGoogleCalendar(googleRefreshToken);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        const { isDeadGoogleAuth } = await import("@/lib/google-calendar");
+        if (isDeadGoogleAuth(message) && isServiceRoleConfigured()) {
+          try {
+            await patchProfileSecrets(user.id, { google_refresh_token: null });
+          } catch {
+            // Soft fail — next Settings visit will retry.
+          }
+        }
+        return;
+      }
+      if (!isServiceRoleConfigured()) return;
+      try {
+        const { createAdminSupabase } = await import("@/lib/supabase/admin");
+        const { backfillUpcomingGoogle } = await import("@/lib/meeting");
+        await backfillUpcomingGoogle(createAdminSupabase(), user.id);
+      } catch {
+        // Soft fail.
+      }
+    });
   }
 
   const googleSyncNote =
@@ -112,23 +102,8 @@ export default async function SettingsPage() {
             ? t.dash.googleWrote
             : t.dash.googleMiss;
 
-  let googleEventUrl: string | null = null;
-  if (
-    googleOn &&
-    googleLive !== false &&
-    profile.google_refresh_token
-  ) {
-    try {
-      const { getHeldCalendarEventLink } = await import("@/lib/google-calendar");
-      googleEventUrl = await getHeldCalendarEventLink({
-        refreshToken: profile.google_refresh_token,
-        calendarId: profile.google_calendar_id,
-        eventId: lastGoogle.data?.google_event_id as string | null | undefined,
-      });
-    } catch {
-      googleEventUrl = null;
-    }
-  }
+  // Event deep-link is optional chrome — never block Settings paint for it.
+  const googleEventUrl: string | null = null;
 
   const payout = {
     email: user.email ?? "",
@@ -164,7 +139,7 @@ export default async function SettingsPage() {
     zoomRedirectUri: zoomRedirectUri(origin),
     passwordCopy: t.auth,
     hideChrome: true as const,
-    mfaOn: Boolean(await verifiedTotpFactor(supabase)),
+    mfaOn: totpOn,
   };
 
   const initialHours = (hours.data ?? []).map((row) => ({

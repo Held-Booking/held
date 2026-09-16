@@ -1,6 +1,7 @@
 import { deleteGoogleEvent } from "@/lib/google-calendar";
 import { listVendorSlots } from "@/lib/availability";
 import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
+import { loadProfileSecrets } from "@/lib/profile-secrets";
 import {
   effectiveBuffer,
   parseSchedulingRules,
@@ -31,19 +32,20 @@ export async function cancelVendorBooking(
     return { ok: false as const, error: "Only confirmed bookings can be cancelled." };
   }
 
+  const secrets = await loadProfileSecrets(vendorId, admin);
   const { data: profile } = await admin
     .from("profiles")
-    .select("google_refresh_token, google_calendar_id")
+    .select("google_calendar_id")
     .eq("id", vendorId)
     .maybeSingle();
 
   await admin.from("bookings").update({ status: "cancelled" }).eq("id", bookingId);
 
-  if (profile?.google_refresh_token && booking.google_event_id) {
+  if (secrets.google_refresh_token && booking.google_event_id) {
     try {
       await deleteGoogleEvent({
-        refreshToken: profile.google_refresh_token as string,
-        calendarId: profile.google_calendar_id as string | null,
+        refreshToken: secrets.google_refresh_token,
+        calendarId: profile?.google_calendar_id as string | null,
         eventId: booking.google_event_id as string,
       });
     } catch {
@@ -54,6 +56,13 @@ export async function cancelVendorBooking(
     await removeBookingMeeting(admin, bookingId);
   } catch {
     // Zoom delete can fail without undoing cancel.
+  }
+
+  try {
+    const { notifyBookingCancelled } = await import("@/lib/booking-mail");
+    await notifyBookingCancelled(bookingId);
+  } catch {
+    // Cancel still stands if mail does not send.
   }
 
   return { ok: true as const };
@@ -74,7 +83,7 @@ export async function rescheduleVendorBooking(
 
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, vendor_id, service_id, status, services(duration_min)")
+    .select("id, vendor_id, service_id, status, starts_at, services(duration_min)")
     .eq("id", input.bookingId)
     .maybeSingle();
 
@@ -84,6 +93,8 @@ export async function rescheduleVendorBooking(
   if (booking.status !== "confirmed") {
     return { ok: false as const, error: "Only confirmed bookings can move." };
   }
+
+  const previousStartsAt = booking.starts_at as string;
 
   const { data: profile } = await admin
     .from("profiles")
@@ -144,5 +155,13 @@ export async function rescheduleVendorBooking(
   }
 
   await syncGoogleEvent(admin, input.bookingId);
+
+  try {
+    const { notifyBookingRescheduled } = await import("@/lib/booking-mail");
+    await notifyBookingRescheduled(input.bookingId, previousStartsAt);
+  } catch {
+    // Reschedule still stands if mail does not send.
+  }
+
   return { ok: true as const };
 }

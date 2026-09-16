@@ -10,6 +10,11 @@ import {
   verifyPaystack,
 } from "@/lib/paystack";
 import {
+  findVendorIdByPaystack,
+  loadProfileSecrets,
+  patchProfileSecrets,
+} from "@/lib/profile-secrets";
+import {
   isPlanInterval,
   isPlanTier,
   planFromAmount,
@@ -57,12 +62,9 @@ export async function fulfillHeldPlan(input: {
   let vendorId = input.vendorId ?? null;
 
   if (!vendorId && input.customerCode) {
-    const { data } = await admin
-      .from("profiles")
-      .select("id")
-      .eq("paystack_customer_code", input.customerCode)
-      .maybeSingle();
-    vendorId = (data?.id as string | undefined) ?? null;
+    vendorId = await findVendorIdByPaystack({
+      customerCode: input.customerCode,
+    });
   }
 
   if (!vendorId) return { ok: true as const };
@@ -73,11 +75,7 @@ export async function fulfillHeldPlan(input: {
     ? new Date(input.nextPaymentDate)
     : planPeriodEnd(interval);
 
-  const { data: current } = await admin
-    .from("profiles")
-    .select("paystack_subscription_code, paystack_email_token")
-    .eq("id", vendorId)
-    .maybeSingle();
+  const current = await loadProfileSecrets(vendorId, admin);
 
   const sub = input.customerCode
     ? await findPaystackSubscription(input.customerCode).catch(() => null)
@@ -90,9 +88,6 @@ export async function fulfillHeldPlan(input: {
     plan_expires_at: expiresAt.toISOString(),
     updated_at: new Date().toISOString(),
   };
-  if (input.customerCode) patch.paystack_customer_code = input.customerCode;
-  if (sub?.subscription_code) patch.paystack_subscription_code = sub.subscription_code;
-  if (sub?.email_token) patch.paystack_email_token = sub.email_token;
 
   const { error } = await admin.from("profiles").update(patch).eq("id", vendorId);
   if (error && /plan_tier/i.test(error.message)) {
@@ -103,8 +98,22 @@ export async function fulfillHeldPlan(input: {
     return { ok: false as const, error: error.message };
   }
 
-  const oldCode = current?.paystack_subscription_code as string | null | undefined;
-  const oldToken = current?.paystack_email_token as string | null | undefined;
+  const secretPatch: {
+    paystack_customer_code?: string | null;
+    paystack_subscription_code?: string | null;
+    paystack_email_token?: string | null;
+  } = {};
+  if (input.customerCode) secretPatch.paystack_customer_code = input.customerCode;
+  if (sub?.subscription_code) {
+    secretPatch.paystack_subscription_code = sub.subscription_code;
+  }
+  if (sub?.email_token) secretPatch.paystack_email_token = sub.email_token;
+  if (Object.keys(secretPatch).length > 0) {
+    await patchProfileSecrets(vendorId, secretPatch, admin);
+  }
+
+  const oldCode = current.paystack_subscription_code;
+  const oldToken = current.paystack_email_token;
   if (
     oldCode &&
     oldToken &&
@@ -150,24 +159,48 @@ export async function markPlanPastDue(input: {
   subscriptionCode?: string | null;
   customerCode?: string | null;
 }) {
-  const admin = createAdminSupabase();
-  let query = admin.from("profiles").update({
-    plan_status: "past_due",
-    plan_expires_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+  const vendorId = await findVendorIdByPaystack({
+    subscriptionCode: input.subscriptionCode,
+    customerCode: input.customerCode,
   });
+  if (!vendorId) return { ok: true as const };
 
-  if (input.subscriptionCode) {
-    query = query.eq("paystack_subscription_code", input.subscriptionCode);
-  } else if (input.customerCode) {
-    query = query.eq("paystack_customer_code", input.customerCode);
-  } else {
-    return { ok: true as const };
-  }
-
-  const { error } = await query;
+  const admin = createAdminSupabase();
+  const { error } = await admin
+    .from("profiles")
+    .update({
+      plan_status: "past_due",
+      plan_expires_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", vendorId);
   if (error) return { ok: false as const, error: error.message };
   refresh();
+
+  try {
+    if (isResendConfigured()) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("display_name")
+        .eq("id", vendorId)
+        .maybeSingle();
+      const { data: userData } = await admin.auth.admin.getUserById(vendorId);
+      const email = userData.user?.email;
+      if (email) {
+        const { planPastDueMail } = await import("@/lib/email");
+        await sendMail({
+          to: email,
+          ...planPastDueMail({
+            name: (profile?.display_name as string) || "there",
+            billingUrl: `${publicAppUrl()}/dashboard/billing`,
+          }),
+        });
+      }
+    }
+  } catch {
+    // Past-due status still stands if mail does not send.
+  }
+
   return { ok: true as const };
 }
 
@@ -197,11 +230,11 @@ async function askHeldReview(vendorId: string) {
   await sendMail({
     to: email,
     ...heldEmail({
-      subject: "One line about Held",
-      preview: "If a booked time ended, Held will ask for one sentence.",
-      heading: "One line, if you wish.",
-      intro: `Hi ${name}. After a booked time ends, Held will ask for one sentence. Submitting it can show on bookheld.app.`,
-      cta: { label: "Open the dashboard", href: `${origin}/dashboard` },
+      subject: "A quick note about Held",
+      preview: "After a booked visit ends, Held may ask for one sentence of feedback.",
+      heading: "Share a short review",
+      intro: `Hi ${name}. After a booked visit ends, Held may ask for one sentence about your experience. If you submit it, it can appear on bookheld.app.`,
+      cta: { label: "Open dashboard", href: `${origin}/dashboard` },
     }),
   });
   await admin

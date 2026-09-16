@@ -40,6 +40,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: "/certificate",
+        destination: "/about",
+        permanent: true,
+      },
+      {
         source: "/bookheld",
         destination: "/",
         permanent: true,

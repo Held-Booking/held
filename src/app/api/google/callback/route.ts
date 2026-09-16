@@ -1,3 +1,4 @@
+import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { NextRequest, NextResponse } from "next/server";
 import { exchangeGoogleCode } from "@/lib/google-calendar";
 import { cookieDomainForApp, originFromRequest } from "@/lib/origin";
@@ -40,16 +41,17 @@ export async function GET(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const userId =
-    user?.id ??
-    (cookieId && (!state || state === cookieId) ? cookieId : "");
+  const cookieState = cookieId;
+  const stateOk = Boolean(state && cookieState && state === cookieState);
+  const userIdFromState = stateOk && state ? state.split(".")[0] : "";
+  const userId = user?.id || userIdFromState;
 
-  if (!userId) {
-    const login = new URL("/login", origin);
-    login.searchParams.set("next", "/dashboard/settings");
-    return NextResponse.redirect(login);
-  }
-  if (state && state !== userId) {
+  if (!userId || !stateOk || (user?.id && user.id !== userIdFromState)) {
+    if (!user?.id) {
+      const login = new URL("/login", origin);
+      login.searchParams.set("next", "/dashboard/settings");
+      return NextResponse.redirect(login);
+    }
     settings.searchParams.set("google", "state");
     return done(settings);
   }
@@ -59,10 +61,15 @@ export async function GET(request: NextRequest) {
     const db = isServiceRoleConfigured()
       ? createAdminSupabase()
       : supabase;
+    const secretWrite = await patchProfileSecrets(
+      userId,
+      { google_refresh_token: refresh },
+      db,
+    );
+    if (secretWrite.error) throw new Error(secretWrite.error);
     const { error } = await db
       .from("profiles")
       .update({
-        google_refresh_token: refresh,
         google_calendar_id: "primary",
         updated_at: new Date().toISOString(),
       })

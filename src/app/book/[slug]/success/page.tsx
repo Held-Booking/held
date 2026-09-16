@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { ConfirmRefresh } from "@/components/booking/ConfirmRefresh";
 import { BookBar } from "@/components/booking/BookBar";
 import { PayRestButton } from "@/components/booking/PayRestButton";
@@ -20,7 +21,7 @@ import {
   isStripeConfigured,
 } from "@/lib/supabase/config";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { formatMoney } from "@/lib/utils";
+import { formatMoney, cn } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 import { whatsappUrl } from "@/lib/whatsapp";
 
@@ -208,12 +209,23 @@ export default async function BookSuccessPage({
       )}
       <div className="pointer-events-none absolute h-48 w-48 rounded-full bg-signal/20 blur-3xl sm:h-64 sm:w-64" />
       <ConfirmRefresh paid={paid} />
-      <h1 className="relative font-display text-[clamp(2.4rem,12vw,6rem)] leading-[0.9] whitespace-pre-line">
+      <BrandWordmark className="relative text-2xl sm:text-3xl" />
+      <h1
+        className={cn(
+          "relative mt-5 font-display leading-tight tracking-[-0.03em]",
+          paid
+            ? "text-[clamp(1.75rem,8vw,3rem)] text-paper"
+            : "text-[clamp(1.5rem,7vw,2.5rem)] text-dim",
+        )}
+      >
         {paid ? t.success.booked : t.success.notLocked}
       </h1>
-      <p className="relative mt-5 max-w-sm text-base text-dim sm:mt-6 sm:text-lg">
-        {detail}
+      <p className="relative mt-4 max-w-sm text-base leading-relaxed text-dim sm:mt-5 sm:text-lg">
+        {paid ? t.success.holds : detail}
       </p>
+      {paid && receipt ? (
+        <p className="relative mt-2 max-w-sm text-sm font-medium text-signal">{receipt.when}</p>
+      ) : null}
       {receipt ? (
         <div className="relative mt-8 w-full max-w-sm rounded-2xl border border-line bg-void-2 px-5 py-5 text-center">
           <p className="font-medium">{receipt.vendor}</p>

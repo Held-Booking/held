@@ -1,3 +1,4 @@
+import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { NextRequest, NextResponse } from "next/server";
 import { cookieDomainForApp, originFromRequest } from "@/lib/origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -40,15 +41,17 @@ export async function GET(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const userId =
-    user?.id ?? (cookieId && (!state || state === cookieId) ? cookieId : "");
+  const cookieState = cookieId;
+  const stateOk = Boolean(state && cookieState && state === cookieState);
+  const userIdFromState = stateOk && state ? state.split(".")[0] : "";
+  const userId = user?.id || userIdFromState;
 
-  if (!userId) {
-    const login = new URL("/login", origin);
-    login.searchParams.set("next", "/dashboard/settings");
-    return NextResponse.redirect(login);
-  }
-  if (state && state !== userId) {
+  if (!userId || !stateOk || (user?.id && user.id !== userIdFromState)) {
+    if (!user?.id) {
+      const login = new URL("/login", origin);
+      login.searchParams.set("next", "/dashboard/settings");
+      return NextResponse.redirect(login);
+    }
     settings.searchParams.set("zoom", "state");
     return done(settings);
   }
@@ -56,14 +59,12 @@ export async function GET(request: NextRequest) {
   try {
     const refresh = await exchangeZoomCode(code, origin);
     const db = isServiceRoleConfigured() ? createAdminSupabase() : supabase;
-    const { error } = await db
-      .from("profiles")
-      .update({
-        zoom_refresh_token: refresh,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", userId);
-    if (error) throw new Error(error.message);
+    const secretWrite = await patchProfileSecrets(
+      userId,
+      { zoom_refresh_token: refresh },
+      db,
+    );
+    if (secretWrite.error) throw new Error(secretWrite.error);
   } catch (err) {
     settings.searchParams.set("zoom", "token");
     const reason = err instanceof Error ? err.message : "";

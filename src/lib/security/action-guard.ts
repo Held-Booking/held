@@ -1,5 +1,9 @@
 import { headers } from "next/headers";
-import { checkRateLimit, LIMITS, rateLimitKey } from "@/lib/security/rate-limit";
+import {
+  checkRateLimitAsync,
+  LIMITS,
+  rateLimitKey,
+} from "@/lib/security/rate-limit";
 
 export async function rateLimitAction(
   prefix: keyof typeof LIMITS,
@@ -18,7 +22,7 @@ export async function rateLimitAction(
     suffix,
   );
   const { limit, windowMs } = LIMITS[prefix];
-  const result = checkRateLimit(key, limit, windowMs);
+  const result = await checkRateLimitAsync(key, limit, windowMs);
   if (result.ok) return null;
   return `Too many attempts. Wait ${result.retryAfterSec} seconds, then try again.`;
 }

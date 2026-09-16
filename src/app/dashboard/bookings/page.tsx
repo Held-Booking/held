@@ -28,35 +28,46 @@ export default async function BookingsPage() {
     "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, client_package_id, services(name)",
     "id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, status, services(name)",
   ];
-  let data: Array<Record<string, unknown>> | null = null;
-  for (const select of selects) {
-    const result = await supabase
-      .from("bookings")
-      .select(select)
-      .eq("vendor_id", user.id)
-      .order("starts_at", { ascending: true });
-    if (!result.error) {
-      data = (result.data ?? []) as unknown as Array<Record<string, unknown>>;
-      break;
+  // Cap history so the board stays snappy for busy pros.
+  const historyFrom = new Date();
+  historyFrom.setUTCDate(historyFrom.getUTCDate() - 60);
+
+  async function loadBookings() {
+    for (const select of selects) {
+      const result = await supabase
+        .from("bookings")
+        .select(select)
+        .eq("vendor_id", user.id)
+        .gte("starts_at", historyFrom.toISOString())
+        .order("starts_at", { ascending: true })
+        .limit(400);
+      if (!result.error) {
+        return (result.data ?? []) as unknown as Array<Record<string, unknown>>;
+      }
     }
+    return [] as Array<Record<string, unknown>>;
   }
 
-  let packs: Array<Record<string, unknown>> | null = null;
-  const packSelects = [
-    "id, service_id, customer_email, customer_name, customer_phone, total_sessions, used_sessions, status",
-    "id, service_id, customer_email, total_sessions, used_sessions, status",
-    "id, total_sessions, used_sessions",
-  ];
-  for (const select of packSelects) {
-    const result = await supabase
-      .from("client_packages")
-      .select(select)
-      .eq("vendor_id", user.id);
-    if (!result.error) {
-      packs = (result.data ?? []) as unknown as Array<Record<string, unknown>>;
-      break;
+  async function loadPacks() {
+    const packSelects = [
+      "id, service_id, customer_email, customer_name, customer_phone, total_sessions, used_sessions, status",
+      "id, service_id, customer_email, total_sessions, used_sessions, status",
+      "id, total_sessions, used_sessions",
+    ];
+    for (const select of packSelects) {
+      const result = await supabase
+        .from("client_packages")
+        .select(select)
+        .eq("vendor_id", user.id)
+        .limit(200);
+      if (!result.error) {
+        return (result.data ?? []) as unknown as Array<Record<string, unknown>>;
+      }
     }
+    return [] as Array<Record<string, unknown>>;
   }
+
+  const [data, packs] = await Promise.all([loadBookings(), loadPacks()]);
 
   const reserved = new Map<string, number>();
   for (const row of data ?? []) {
@@ -179,15 +190,40 @@ export default async function BookingsPage() {
   }
 
   const seriesIds = [...counts.keys()];
-  const phrases = new Map<string, string>();
-  if (seriesIds.length) {
-    const { data: seriesRows } = await supabase
-      .from("booking_series")
-      .select("id, repeat_kind, occurrence_count, status")
-      .in("id", seriesIds);
-    for (const row of seriesRows ?? []) {
-      phrases.set(row.id as string, repeatPhrase(parseRepeatKind(row.repeat_kind)));
+
+  async function loadServices() {
+    const serviceSelects = [
+      "id, name, duration_min, active, repeat_kind, repeat_count",
+      "id, name, duration_min, active",
+    ];
+    for (const select of serviceSelects) {
+      const result = await supabase
+        .from("services")
+        .select(select)
+        .eq("vendor_id", user.id)
+        .eq("active", true)
+        .order("created_at", { ascending: true });
+      if (!result.error) {
+        return (result.data ?? []) as unknown as Array<Record<string, unknown>>;
+      }
     }
+    return [] as Array<Record<string, unknown>>;
+  }
+
+  const [seriesRowsResult, serviceRows, hourRowsResult] = await Promise.all([
+    seriesIds.length
+      ? supabase
+          .from("booking_series")
+          .select("id, repeat_kind, occurrence_count, status")
+          .in("id", seriesIds)
+      : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+    loadServices(),
+    supabase.from("availability").select("weekday").eq("vendor_id", user.id),
+  ]);
+
+  const phrases = new Map<string, string>();
+  for (const row of seriesRowsResult.data ?? []) {
+    phrases.set(row.id as string, repeatPhrase(parseRepeatKind(row.repeat_kind)));
   }
   for (const list of [upcoming, pending, past]) {
     for (const row of list) {
@@ -221,29 +257,9 @@ export default async function BookingsPage() {
       packageName: serviceName ?? "Package",
       phrase: phrases.get(id) || "Repeats",
       left: future.filter((row) => row.status === "confirmed").length,
-      total: (members[0] as { series_index?: number } | undefined)
-        ? members.length
-        : members.length,
+      total: members.length,
       nextWhen: formatWhen(first.starts_at as string, timezone),
     });
-  }
-
-  let serviceRows: Array<Record<string, unknown>> = [];
-  const serviceSelects = [
-    "id, name, duration_min, active, repeat_kind, repeat_count",
-    "id, name, duration_min, active",
-  ];
-  for (const select of serviceSelects) {
-    const result = await supabase
-      .from("services")
-      .select(select)
-      .eq("vendor_id", user.id)
-      .eq("active", true)
-      .order("created_at", { ascending: true });
-    if (!result.error) {
-      serviceRows = (result.data ?? []) as unknown as Array<Record<string, unknown>>;
-      break;
-    }
   }
 
   const packages = serviceRows.map((row) => {
@@ -271,18 +287,22 @@ export default async function BookingsPage() {
   }
 
   const nameByService = new Map<string, string>();
-  const serviceIds = [
+  for (const row of serviceRows) {
+    nameByService.set(row.id as string, (row.name as string) || "Package");
+  }
+  // Fill names for pack services that may be inactive.
+  const missingServiceIds = [
     ...new Set(
       (packs ?? [])
         .map((pack) => pack.service_id as string)
-        .filter(Boolean),
+        .filter((id) => id && !nameByService.has(id)),
     ),
   ];
-  if (serviceIds.length) {
+  if (missingServiceIds.length) {
     const { data: named } = await supabase
       .from("services")
       .select("id, name")
-      .in("id", serviceIds);
+      .in("id", missingServiceIds);
     for (const row of named ?? []) {
       nameByService.set(row.id as string, (row.name as string) || "Package");
     }
@@ -366,12 +386,8 @@ export default async function BookingsPage() {
 
   past.reverse();
 
-  const { data: hourRows } = await supabase
-    .from("availability")
-    .select("weekday")
-    .eq("vendor_id", user.id);
   const weekdays = [
-    ...new Set((hourRows ?? []).map((row) => Number(row.weekday))),
+    ...new Set((hourRowsResult.data ?? []).map((row) => Number(row.weekday))),
   ].filter((day) => Number.isFinite(day));
   const days = upcomingOpenDays(
     weekdays,

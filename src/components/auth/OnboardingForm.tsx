@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { completeOnboarding } from "@/app/auth/actions";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
+import { COUNTRIES } from "@/lib/gateways";
 import type { Locale, Messages } from "@/lib/i18n";
 import { slugify } from "@/lib/slug";
 import { cn } from "@/lib/utils";
@@ -27,12 +28,16 @@ export function OnboardingForm({
   const [pending, startTransition] = useTransition();
   const [host, setHost] = useState("bookheld.app");
   const [timezone, setTimezone] = useState("Africa/Lagos");
+  const [country, setCountry] = useState("NG");
   const slug = useMemo(() => slugify(name) || "yourname", [name]);
   const total = 3;
 
   useEffect(() => {
     setHost(window.location.host);
-    setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lagos");
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lagos";
+    setTimezone(zone);
+    const fromZone = COUNTRIES.find((item) => item.timezone === zone);
+    if (fromZone) setCountry(fromZone.id);
   }, []);
 
   function submit(after: "" | "google") {
@@ -41,6 +46,7 @@ export function OnboardingForm({
     formData.set("displayName", name);
     formData.set("slug", slugify(name));
     formData.set("timezone", timezone);
+    formData.set("country", country);
     formData.set("seedStarter", "1");
     if (meet) formData.set("meetingKind", meet);
     if (after) formData.set("after", after);
@@ -95,6 +101,20 @@ export function OnboardingForm({
                 placeholder="Chinedu Okafor"
                 className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void-2 px-4 text-base text-paper placeholder:text-dim/60"
               />
+            </label>
+            <label className="mt-4 block text-start text-sm text-dim">
+              Country
+              <select
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                className="mt-2 min-h-12 w-full rounded-xl border border-line bg-void-2 px-4 text-base text-paper"
+              >
+                {COUNTRIES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
             </label>
             <p className="mt-4 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
               <span className="text-dim">{copy?.yourLink ?? "Your link "}</span>

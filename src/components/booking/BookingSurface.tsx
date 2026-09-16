@@ -8,8 +8,11 @@ import { HoldTimer } from "@/components/booking/HoldTimer";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { holdDeadline } from "@/lib/hold";
 import { intakeReady } from "@/lib/intake";
+import { isPeakSlot, resolveDeposit } from "@/lib/deposit-rules";
 import { depositAmount } from "@/lib/money";
 import { phoneLooksValid } from "@/lib/phone";
+import { timeToMinutes } from "@/lib/schedule";
+import { instantFromZoned } from "@/lib/timezone";
 import type { TimeSlot } from "@/lib/slots";
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import type { Locale, Messages } from "@/lib/i18n";
@@ -18,6 +21,7 @@ import { meetingPlace } from "@/lib/meeting-kind";
 import { moneyLabel, type ClientQuote } from "@/lib/fx";
 import { isRepeating, type RepeatKind } from "@/lib/series-kind";
 import type { VendorPage } from "@/lib/vendor-page";
+import { normalizeStorefront } from "@/lib/storefront";
 import { cn, formatMoney } from "@/lib/utils";
 
 type SeriesDate = { date: string; start: string; when: string };
@@ -30,29 +34,43 @@ function repeatCopy(kind: RepeatKind | null | undefined, copy: Messages["book"])
   return "";
 }
 
+const emptyPanel =
+  "book-reveal mt-4 rounded-2xl bg-mist/70 px-4 py-6 text-sm leading-relaxed text-dim";
+
+const choiceIdle =
+  "bg-mist/70 text-paper transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-mist";
+const choiceOn =
+  "bg-signal text-white shadow-[0_12px_28px_-16px_rgba(11,99,246,0.65)]";
+
 export function BookingSurface({
   page,
   lang,
   copy,
   nav,
+  initialPkg,
+  initialDate,
 }: {
   page: VendorPage;
   lang: Locale;
   copy: Messages["book"];
   nav?: Messages["nav"];
+  initialPkg?: string;
+  initialDate?: string;
 }) {
-  const [pkg, setPkg] = useState(page.packages[0]?.id ?? "");
+  const storefront = normalizeStorefront(page.storefront);
+  const [pkg, setPkg] = useState(initialPkg || page.packages[0]?.id || "");
   const [cat, setCat] = useState("all");
-  const [day, setDay] = useState(page.days[0]?.id ?? "");
+  const [day, setDay] = useState(initialDate || page.days[0]?.id || "");
   const [slot, setSlot] = useState("");
   const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(
-    Boolean(page.packages[0] && page.days[0]),
+    Boolean((initialPkg || page.packages[0]) && (initialDate || page.days[0])),
   );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [policyOk, setPolicyOk] = useState(!storefront.cancelPolicy);
   const [payError, setPayError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -147,9 +165,43 @@ export function BookingSurface({
   const repeating =
     page.growth && isRepeating(selected?.repeatKind, selected?.repeatCount ?? 1);
   const visitCount = repeating ? (series?.count ?? selected?.repeatCount ?? 1) : 1;
-  const deposit = selected
-    ? depositAmount(selected.price, selected.depositPercent) * visitCount
-    : 0;
+  const depositPreview = (() => {
+    if (!selected) return { amount: 0, percent: 0 };
+    if (!day || !slot) {
+      return {
+        amount: depositAmount(selected.price, selected.depositPercent) * visitCount,
+        percent: selected.depositPercent,
+      };
+    }
+    try {
+      const startMin = timeToMinutes(slot);
+      const startsAt = instantFromZoned(day, startMin, page.timezone);
+      const hoursUntilStart =
+        (startsAt.getTime() - Date.now()) / (60 * 60 * 1000);
+      const resolved = resolveDeposit({
+        priceCents: Math.round(selected.price * 100),
+        depositPercent: selected.depositPercent,
+        depositShortLeadPercent: selected.depositShortLeadPercent,
+        shortLeadDays: selected.shortLeadDays,
+        depositReturningPercent: selected.depositReturningPercent,
+        depositPeakPercent: selected.depositPeakPercent,
+        hoursUntilStart,
+        isReturning: false,
+        isPeak: isPeakSlot(startsAt, page.timezone),
+      });
+      return {
+        amount: (resolved.cents / 100) * visitCount,
+        percent: resolved.percent,
+      };
+    } catch {
+      return {
+        amount: depositAmount(selected.price, selected.depositPercent) * visitCount,
+        percent: selected.depositPercent,
+      };
+    }
+  })();
+  const deposit = depositPreview.amount;
+  const depositPercentShown = depositPreview.percent;
   const rest = selected
     ? Math.max(0, selected.price * visitCount - deposit)
     : 0;
@@ -161,6 +213,7 @@ export function BookingSurface({
       email.includes("@") &&
       phoneLooksValid(phone) &&
       intakeReady(selected.intake, answers) &&
+      policyOk &&
       page.paymentsOn &&
       (!repeating || (series && series.dates.length > 0 && !seriesError)),
   );
@@ -358,6 +411,7 @@ export function BookingSurface({
 
   useEffect(() => {
     if (!hold) return;
+    if (paying) return;
     const left = holdDeadline(hold.holdUntil) - Date.now();
     if (left <= 0) {
       void releaseHold();
@@ -367,10 +421,10 @@ export function BookingSurface({
       void releaseHold();
     }, left);
     return () => window.clearTimeout(id);
-  }, [hold]);
+  }, [hold, paying]);
 
   return (
-    <main className="book-page relative min-h-dvh bg-void text-paper">
+    <main className="book-page relative min-h-dvh overflow-x-hidden bg-void text-paper">
       {page.isDemo ? (
         <SiteHeader lang={lang} labels={nav} />
       ) : (
@@ -380,7 +434,8 @@ export function BookingSurface({
           yours={page.growth ? copy.yours : undefined}
         />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(126,180,255,0.16),transparent_50%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(ellipse_at_top,rgba(11,99,246,0.14),transparent_58%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_0%,var(--void)_72%)]" />
 
       <div
         className={cn(
@@ -390,42 +445,39 @@ export function BookingSurface({
             : "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-20",
         )}
       >
-        <header className="flex min-w-0 flex-col items-center text-center">
+        <header className="book-reveal flex min-w-0 flex-col items-center text-center">
           {page.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={page.photo}
               alt={page.name}
-              className="h-24 w-24 rounded-[1.75rem] object-cover shadow-[0_16px_40px_-20px_rgba(126,180,255,0.55)] sm:h-28 sm:w-28"
+              className="h-28 w-28 rounded-[2rem] object-cover shadow-[0_24px_48px_-28px_rgba(11,99,246,0.55)] sm:h-32 sm:w-32"
             />
           ) : (
-            <div className="flex h-24 w-24 items-center justify-center rounded-[1.75rem] border border-line bg-void-2 font-display text-4xl text-signal sm:h-28 sm:w-28">
+            <div className="flex h-28 w-28 items-center justify-center rounded-[2rem] bg-mist font-display text-4xl text-signal sm:h-32 sm:w-32">
               {page.name.slice(0, 1).toUpperCase()}
             </div>
           )}
-          <h1 className="mt-5 max-w-full break-words font-display text-[clamp(1.4rem,5.6vw,3.25rem)] leading-[1.12]">
+          <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.28em] text-signal">
             {page.name}
+          </p>
+          <h1 className="mt-2 max-w-full break-words font-display text-[clamp(1.85rem,6.2vw,3.35rem)] leading-[1.05] tracking-[-0.02em]">
+            {storefront.heroLine || page.name}
           </h1>
-          {page.storefront.heroLine ? (
-            <p className="mt-3 max-w-full text-pretty break-words text-sm font-normal leading-relaxed text-signal sm:max-w-sm sm:text-base sm:font-medium">
-              {page.storefront.heroLine}
-            </p>
-          ) : null}
-          <p className="mt-3 max-w-full text-pretty break-words text-sm font-normal leading-relaxed text-dim sm:max-w-sm sm:text-base">
+          <p className="mt-4 max-w-full text-pretty break-words text-sm font-normal leading-relaxed text-dim sm:max-w-sm sm:text-base">
             {page.blurb}
           </p>
         </header>
 
-        <StorefrontBlocks storefront={page.storefront} copy={copy} />
+        <StorefrontBlocks storefront={storefront} copy={copy} />
 
-        <section className="mt-9 text-center sm:mt-11">
+        <section className="book-reveal mt-11 text-center sm:mt-12">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             01
           </p>
           <p className="mt-2 text-base font-medium">{copy.choose}</p>
           {page.packages.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-              {copy.noPackages}
-            </p>
+            <p className={emptyPanel}>{copy.noPackages}</p>
           ) : (
             <>
               {categoryTabs.length > 0 ? (
@@ -441,10 +493,8 @@ export function BookingSurface({
                           setCat(item.id);
                         }}
                         className={cn(
-                          "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium",
-                          on
-                            ? "border-signal bg-signal text-white"
-                            : "border-line bg-void-2",
+                          "min-h-11 shrink-0 rounded-full px-4 text-sm font-medium",
+                          on ? choiceOn : choiceIdle,
                         )}
                       >
                         {item.label}
@@ -471,22 +521,17 @@ export function BookingSurface({
                               setPkg(item.id);
                             }}
                             className={cn(
-                              "flex min-h-16 flex-col items-center gap-2 rounded-[1.25rem] border px-4 py-3.5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start",
+                              "flex min-h-16 flex-col items-center gap-2 rounded-[1.35rem] px-4 py-3.5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start",
                               on
-                                ? "border-signal bg-[#e8f1ff] text-paper shadow-[0_8px_24px_rgba(11,99,246,0.12)]"
-                                : "border-line bg-void-2/80",
+                                ? "bg-[#e8f1ff] text-paper shadow-[0_10px_28px_-18px_rgba(11,99,246,0.55)] ring-1 ring-signal/35"
+                                : choiceIdle,
                             )}
                           >
                             <span className="min-w-0">
                               <span className="block text-base font-medium">
                                 {item.name}
                               </span>
-                              <span
-                                className={cn(
-                                  "mt-0.5 block text-sm",
-                                  on ? "text-dim" : "text-dim",
-                                )}
-                              >
+                              <span className="mt-0.5 block text-sm text-dim">
                                 {item.detail}
                                 {page.growth && item.sessionCount > 1
                                   ? ` · ${fill(copy.sessions, { count: item.sessionCount })}`
@@ -518,15 +563,13 @@ export function BookingSurface({
           )}
         </section>
 
-        <section className="mt-9 text-center">
+        <section className="book-reveal mt-10 text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             02
           </p>
           <p className="mt-2 text-base font-medium">{copy.pickDay}</p>
           {page.days.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-              {copy.noDays}
-            </p>
+            <p className={emptyPanel}>{copy.noDays}</p>
           ) : (
             <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {page.days.map((item) => {
@@ -540,10 +583,8 @@ export function BookingSurface({
                       setDay(item.id);
                     }}
                     className={cn(
-                      "min-h-14 shrink-0 rounded-2xl border px-4 text-sm font-medium",
-                      on
-                        ? "border-signal bg-signal text-white"
-                        : "border-line bg-void-2",
+                      "min-h-14 shrink-0 rounded-2xl px-4 text-sm font-medium",
+                      on ? choiceOn : choiceIdle,
                     )}
                   >
                     {item.label}
@@ -554,7 +595,7 @@ export function BookingSurface({
           )}
         </section>
 
-        <section className="mt-9 text-center">
+        <section className="book-reveal mt-10 text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             03
           </p>
@@ -563,12 +604,13 @@ export function BookingSurface({
             {fill(copy.timesIn, { zone: page.timezone })}
           </p>
           {slotsLoading ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-              {copy.loading}
-            </p>
+            <p className={emptyPanel}>{copy.loading}</p>
           ) : slots.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
+            <p className={emptyPanel}>
               {copy.noTimes}
+              {page.days.length > 0 ? (
+                <span className="mt-2 block text-paper/80">{copy.pickDay}</span>
+              ) : null}
             </p>
           ) : (
             <div className="mt-4 grid grid-cols-3 gap-2">
@@ -583,10 +625,8 @@ export function BookingSurface({
                       setSlot(item.start);
                     }}
                     className={cn(
-                      "min-h-12 rounded-2xl border px-1 text-sm font-medium",
-                      on
-                        ? "border-signal bg-signal text-white"
-                        : "border-line bg-void-2",
+                      "min-h-12 rounded-2xl px-1 text-sm font-medium",
+                      on ? choiceOn : choiceIdle,
                     )}
                   >
                     {item.label}
@@ -597,21 +637,21 @@ export function BookingSurface({
           )}
         </section>
 
-        <section className="mt-9 text-center">
+        <section className="book-reveal mt-10 text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
             04
           </p>
           <p className="mt-2 text-base font-medium">{copy.payReserve}</p>
           {selected && day && slot ? (
             <div className="mt-4 space-y-3 text-start">
-              <div className="held-card rounded-[1.35rem] p-5 text-center">
+              <div className="rounded-[1.5rem] bg-mist/80 px-5 py-5 text-center">
                 <p className="text-sm text-dim">
                   {selected.name} · {dayLabel} · {slotLabel}
                   {repeating
                     ? ` · ${repeatCopy(selected.repeatKind, copy)}`
                     : ""}
                 </p>
-                <p className="mt-2 font-display text-4xl leading-none">
+                <p className="mt-2 font-display text-4xl leading-none tracking-[-0.02em]">
                   {priceLabel(deposit)}
                 </p>
                 {quote && quote.display !== quote.studio && quote.rates ? (
@@ -622,12 +662,12 @@ export function BookingSurface({
                 <p className="mt-3 text-sm text-dim">
                   {repeating
                     ? fill(copy.seriesNow, {
-                        percent: selected.depositPercent,
+                        percent: depositPercentShown,
                         count: visitCount,
                         name: page.name,
                       })
                     : fill(copy.percentNow, {
-                        percent: selected.depositPercent,
+                        percent: depositPercentShown,
                         name: page.name,
                       })}
                   {rest > 0
@@ -678,7 +718,7 @@ export function BookingSurface({
                 />
               ) : null}
               {page.paymentsOn ? (
-                <div className="space-y-3 rounded-[1.35rem] border border-line bg-void-2/80 p-4">
+                <div className="space-y-3 rounded-[1.5rem] bg-mist/70 p-4">
                   <label className="block text-sm text-dim">
                     {copy.name}
                     <input
@@ -688,7 +728,7 @@ export function BookingSurface({
                       minLength={2}
                       disabled={Boolean(hold)}
                       placeholder="Chinedu Okafor"
-                      className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
+                      className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
                     />
                   </label>
                   <label className="block text-sm text-dim">
@@ -700,7 +740,7 @@ export function BookingSurface({
                       required
                       disabled={Boolean(hold)}
                       placeholder="you@email.com"
-                      className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
+                      className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
                     />
                   </label>
                   <label className="block text-sm text-dim">
@@ -712,12 +752,12 @@ export function BookingSurface({
                       required
                       disabled={Boolean(hold)}
                       placeholder="08012345678"
-                      className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
+                      className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
                     />
                   </label>
                 </div>
               ) : (
-                <p className="rounded-[1.35rem] border border-dashed border-line px-4 py-6 text-center text-sm text-dim">
+                <p className={`${emptyPanel} text-center`}>
                   {page.isDemo ? (
                     <>
                       {copy.demoOnly}
@@ -738,7 +778,7 @@ export function BookingSurface({
                 </p>
               )}
               {selected.intake.length > 0 ? (
-                <div className="space-y-3 rounded-[1.35rem] border border-line bg-void-2/80 p-4">
+                <div className="space-y-3 rounded-[1.5rem] bg-mist/70 p-4">
                   <p className="text-sm font-medium text-paper">
                     {copy.details}
                   </p>
@@ -757,7 +797,7 @@ export function BookingSurface({
                           }
                           required={item.required}
                           disabled={Boolean(hold)}
-                          className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper"
+                          className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40"
                         >
                           <option value="">{copy.chooseOption}</option>
                           {item.options.map((option) => (
@@ -782,7 +822,7 @@ export function BookingSurface({
                           placeholder={
                             item.type === "address" ? "Street, city, postcode" : undefined
                           }
-                          className="mt-1.5 min-h-[6.5rem] w-full rounded-xl border border-line bg-void px-4 py-3 text-base text-paper placeholder:text-dim/60"
+                          className="mt-1.5 min-h-[6.5rem] w-full rounded-xl bg-void px-4 py-3 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40 placeholder:text-dim/60"
                         />
                       ) : item.type === "checkbox" ? (
                         <label className="mt-2 flex items-start gap-3 text-sm text-paper">
@@ -797,7 +837,7 @@ export function BookingSurface({
                             }
                             required={item.required}
                             disabled={Boolean(hold)}
-                            className="mt-1 size-4 rounded border-line accent-signal"
+                            className="mt-1 size-4 rounded accent-signal"
                           />
                           <span>{item.confirmText || item.label}</span>
                         </label>
@@ -813,23 +853,41 @@ export function BookingSurface({
                           required={item.required}
                           disabled={Boolean(hold)}
                           maxLength={400}
-                          className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-void px-4 text-base text-paper placeholder:text-dim/60"
+                          className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40 placeholder:text-dim/60"
                         />
                       )}
                     </label>
                   ))}
                 </div>
               ) : null}
+              {storefront.cancelPolicy ? (
+                <div className="space-y-3 rounded-[1.5rem] bg-mist/70 p-4">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-signal">
+                    {copy.policy}
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-dim">
+                    {storefront.cancelPolicy}
+                  </p>
+                  <label className="flex items-start gap-3 text-sm text-paper">
+                    <input
+                      type="checkbox"
+                      checked={policyOk}
+                      onChange={(e) => setPolicyOk(e.target.checked)}
+                      disabled={Boolean(hold)}
+                      className="mt-1 size-4 rounded accent-signal"
+                    />
+                    <span>{copy.policyAgree}</span>
+                  </label>
+                </div>
+              ) : null}
               {payError ? (
-                <p className="rounded-xl border border-line bg-void-2 px-4 py-3 text-center text-sm">
+                <p className="rounded-xl bg-mist px-4 py-3 text-center text-sm text-danger">
                   {payError}
                 </p>
               ) : null}
             </div>
           ) : (
-            <p className="mt-4 rounded-[1.35rem] border border-dashed border-line px-4 py-6 text-sm text-dim">
-              {copy.pickFirst}
-            </p>
+            <p className={emptyPanel}>{copy.pickFirst}</p>
           )}
         </section>
       </div>

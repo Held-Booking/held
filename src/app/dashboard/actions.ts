@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { dbErrorMessage } from "@/lib/supabase/errors";
 import { requireVendor } from "@/lib/supabase/vendor";
 import {
@@ -33,6 +34,8 @@ import { REVIEW_BODY_MAX, REVIEW_BODY_MIN } from "@/lib/review-public";
 import {
   ABOUT_MAX,
   ATTRIBUTION_MAX,
+  CANCEL_POLICY_MAX,
+  EXPECT_MAX,
   FAQ_A_MAX,
   FAQ_Q_MAX,
   HERO_LINE_MAX,
@@ -63,9 +66,31 @@ function refresh(slug: string) {
   revalidatePath("/dashboard/services");
   revalidatePath("/dashboard/availability");
   revalidatePath("/dashboard/bookings");
+  revalidatePath("/dashboard/clients");
   revalidatePath("/dashboard/settings");
   revalidatePath("/dashboard/storefront");
   revalidatePath(`/book/${slug}`);
+}
+
+function optionalPercent(raw: FormDataEntryValue | null) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  const value = Number(text);
+  if (!Number.isFinite(value)) return { error: "Deposit overrides must be numbers." as const };
+  if (value < 1 || value > 100) {
+    return { error: "Deposit overrides must be between 1 and 100." as const };
+  }
+  return Math.round(value);
+}
+
+function optionalDays(raw: FormDataEntryValue | null) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  const value = Number(text);
+  if (!Number.isInteger(value) || value < 1 || value > 30) {
+    return { error: "Short-lead days must be between 1 and 30." as const };
+  }
+  return value;
 }
 
 function packageFields(formData: FormData) {
@@ -73,6 +98,22 @@ function packageFields(formData: FormData) {
   const durationMin = Number(formData.get("durationMin"));
   const price = Number(formData.get("price"));
   const depositPercent = Number(formData.get("depositPercent"));
+  const shortLead = optionalPercent(formData.get("depositShortLeadPercent"));
+  if (shortLead && typeof shortLead === "object" && "error" in shortLead) {
+    return { error: shortLead.error };
+  }
+  const shortLeadDays = optionalDays(formData.get("shortLeadDays"));
+  if (shortLeadDays && typeof shortLeadDays === "object" && "error" in shortLeadDays) {
+    return { error: shortLeadDays.error };
+  }
+  const returning = optionalPercent(formData.get("depositReturningPercent"));
+  if (returning && typeof returning === "object" && "error" in returning) {
+    return { error: returning.error };
+  }
+  const peak = optionalPercent(formData.get("depositPeakPercent"));
+  if (peak && typeof peak === "object" && "error" in peak) {
+    return { error: peak.error };
+  }
   const note = String(formData.get("note") ?? "").trim();
   const location = String(formData.get("location") ?? "").trim();
   const meetingKind = String(formData.get("virtual") ?? "") === "1"
@@ -136,6 +177,10 @@ function packageFields(formData: FormData) {
       duration_min: durationMin,
       price_cents: Math.round(price * 100),
       deposit_percent: depositPercent,
+      deposit_short_lead_percent: shortLead as number | null,
+      short_lead_days: shortLeadDays as number | null,
+      deposit_returning_percent: returning as number | null,
+      deposit_peak_percent: peak as number | null,
       note: note || null,
       location: location || null,
       meeting_kind: meetingKind,
@@ -175,6 +220,10 @@ async function writeService(
 ) {
   const payload = { ...row };
   const droppable = [
+    "deposit_short_lead_percent",
+    "short_lead_days",
+    "deposit_returning_percent",
+    "deposit_peak_percent",
     "repeat_kind",
     "repeat_count",
     "meeting_kind",
@@ -411,6 +460,69 @@ export async function saveAbout(formData: FormData) {
     .eq("id", user.id);
   if (error) return { error: dbErrorMessage(error.message) };
   refresh(profile.slug);
+  return { error: null };
+}
+
+export async function saveExpectBody(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const expectBody = String(formData.get("expectBody") ?? "").trim();
+  if (expectBody.length > EXPECT_MAX) {
+    return { error: `Keep what to expect under ${EXPECT_MAX} characters.` };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      expect_body: expectBody || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function saveCancelPolicy(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const cancelPolicy = String(formData.get("cancelPolicy") ?? "").trim();
+  if (cancelPolicy.length > CANCEL_POLICY_MAX) {
+    return {
+      error: `Keep the cancel policy under ${CANCEL_POLICY_MAX} characters.`,
+    };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      cancel_policy: cancelPolicy || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  return { error: null };
+}
+
+export async function saveClientNotes(formData: FormData) {
+  const { supabase, user, profile } = await requireVendor();
+  const id = String(formData.get("id") ?? "");
+  const notes = String(formData.get("notes") ?? "").trim();
+  if (!id) return { error: "Missing client." };
+  if (notes.length > 2000) {
+    return { error: "Keep notes under 2000 characters." };
+  }
+
+  const { error } = await supabase
+    .from("clients")
+    .update({
+      notes,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .eq("vendor_id", user.id);
+  if (error) return { error: dbErrorMessage(error.message) };
+  refresh(profile.slug);
+  revalidatePath("/dashboard/clients");
   return { error: null };
 }
 
@@ -1041,6 +1153,14 @@ export async function setBookingStatus(formData: FormData) {
   if (status === "completed") {
     patch.completed_at = new Date().toISOString();
   }
+  if (status === "no_show") {
+    const outcome = String(formData.get("no_show_outcome") ?? "forfeit").trim();
+    const note = String(formData.get("no_show_note") ?? "").trim();
+    const allowed = new Set(["forfeit", "waived", "partial_refund", "rebook"]);
+    patch.no_show_at = new Date().toISOString();
+    patch.no_show_outcome = allowed.has(outcome) ? outcome : "forfeit";
+    if (note) patch.no_show_note = note.slice(0, 400);
+  }
 
   let { data, error } = await supabase
     .from("bookings")
@@ -1052,10 +1172,13 @@ export async function setBookingStatus(formData: FormData) {
 
   if (
     error &&
-    patch.completed_at &&
-    error.message.toLowerCase().includes("completed_at")
+    (error.message.toLowerCase().includes("completed_at") ||
+      error.message.toLowerCase().includes("no_show"))
   ) {
     delete patch.completed_at;
+    delete patch.no_show_at;
+    delete patch.no_show_outcome;
+    delete patch.no_show_note;
     ({ data, error } = await supabase
       .from("bookings")
       .update(patch)
@@ -1118,14 +1241,12 @@ export async function rescheduleBookingByPro(formData: FormData) {
 
 export async function disconnectGoogle() {
   const { supabase, user, profile } = await requireVendor();
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      google_refresh_token: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", user.id);
-  if (error) return { error: dbErrorMessage(error.message) };
+  const { error } = await patchProfileSecrets(
+    user.id,
+    { google_refresh_token: null },
+    supabase,
+  );
+  if (error) return { error: dbErrorMessage(error) };
   refresh(profile.slug);
   revalidatePath("/dashboard/settings");
   return { error: null };
@@ -1174,14 +1295,12 @@ export async function pushLastBookingToGoogle() {
 
 export async function disconnectZoom() {
   const { supabase, user, profile } = await requireVendor();
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      zoom_refresh_token: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", user.id);
-  if (error) return { error: dbErrorMessage(error.message) };
+  const { error } = await patchProfileSecrets(
+    user.id,
+    { zoom_refresh_token: null },
+    supabase,
+  );
+  if (error) return { error: dbErrorMessage(error) };
   refresh(profile.slug);
   revalidatePath("/dashboard/settings");
   return { error: null };

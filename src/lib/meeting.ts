@@ -1,3 +1,4 @@
+import { loadProfileSecrets, patchProfileSecrets } from "@/lib/profile-secrets";
 import { isDeadGoogleAuth, upsertGoogleEvent } from "@/lib/google-calendar";
 import {
   meetingMailLines,
@@ -27,13 +28,7 @@ async function persistZoomRefresh(
   next?: string,
 ) {
   if (!next || next === previous) return;
-  await admin
-    .from("profiles")
-    .update({
-      zoom_refresh_token: next,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", vendorId);
+  await patchProfileSecrets(vendorId, { zoom_refresh_token: next }, admin);
 }
 
 async function stampMeeting(
@@ -67,13 +62,7 @@ export type CalendarSyncResult = {
 };
 
 async function clearDeadGoogle(admin: Admin, vendorId: string) {
-  await admin
-    .from("profiles")
-    .update({
-      google_refresh_token: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", vendorId);
+  await patchProfileSecrets(vendorId, { google_refresh_token: null }, admin);
 }
 
 export async function syncGoogleEvent(
@@ -100,10 +89,9 @@ export async function syncGoogleEvent(
   if (!booking) return { ok: false, error: "Booking not found." };
 
   const profileSelects = [
-    "display_name, google_refresh_token, google_calendar_id, timezone, zoom_refresh_token, plan_status, plan_expires_at, plan_tier",
-    "display_name, google_refresh_token, google_calendar_id, timezone, zoom_refresh_token, plan_status, plan_expires_at",
-    "display_name, google_refresh_token, google_calendar_id, timezone, zoom_refresh_token",
-    "display_name, google_refresh_token, google_calendar_id, timezone",
+    "display_name, google_calendar_id, timezone, plan_status, plan_expires_at, plan_tier",
+    "display_name, google_calendar_id, timezone, plan_status, plan_expires_at",
+    "display_name, google_calendar_id, timezone",
   ];
   let profile: Record<string, unknown> | null = null;
   for (const select of profileSelects) {
@@ -118,6 +106,12 @@ export async function syncGoogleEvent(
     }
   }
   if (!profile) return { ok: false, error: "Page not found." };
+  const secrets = await loadProfileSecrets(booking.vendor_id as string, admin);
+  profile = {
+    ...profile,
+    google_refresh_token: secrets.google_refresh_token,
+    zoom_refresh_token: secrets.zoom_refresh_token,
+  };
   const growth = planHasGrowth(profile);
 
   const service = booking.services as
@@ -303,13 +297,9 @@ export async function removeBookingMeeting(admin: Admin, bookingId: string) {
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking?.zoom_meeting_id) return;
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("zoom_refresh_token")
-    .eq("id", booking.vendor_id)
-    .maybeSingle();
-  if (!profile?.zoom_refresh_token) return;
-  const zoomToken = profile.zoom_refresh_token as string;
+  const secrets = await loadProfileSecrets(booking.vendor_id as string, admin);
+  if (!secrets.zoom_refresh_token) return;
+  const zoomToken = secrets.zoom_refresh_token;
   const deleted = await deleteZoomMeeting({
     refreshToken: zoomToken,
     meetingId: booking.zoom_meeting_id as string,

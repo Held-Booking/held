@@ -1,12 +1,84 @@
 import { grantOnPaidBooking } from "@/lib/client-packages";
+import { upsertClientFromBooking } from "@/lib/clients";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
+import { holdIsLive } from "@/lib/hold";
 import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
 import type { PaymentProvider } from "@/lib/gateways";
 import { notifyBooking } from "@/lib/notify";
+import { loadProfileSecrets } from "@/lib/profile-secrets";
 import { pendingHoldGroup, seriesMemberIds } from "@/lib/series";
+import { securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 export { syncGoogleEvent } from "@/lib/meeting";
+
+type Admin = ReturnType<typeof createAdminSupabase>;
+
+type BookingRow = {
+  id: string;
+  vendor_id: string;
+  status: string;
+  hold_token?: string | null;
+  series_id?: string | null;
+  deposit_cents?: number | null;
+  hold_until?: string | null;
+  created_at?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  google_event_id?: string | null;
+};
+
+async function loadBooking(admin: Admin, bookingId: string) {
+  const full = await admin
+    .from("bookings")
+    .select(
+      "id, vendor_id, status, hold_token, series_id, deposit_cents, hold_until, created_at, starts_at, ends_at, google_event_id",
+    )
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!full.error && full.data) return full.data as BookingRow;
+
+  const lean = await admin
+    .from("bookings")
+    .select(
+      "id, vendor_id, status, hold_token, series_id, deposit_cents, created_at, starts_at, ends_at, google_event_id",
+    )
+    .eq("id", bookingId)
+    .maybeSingle();
+  return (lean.data as BookingRow | null) ?? null;
+}
+
+/** Confirmed or live-pending bookings that collide with this window (excluding own ids). */
+async function hasLiveOverlap(
+  admin: Admin,
+  booking: BookingRow,
+  excludeIds: string[],
+) {
+  if (!booking.vendor_id || !booking.starts_at || !booking.ends_at) return false;
+  const { data } = await admin
+    .from("bookings")
+    .select("id, status, hold_until, created_at")
+    .eq("vendor_id", booking.vendor_id)
+    .in("status", ["confirmed", "pending"])
+    .lt("starts_at", booking.ends_at)
+    .gt("ends_at", booking.starts_at);
+
+  for (const row of data ?? []) {
+    const id = row.id as string;
+    if (excludeIds.includes(id)) continue;
+    if (row.status === "confirmed") return true;
+    if (
+      row.status === "pending" &&
+      holdIsLive(
+        row.hold_until as string | null,
+        row.created_at as string | null,
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export async function fulfillPayment(input: {
   bookingId: string;
@@ -19,12 +91,8 @@ export async function fulfillPayment(input: {
   const admin = createAdminSupabase();
 
   if (input.mode === "cancel") {
-    const { data: booking } = await admin
-      .from("bookings")
-      .select("id, vendor_id, google_event_id, status, hold_token, series_id")
-      .eq("id", input.bookingId)
-      .maybeSingle();
-    const token = (booking as { hold_token?: string | null } | null)?.hold_token;
+    const booking = await loadBooking(admin, input.bookingId);
+    const token = booking?.hold_token ?? null;
     if (token) {
       await admin
         .from("bookings")
@@ -39,17 +107,18 @@ export async function fulfillPayment(input: {
         .eq("status", "pending");
     }
     if (booking?.google_event_id && booking.status === "confirmed") {
+      const secrets = await loadProfileSecrets(booking.vendor_id, admin);
       const { data: profile } = await admin
         .from("profiles")
-        .select("google_refresh_token, google_calendar_id")
+        .select("google_calendar_id")
         .eq("id", booking.vendor_id)
         .maybeSingle();
-      if (profile?.google_refresh_token) {
+      if (secrets.google_refresh_token) {
         try {
           await deleteGoogleEvent({
-            refreshToken: profile.google_refresh_token as string,
-            calendarId: profile.google_calendar_id as string | null,
-            eventId: booking.google_event_id as string,
+            refreshToken: secrets.google_refresh_token,
+            calendarId: profile?.google_calendar_id as string | null,
+            eventId: booking.google_event_id,
           });
         } catch {
           // Calendar delete can fail without undoing cancel.
@@ -66,53 +135,95 @@ export async function fulfillPayment(input: {
     return { ok: true as const };
   }
 
-  if (
-    typeof input.expectedCents === "number" &&
-    Number.isFinite(input.expectedCents) &&
-    input.expectedCents > 0 &&
-    input.amountCents + 2 < input.expectedCents
-  ) {
-    return { ok: false as const, error: "Paid amount does not cover the deposit." };
+  const booking = await loadBooking(admin, input.bookingId);
+  if (!booking) return { ok: false as const, error: "Booking not found." };
+
+  // Idempotent: already confirmed + this reference paid.
+  if (booking.status === "confirmed") {
+    const { data: existing } = await admin
+      .from("payments")
+      .select("stripe_id")
+      .eq("stripe_id", input.reference)
+      .maybeSingle();
+    if (existing) return { ok: true as const };
   }
 
-  const { data: booking } = await admin
-    .from("bookings")
-    .select("id, status, hold_token, series_id")
-    .eq("id", input.bookingId)
-    .maybeSingle();
-  const paid = booking
-    ? booking
-    : (
-        await admin
-          .from("bookings")
-          .select("id, status")
-          .eq("id", input.bookingId)
-          .maybeSingle()
-      ).data;
+  if (booking.status !== "pending") {
+    securityLog(
+      "fulfill_reject_status",
+      { bookingId: input.bookingId, status: booking.status },
+      "warn",
+    );
+    return {
+      ok: false as const,
+      error: "This hold is no longer open for payment.",
+    };
+  }
 
-  if (!paid) return { ok: false as const, error: "Booking not found." };
+  if (!holdIsLive(booking.hold_until, booking.created_at)) {
+    // Paystack may settle after the on-page hold ends (bank transfer). Money
+    // already cleared — keep the pending row and confirm if the slot is free.
+    securityLog(
+      "fulfill_expired_hold_after_pay",
+      { bookingId: input.bookingId },
+      "warn",
+    );
+  }
 
   const group = await pendingHoldGroup(
     admin,
     input.bookingId,
-    (paid as { hold_token?: string | null }).hold_token,
+    booking.hold_token,
   );
-  const ids = [
-    ...new Set([
-      input.bookingId,
-      ...group.map((row) => (row as { id: string }).id),
-    ]),
-  ];
+  const members = group.length ? (group as BookingRow[]) : [booking];
+  const ids = [...new Set([input.bookingId, ...members.map((row) => row.id)])];
 
-  for (const id of ids) {
-    const { error } = await admin
-      .from("bookings")
-      .update({ status: "confirmed" })
-      .eq("id", id)
-      .neq("status", "confirmed");
-    if (error) return { ok: false as const, error: error.message };
+  const depositDue = members.reduce(
+    (sum, row) =>
+      sum + Math.max(0, Number(row.deposit_cents ?? booking.deposit_cents ?? 0)),
+    0,
+  );
+  // Prefer the amount we asked Paystack to charge (may be FX). Fall back to
+  // studio-currency deposit sum only when metadata has no charge amount.
+  const requiredCents =
+    typeof input.expectedCents === "number" &&
+    Number.isFinite(input.expectedCents) &&
+    input.expectedCents > 0
+      ? input.expectedCents
+      : depositDue;
+
+  if (requiredCents > 0 && input.amountCents + 2 < requiredCents) {
+    securityLog(
+      "fulfill_reject_underpay",
+      {
+        bookingId: input.bookingId,
+        paid: input.amountCents,
+        required: requiredCents,
+      },
+      "warn",
+    );
+    return {
+      ok: false as const,
+      error: "Paid amount does not cover the deposit.",
+    };
   }
 
+  for (const member of members) {
+    if (await hasLiveOverlap(admin, member, ids)) {
+      securityLog(
+        "fulfill_reject_overlap",
+        { bookingId: member.id },
+        "warn",
+      );
+      return {
+        ok: false as const,
+        error:
+          "That time was taken. Contact the professional for a refund if you were charged.",
+      };
+    }
+  }
+
+  // Record payment before confirm so retries can finish confirm if a later update fails.
   const { error: payError } = await admin.from("payments").upsert(
     {
       booking_id: input.bookingId,
@@ -123,8 +234,33 @@ export async function fulfillPayment(input: {
     },
     { onConflict: "stripe_id" },
   );
-
   if (payError) return { ok: false as const, error: payError.message };
+
+  for (const id of ids) {
+    const { data: updated, error } = await admin
+      .from("bookings")
+      .update({ status: "confirmed" })
+      .eq("id", id)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (error) return { ok: false as const, error: error.message };
+    if (!updated) {
+      // Already confirmed in a prior attempt — continue.
+      const { data: already } = await admin
+        .from("bookings")
+        .select("id, status")
+        .eq("id", id)
+        .maybeSingle();
+      if (already?.status === "confirmed") continue;
+      securityLog("fulfill_reject_race", { bookingId: id }, "warn");
+      return {
+        ok: false as const,
+        error: "This hold is no longer open for payment.",
+      };
+    }
+  }
+
   for (const id of ids) {
     try {
       await syncGoogleEvent(admin, id);
@@ -137,12 +273,12 @@ export async function fulfillPayment(input: {
   } catch {
     // Deposit already landed. Mail can fail without undoing that.
   }
-  const seriesId = (paid as { series_id?: string | null }).series_id;
+  const seriesId = booking.series_id;
   if (seriesId) {
     try {
-      const members = await seriesMemberIds(admin, seriesId);
+      const membersOfSeries = await seriesMemberIds(admin, seriesId);
       const stamp = new Date().toISOString();
-      for (const member of members) {
+      for (const member of membersOfSeries) {
         if (member.id === input.bookingId) continue;
         await admin
           .from("bookings")
@@ -172,6 +308,28 @@ export async function fulfillPayment(input: {
   } catch {
     // Session balances are extra. The paid booking still stands.
   }
+  try {
+    const { data: clientRow } = await admin
+      .from("bookings")
+      .select(
+        "id, vendor_id, customer_name, customer_email, customer_phone, service_id, starts_at",
+      )
+      .eq("id", input.bookingId)
+      .maybeSingle();
+    if (clientRow?.customer_email) {
+      await upsertClientFromBooking(admin, {
+        vendorId: clientRow.vendor_id as string,
+        email: clientRow.customer_email as string,
+        name: (clientRow.customer_name as string) || "",
+        phone: (clientRow.customer_phone as string | null) ?? null,
+        serviceId: (clientRow.service_id as string | null) ?? null,
+        bookingId: clientRow.id as string,
+        lastVisitAt: (clientRow.starts_at as string | null) ?? null,
+      });
+    }
+  } catch {
+    // CRM rollup is optional. Paid booking still stands.
+  }
   return { ok: true as const };
 }
 
@@ -183,23 +341,57 @@ export async function fulfillBalance(input: {
   expectedCents?: number;
 }) {
   const admin = createAdminSupabase();
-  if (
-    typeof input.expectedCents === "number" &&
-    Number.isFinite(input.expectedCents) &&
-    input.expectedCents > 0 &&
-    input.amountCents + 2 < input.expectedCents
-  ) {
-    return { ok: false as const, error: "Paid amount does not cover the rest." };
-  }
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, status, balance_paid_at")
+    .select("id, status, balance_paid_at, deposit_cents, services(price_cents)")
     .eq("id", input.bookingId)
     .maybeSingle();
 
   if (!booking) return { ok: false as const, error: "Booking not found." };
   if (booking.status !== "confirmed") {
     return { ok: false as const, error: "This booking cannot take the rest." };
+  }
+
+  if (booking.balance_paid_at) {
+    const { data: existing } = await admin
+      .from("payments")
+      .select("stripe_id")
+      .eq("stripe_id", input.reference)
+      .maybeSingle();
+    if (existing) return { ok: true as const };
+  }
+
+  const service = booking.services as
+    | { price_cents?: number }
+    | { price_cents?: number }[]
+    | null;
+  const pack = Array.isArray(service) ? service[0] : service;
+  const restDue = Math.max(
+    0,
+    Number(pack?.price_cents ?? 0) - Number(booking.deposit_cents ?? 0),
+  );
+  // Prefer charged amount from Paystack metadata (FX-safe).
+  const required =
+    typeof input.expectedCents === "number" &&
+    Number.isFinite(input.expectedCents) &&
+    input.expectedCents > 0
+      ? input.expectedCents
+      : restDue;
+
+  if (required > 0 && input.amountCents + 2 < required) {
+    securityLog(
+      "fulfill_balance_underpay",
+      {
+        bookingId: input.bookingId,
+        paid: input.amountCents,
+        required,
+      },
+      "warn",
+    );
+    return {
+      ok: false as const,
+      error: "Paid amount does not cover the rest.",
+    };
   }
 
   if (!booking.balance_paid_at) {
@@ -221,5 +413,13 @@ export async function fulfillBalance(input: {
     { onConflict: "stripe_id" },
   );
   if (payError) return { ok: false as const, error: payError.message };
+
+  try {
+    const { notifyBalancePaid } = await import("@/lib/booking-mail");
+    await notifyBalancePaid(input.bookingId, input.amountCents);
+  } catch {
+    // Balance payment still stands if mail does not send.
+  }
+
   return { ok: true as const };
 }

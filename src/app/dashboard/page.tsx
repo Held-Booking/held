@@ -1,8 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { after } from "next/server";
 import { CopyDraft } from "@/components/dashboard/CopyDraft";
+import { CopyLink } from "@/components/dashboard/CopyLink";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
-import { HomeStats } from "@/components/dashboard/HomeStats";
+import {
+  HomeAgenda,
+  type HomeAgendaItem,
+} from "@/components/dashboard/HomeAgenda";
+import nextDynamic from "next/dynamic";
+
+const HomeStats = nextDynamic(
+  () =>
+    import("@/components/dashboard/HomeStats").then((mod) => mod.HomeStats),
+  {
+    loading: () => (
+      <div className="mt-6 h-64 animate-pulse rounded-[1.5rem] bg-mist" aria-hidden />
+    ),
+  },
+);
 import {
   dashCsv,
   parseDashRange,
@@ -43,23 +59,28 @@ export default async function DashboardHomePage({
   const dayStart = instantFromZoned(todayId, 0, timezone);
   const dayEnd = instantFromZoned(addCalendarDays(todayId, 1), 0, timezone);
 
-  const googleBackfill =
-    profile.google_refresh_token && isServiceRoleConfigured()
-      ? (async () => {
-          try {
-            const { createAdminSupabase } = await import("@/lib/supabase/admin");
-            const { backfillUpcomingGoogle } = await import("@/lib/meeting");
-            await backfillUpcomingGoogle(createAdminSupabase(), user.id);
-          } catch {
-            // Home still renders if Google write fails.
-          }
-        })()
-      : Promise.resolve();
+  // Never block home paint on Google Calendar writes.
+  if (profile.google_refresh_token && isServiceRoleConfigured()) {
+    const vendorId = user.id;
+    after(async () => {
+      try {
+        const { createAdminSupabase } = await import("@/lib/supabase/admin");
+        const { backfillUpcomingGoogle } = await import("@/lib/meeting");
+        await backfillUpcomingGoogle(createAdminSupabase(), vendorId);
+      } catch {
+        // Soft fail — home already painted.
+      }
+    });
+  }
 
   const [
     { count: packageCount },
     { count: hourCount },
     { count: todayCount },
+    todayRows,
+    nextRows,
+    rangeRows,
+    packageRows,
   ] = await Promise.all([
     supabase
       .from("services")
@@ -76,17 +97,39 @@ export default async function DashboardHomePage({
       .eq("status", "confirmed")
       .gte("starts_at", dayStart.toISOString())
       .lt("starts_at", dayEnd.toISOString()),
-    googleBackfill,
+    supabase
+      .from("bookings")
+      .select("id, customer_name, starts_at, services(name)")
+      .eq("vendor_id", user.id)
+      .eq("status", "confirmed")
+      .gte("starts_at", now.toISOString())
+      .lt("starts_at", dayEnd.toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(6),
+    supabase
+      .from("bookings")
+      .select("id, customer_name, starts_at, services(name)")
+      .eq("vendor_id", user.id)
+      .eq("status", "confirmed")
+      .gte("starts_at", dayEnd.toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(1),
+    range
+      ? loadDashBookings(
+          supabase,
+          user.id,
+          range.start.toISOString(),
+          range.end.toISOString(),
+        )
+      : Promise.resolve([] as DashBooking[]),
+    supabase
+      .from("services")
+      .select("id, name")
+      .eq("vendor_id", user.id)
+      .eq("active", true)
+      .order("created_at", { ascending: true })
+      .limit(8),
   ]);
-
-  const rangeRows = range
-    ? await loadDashBookings(
-        supabase,
-        user.id,
-        range.start.toISOString(),
-        range.end.toISOString(),
-      )
-    : [];
   const summary = range ? summarizeDash(rangeRows, range, timezone) : null;
   const csv = range
     ? dashCsv(rangeRows, timezone, currency, formatWhen, formatMoney)
@@ -101,17 +144,85 @@ export default async function DashboardHomePage({
   const ready = hasPackages && hasHours && !needsBank;
   const pageUrl = `${publicAppUrl()}/book/${profile.slug}`;
 
+  const todayAgenda = toAgenda(todayRows.data ?? []);
+  const nextAgenda = toAgenda(nextRows.data ?? [])[0] ?? null;
+  const setupSteps = [
+    { done: hasPackages, href: "/dashboard/services", label: "Add a package" },
+    { done: hasHours, href: "/dashboard/settings?panel=hours", label: "Set your hours" },
+    { done: !needsBank, href: "/dashboard/settings?panel=bank", label: "Add your bank" },
+  ];
+  const description =
+    ready && live
+      ? (todayCount ?? 0) > 0
+        ? `${todayCount} confirmed today · page is live`
+        : "Page is live · waiting for the next booking"
+      : ready && !live
+        ? t.dash.pausedPage
+        : t.dash.finishSetup;
+
   return (
     <div>
       <DashPageHeader
         title={profile.display_name}
-        description={
-          ready && live
-            ? t.dash.pageReady
-            : ready && !live
-              ? t.dash.pausedPage
-              : t.dash.finishSetup
+        description={description}
+        actions={
+          <>
+            <CopyLink
+              value={pageUrl}
+              label="Copy page link"
+              className="rounded-xl sm:min-h-11"
+            />
+            <Link
+              href={pageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm text-paper hover:bg-void-2"
+            >
+              View page
+            </Link>
+          </>
         }
+      />
+
+      {!ready ? (
+        <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-void-2">
+          <div className="border-b border-line px-4 py-3 sm:px-5">
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
+              Finish setup
+            </p>
+            <p className="mt-1 text-sm text-dim">
+              Complete these steps so clients can book with a deposit.
+            </p>
+          </div>
+          <ul className="divide-y divide-line">
+            {setupSteps.map((step) => (
+              <li
+                key={step.href}
+                className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-paper">{step.label}</p>
+                  <p className="mt-0.5 text-xs text-dim">
+                    {step.done ? "Done" : "Still needed"}
+                  </p>
+                </div>
+                <Link
+                  href={step.href}
+                  className="shrink-0 text-sm text-signal hover:underline"
+                >
+                  {step.done ? "Review" : "Open"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <HomeAgenda
+        timezone={timezone}
+        today={todayAgenda}
+        next={nextAgenda}
+        todayCount={todayCount ?? 0}
       />
 
       {range && summary ? (
@@ -128,28 +239,55 @@ export default async function DashboardHomePage({
           csvName={`held-${range.fromId}-to-${range.toId}.csv`}
         />
       ) : (
-        <div className="mt-8">
-          <p className="text-sm text-dim">
-            {(todayCount ?? 0) > 0
-              ? `${todayCount} ${t.dash.bookingsToday}`
-              : t.dash.noBookings}
+        <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-void-2 px-4 py-4 sm:px-5">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
+            Growth
           </p>
-          <p className="mt-3 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
-            The board, pack tracking, reminders, and repeating visits are on{" "}
-            <Link href="/dashboard/billing" className="text-signal">
+          <p className="mt-2 text-sm leading-relaxed text-dim">
+            Performance charts, package tracking, reminders, and repeating visits
+            are on{" "}
+            <Link href="/dashboard/billing" className="text-signal hover:underline">
               Growth
             </Link>
-            . Existing data stays.
+            . Your bookings and page stay as they are.
           </p>
-        </div>
+        </section>
       )}
 
       <CopyDraft
         name={(profile.display_name as string) || "Held"}
         pageUrl={pageUrl}
+        packages={(packageRows.data ?? []).map((row) => ({
+          id: row.id as string,
+          name: (row.name as string) || "Package",
+        }))}
       />
+      <p className="mt-6 text-sm text-dim">
+        <Link href="/dashboard/clients" className="text-signal hover:underline">
+          Open clients
+        </Link>
+        {" · "}
+        last visit, preferred package, balance owed.
+      </p>
     </div>
   );
+}
+
+
+function toAgenda(rows: Array<Record<string, unknown>>): HomeAgendaItem[] {
+  return rows.map((row) => {
+    const service = row.services as
+      | { name?: string }
+      | { name?: string }[]
+      | null;
+    const pack = Array.isArray(service) ? service[0] : service;
+    return {
+      id: row.id as string,
+      name: (row.customer_name as string) || "Client",
+      packageName: pack?.name || "Package",
+      startsAt: row.starts_at as string,
+    };
+  });
 }
 
 type VendorDb = Awaited<ReturnType<typeof requireVendor>>["supabase"];
@@ -161,6 +299,7 @@ async function loadDashBookings(
   endIso: string,
 ): Promise<DashBooking[]> {
   const selects = [
+    "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, balance_paid_at, no_show_outcome, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, balance_paid_at, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, services(name, price_cents)",
     "id, customer_name, customer_email, customer_phone, starts_at, status, deposit_cents, services(name)",
@@ -228,6 +367,11 @@ async function loadDashBookings(
         (row as { balance_paid_at?: string | null }).balance_paid_at,
       ),
       packageName: pack?.name || "Package",
+      noShowOutcome:
+        ((row as { no_show_outcome?: string | null }).no_show_outcome as
+          | string
+          | null
+          | undefined) ?? null,
     };
   });
 }

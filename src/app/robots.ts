@@ -1,20 +1,17 @@
 import type { MetadataRoute } from "next";
 import { absUrl } from "@/lib/seo";
 
+// Only block endpoints that carry secrets/tokens or have no crawl value.
+// Pages that must stay out of search (e.g. /dashboard, /onboarding) are left
+// crawlable so Google can read their noindex tag; blocking them in robots.txt
+// hides that tag and causes "Indexed, though blocked by robots.txt".
 const PRIVATE = [
   "/api/",
-  "/dashboard",
-  "/dashboard/",
-  "/onboarding",
   "/auth/",
   "/book/*/manage/",
   "/book/*/success",
   "/me",
   "/me/",
-  "/certificate",
-  "/login",
-  "/signup",
-  "/forgot-password",
 ];
 
 export default function robots(): MetadataRoute.Robots {

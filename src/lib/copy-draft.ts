@@ -30,3 +30,39 @@ export function statusCopy(input: { name: string; pageUrl: string }) {
 export function bioCopy(input: { pageUrl: string }) {
   return `Book here: ${input.pageUrl}`;
 }
+
+export function igBioCopy(input: { pageUrl: string }) {
+  return `Book · deposit holds the date\n${input.pageUrl}`;
+}
+
+/** Deep link into a package on the public page. */
+export function packageDeepLinkCopy(input: {
+  name: string;
+  pageUrl: string;
+  packageName: string;
+  packageId: string;
+}) {
+  const url = `${input.pageUrl}?pkg=${encodeURIComponent(input.packageId)}`;
+  return [
+    `Hi, this is ${input.name}.`,
+    `Book ${input.packageName} here and pay the deposit to hold the date:`,
+    url,
+  ].join("\n");
+}
+
+/** Shareable “hold this slot” card for chat when a day is known. */
+export function holdSlotCopy(input: {
+  name: string;
+  pageUrl: string;
+  packageName: string;
+  packageId: string;
+  dateId: string;
+  whenLabel: string;
+}) {
+  const url = `${input.pageUrl}?pkg=${encodeURIComponent(input.packageId)}&date=${encodeURIComponent(input.dateId)}`;
+  return [
+    `Slot for ${input.packageName} · ${input.whenLabel}`,
+    `Pay the deposit on this link to hold it with ${input.name}:`,
+    url,
+  ].join("\n");
+}

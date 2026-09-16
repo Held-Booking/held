@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { EnvelopeGlyph } from "@/components/brand/ProductIcons";
 import { GoogleSignup } from "@/components/marketing/GoogleSignup";
 import { HeroDemo } from "@/components/marketing/HeroDemo";
@@ -18,7 +19,8 @@ export function HeroStage({
     <section className="relative z-10 px-3 pt-[var(--held-nav-space)] sm:px-4 lg:px-6">
       <div className="held-shell mx-auto w-full max-w-6xl overflow-hidden rounded-[1.5rem] px-4 pb-5 pt-10 sm:rounded-[1.75rem] sm:px-8 sm:pb-6 sm:pt-12 lg:px-10 lg:pb-8 lg:pt-14">
         <div className="text-center">
-          <p className="text-xs font-medium tracking-tight text-signal sm:text-[13px]">
+          <BrandWordmark className="text-4xl sm:text-5xl" />
+          <p className="mt-4 text-xs font-medium tracking-tight text-signal sm:text-[13px]">
             {copy.eyebrow}
           </p>
           <h1 className="mx-auto mt-3 max-w-[24ch] text-[clamp(2.2rem,6.8vw,3.65rem)] font-medium leading-[1.08] tracking-[-0.045em] text-paper">

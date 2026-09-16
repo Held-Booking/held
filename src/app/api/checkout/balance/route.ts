@@ -4,7 +4,7 @@ import { initializePaystack } from "@/lib/paystack";
 import { paystackBookingMetadata } from "@/lib/paystack-confirm";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { clientCountryFromRequest, quoteClientCharge } from "@/lib/fx";
-import { originFromRequest } from "@/lib/origin";
+import { trustedAppOrigin } from "@/lib/origin";
 import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Bank is not on file." }, { status: 403 });
   }
 
-  const origin = originFromRequest(request);
+  const origin = trustedAppOrigin(request);
   const slug = profile.slug as string;
   const reference = `heldbal_${(booking.id as string).replace(/-/g, "")}`;
   const quote = await quoteClientCharge({

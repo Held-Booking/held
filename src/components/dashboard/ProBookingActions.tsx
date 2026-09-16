@@ -12,6 +12,13 @@ import { cn } from "@/lib/utils";
 
 type Day = { id: string; label: string };
 
+const NO_SHOW_OUTCOMES = [
+  { value: "forfeit", label: "Deposit forfeited" },
+  { value: "waived", label: "Waived" },
+  { value: "partial_refund", label: "Partial refund recorded" },
+  { value: "rebook", label: "Client will rebook" },
+] as const;
+
 export function ProBookingActions({
   row,
   terms,
@@ -32,10 +39,12 @@ export function ProBookingActions({
   setError: (value: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [noShowOpen, setNoShowOpen] = useState(false);
   const [day, setDay] = useState(days[0]?.id ?? "");
   const [slot, setSlot] = useState("");
   const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [loading, setLoading] = useState(false);
+  const [, startTransition] = useTransition();
 
   useEffect(() => {
     setSlot("");
@@ -88,30 +97,23 @@ export function ProBookingActions({
             {terms.complete}
           </button>
         </form>
-        <form
-          action={(formData) => {
-            setError(null);
-            setPending(true);
-            void setBookingStatus(formData).then((result) => {
-              setPending(false);
-              if (result?.error) setError(result.error);
-            });
-          }}
-          className="min-w-[7rem] flex-1"
-        >
-          <input type="hidden" name="id" value={row.id} />
-          <input type="hidden" name="status" value="no_show" />
-          <button
-            type="submit"
-            disabled={pending}
-            className="min-h-11 w-full rounded-full border border-line px-3 text-sm disabled:opacity-40"
-          >
-            {terms.noShow}
-          </button>
-        </form>
         <button
           type="button"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            setNoShowOpen((value) => !value);
+            setOpen(false);
+          }}
+          disabled={pending}
+          className="min-h-11 min-w-[7rem] flex-1 rounded-full border border-line px-3 text-sm disabled:opacity-40"
+        >
+          {terms.noShow}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen((value) => !value);
+            setNoShowOpen(false);
+          }}
           className="min-h-11 rounded-full border border-line px-4 text-sm"
         >
           {open ? "Close" : "Move"}
@@ -136,6 +138,55 @@ export function ProBookingActions({
           </button>
         </form>
       </div>
+      {noShowOpen ? (
+        <form
+          className="space-y-3 rounded-2xl bg-mist/60 p-3 text-start"
+          action={(formData) => {
+            setError(null);
+            setPending(true);
+            startTransition(() => {
+              void setBookingStatus(formData).then((result) => {
+                setPending(false);
+                if (result?.error) setError(result.error);
+                else setNoShowOpen(false);
+              });
+            });
+          }}
+        >
+          <input type="hidden" name="id" value={row.id} />
+          <input type="hidden" name="status" value="no_show" />
+          <label className="block text-sm text-dim">
+            Deposit outcome
+            <select
+              name="no_show_outcome"
+              defaultValue="forfeit"
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-void px-3 text-sm text-paper"
+            >
+              {NO_SHOW_OUTCOMES.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm text-dim">
+            Note (optional)
+            <input
+              name="no_show_note"
+              maxLength={400}
+              placeholder="Called, no answer"
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-void px-3 text-sm text-paper placeholder:text-dim/60"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={pending}
+            className="min-h-11 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
+          >
+            Mark did not show
+          </button>
+        </form>
+      ) : null}
       {open ? (
         <div className="rounded-2xl border border-line bg-void p-3 text-start">
           <p className="text-sm font-medium">Pick a new time</p>

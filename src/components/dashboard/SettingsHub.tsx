@@ -3,7 +3,6 @@
 import {
   Bank,
   CalendarCheck,
-  CaretRight,
   Clock,
   LockKey,
   Palette,
@@ -11,12 +10,12 @@ import {
 } from "@phosphor-icons/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
-import { DashDialog } from "@/components/dashboard/DashDialog";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import { DashThemeSwitch } from "@/components/dashboard/DashThemeSwitch";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import type { Locale } from "@/lib/i18n";
 import type { DashTheme } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 export type SettingsPanel =
   | "account"
@@ -81,7 +80,7 @@ export function SettingsHub({
   const router = useRouter();
   const searchParams = useSearchParams();
   const panelParam = searchParams.get("panel");
-  const panel = isPanel(panelParam) ? panelParam : null;
+  const panel = isPanel(panelParam) ? panelParam : "account";
 
   const open = useCallback(
     (next: SettingsPanel) => {
@@ -89,10 +88,6 @@ export function SettingsHub({
     },
     [router],
   );
-
-  const close = useCallback(() => {
-    router.replace("/dashboard/settings", { scroll: false });
-  }, [router]);
 
   const cards = useMemo(
     () => [
@@ -106,77 +101,77 @@ export function SettingsHub({
     [labels],
   );
 
-  const active = cards.find((card) => card.id === panel);
+  const active = cards.find((card) => card.id === panel) ?? cards[0];
   const body =
-    panel === "account"
-      ? account
-      : panel === "hours"
-        ? hours
-        : panel === "calendars"
-          ? calendars
-          : panel === "bank"
-            ? bank
-            : panel === "login"
-              ? login
-              : panel === "appearance"
-                ? (
-                    <div className="space-y-6">
-                      <DashThemeSwitch
-                        current={theme}
-                        labels={{
-                          theme: labels.theme,
-                          light: labels.themeLight,
-                          dark: labels.themeDark,
-                          system: labels.themeSystem,
-                        }}
-                      />
-                      <LanguageSwitcher
-                        current={lang}
-                        variant="field"
-                        label={labels.language}
-                        onChanged={() => router.refresh()}
-                      />
-                    </div>
-                  )
-                : null;
+    panel === "hours"
+      ? hours
+      : panel === "calendars"
+        ? calendars
+        : panel === "bank"
+          ? bank
+          : panel === "login"
+            ? login
+            : panel === "appearance"
+              ? (
+                  <div className="space-y-6">
+                    <DashThemeSwitch
+                      current={theme}
+                      labels={{
+                        theme: labels.theme,
+                        light: labels.themeLight,
+                        dark: labels.themeDark,
+                        system: labels.themeSystem,
+                      }}
+                    />
+                    <LanguageSwitcher
+                      current={lang}
+                      variant="field"
+                      label={labels.language}
+                      onChanged={() => router.refresh()}
+                    />
+                  </div>
+                )
+              : account;
 
   return (
     <div>
-      <DashPageHeader
-        title={labels.settings}
-        description={labels.settingsHint}
-      />
-      <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {cards.map((card) => (
-          <li key={card.id}>
-            <button
-              type="button"
-              onClick={() => open(card.id)}
-              className="flex w-full min-w-0 items-start gap-3 rounded-2xl border border-line bg-void p-3 text-start hover:border-signal/40 hover:bg-void-2 sm:gap-3.5 sm:p-4"
-            >
-              <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-signal/12 text-signal">
-                <card.Icon size={22} weight="duotone" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-paper">{card.title}</span>
-                <span className="mt-0.5 block text-sm leading-5 text-dim">{card.hint}</span>
-              </span>
-              <CaretRight size={16} weight="bold" className="mt-1 shrink-0 text-dim" />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <DashDialog
-        open={Boolean(panel)}
-        title={active?.title ?? labels.settings}
-        description={active?.hint}
-        onClose={close}
-        wide={panel === "hours" || panel === "account"}
-      >
-        {body ?? (
-          <p className="text-sm text-dim">Loading settings...</p>
-        )}
-      </DashDialog>
+      <DashPageHeader title={labels.settings} description={labels.settingsHint} />
+
+      <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <nav
+          aria-label={labels.settings}
+          className="flex gap-1 overflow-x-auto lg:w-56 lg:shrink-0 lg:flex-col lg:gap-0.5 lg:overflow-visible"
+        >
+          {cards.map((card) => {
+            const on = card.id === active.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => open(card.id)}
+                className={cn(
+                  "flex min-h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors lg:w-full lg:px-2.5",
+                  on
+                    ? "bg-mist font-medium text-paper"
+                    : "text-dim hover:bg-void hover:text-paper",
+                )}
+                aria-current={on ? "page" : undefined}
+              >
+                <card.Icon size={18} weight="regular" className="shrink-0" />
+                <span className="truncate">{card.title}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <section className="min-w-0 flex-1 rounded-2xl border border-line bg-void p-4 sm:p-5 lg:p-6">
+          <div className="border-b border-line pb-4">
+            <h2 className="text-lg font-medium tracking-tight text-paper">{active.title}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-dim">{active.hint}</p>
+          </div>
+          <div className="mt-5">{body}</div>
+        </section>
+      </div>
     </div>
   );
 }

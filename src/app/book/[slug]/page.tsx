@@ -7,7 +7,8 @@ import { getLang } from "@/lib/i18n/server";
 import { absUrl, breadcrumbNode, pageMeta, professionalServiceNode } from "@/lib/seo";
 import { loadVendorPage } from "@/lib/vendor-page";
 
-export const dynamic = "force-dynamic";
+// Public storefront can refresh periodically; slots still fetch live on the client.
+export const revalidate = 60;
 
 function bookDescription(
   name: string,
@@ -53,15 +54,26 @@ export async function generateMetadata({
 
 export default async function BookPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ pkg?: string; date?: string; start?: string }>;
 }) {
   const { slug } = await params;
+  const deep = await searchParams;
   const page = await loadVendorPage(slug);
   if (!page) notFound();
   const lang = await getLang();
   const t = dict(lang);
   const description = bookDescription(page.name, page.isDemo, page.packages);
+  const initialPkg =
+    typeof deep.pkg === "string" && page.packages.some((p) => p.id === deep.pkg)
+      ? deep.pkg
+      : undefined;
+  const initialDate =
+    typeof deep.date === "string" && page.days.some((d) => d.id === deep.date)
+      ? deep.date
+      : undefined;
   return (
     <>
       <JsonLd
@@ -106,6 +118,8 @@ export default async function BookPage({
         lang={lang}
         copy={t.book}
         nav={page.isDemo ? t.nav : undefined}
+        initialPkg={initialPkg}
+        initialDate={initialDate}
       />
     </>
   );

@@ -9,11 +9,14 @@ export default async function StorefrontPage() {
   const { supabase, user } = await requireVendor();
 
   const profileSelects = [
+    "hero_line, about_body, cancel_policy, expect_body",
     "hero_line, about_body",
     "id",
   ];
   let heroLine = "";
   let about = "";
+  let cancelPolicy = "";
+  let expectBody = "";
   for (const select of profileSelects) {
     const result = await supabase
       .from("profiles")
@@ -21,8 +24,11 @@ export default async function StorefrontPage() {
       .eq("id", user.id)
       .maybeSingle();
     if (!result.error) {
-      heroLine = ((result.data as { hero_line?: string | null } | null)?.hero_line as string) || "";
-      about = ((result.data as { about_body?: string | null } | null)?.about_body as string) || "";
+      const row = result.data as Record<string, unknown> | null;
+      heroLine = (row?.hero_line as string) || "";
+      about = (row?.about_body as string) || "";
+      cancelPolicy = (row?.cancel_policy as string) || "";
+      expectBody = (row?.expect_body as string) || "";
       break;
     }
   }
@@ -44,6 +50,8 @@ export default async function StorefrontPage() {
     <StorefrontEditor
       heroLine={heroLine}
       about={about}
+      expectBody={expectBody}
+      cancelPolicy={cancelPolicy}
       quotes={(quotes ?? []).map((row) => ({
         id: row.id as string,
         quote: row.quote as string,

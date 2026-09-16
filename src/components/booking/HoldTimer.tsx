@@ -3,7 +3,7 @@
 import { HOLD_EXTEND_SHOW_MS, holdDeadline } from "@/lib/hold";
 import { fill } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 function formatClock(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -31,10 +31,22 @@ export function HoldTimer({
   onExtend: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
+  const [extended, setExtended] = useState(false);
+  const prevUntil = useRef(holdUntil);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
+  }, [holdUntil]);
+
+  useEffect(() => {
+    if (prevUntil.current !== holdUntil && prevUntil.current) {
+      setExtended(true);
+      const id = window.setTimeout(() => setExtended(false), 2500);
+      prevUntil.current = holdUntil;
+      return () => window.clearTimeout(id);
+    }
+    prevUntil.current = holdUntil;
   }, [holdUntil]);
 
   const remaining = holdDeadline(holdUntil) - now;
@@ -50,9 +62,9 @@ export function HoldTimer({
     <div
       className={cn(
         "rounded-[1.35rem] border px-4 py-4 text-center",
-        tone === "green" && "border-signal/30 bg-[#e8f1ff]",
-        tone === "amber" && "border-[#d97706]/35 bg-[#fff6e8]",
-        tone === "red" && "border-[#b42318]/35 bg-[#fdecea]",
+        tone === "green" && "border-signal/30 bg-signal/10",
+        tone === "amber" && "border-paper/15 bg-mist",
+        tone === "red" && "border-danger/35 bg-danger/10",
       )}
       role="status"
       aria-live="polite"
@@ -61,8 +73,8 @@ export function HoldTimer({
         className={cn(
           "font-display text-4xl leading-none tabular-nums",
           tone === "green" && "text-signal",
-          tone === "amber" && "text-[#b54708]",
-          tone === "red" && "text-[#b42318]",
+          tone === "amber" && "text-paper",
+          tone === "red" && "text-danger",
         )}
       >
         {formatClock(remaining)}
@@ -70,6 +82,9 @@ export function HoldTimer({
       <p className="mt-3 text-sm leading-relaxed text-dim">
         {fill(copy.holdUntil, { time: untilLabel })}
       </p>
+      {extended ? (
+        <p className="mt-2 text-xs font-medium text-signal">{copy.holdExtendHint}</p>
+      ) : null}
       {showExtend ? (
         <div className="mt-4">
           <button

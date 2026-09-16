@@ -75,8 +75,9 @@ function List({
       ) : null}
       <ul className="mt-4 space-y-2">
         {rows.length === 0 ? (
-          <li className="rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-dim">
-            {empty}
+          <li className="held-shell rounded-2xl border border-line/60 px-4 py-6 text-sm text-dim">
+            <p>{empty}</p>
+            <p className="mt-2 text-xs text-signal">Share your booking link or add one manually.</p>
           </li>
         ) : (
           rows.map((row) => (
@@ -195,7 +196,7 @@ function List({
                     {/zoom\.us/i.test(row.meetingUrl) ? (
                       <ZoomMark size={20} />
                     ) : (
-                      <VideoCamera size={20} weight="fill" />
+                      <VideoCamera size={20} weight="regular" />
                     )}
                   </a>
                 ) : null}

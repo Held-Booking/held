@@ -155,13 +155,13 @@ export async function notifyBooking(bookingId: string) {
 
   if (claimed.customer_email) {
     const clientMail = heldEmail({
-      subject: `You're booked with ${studioName}`,
-      preview: `The deposit holds your date with ${studioName}.`,
-      heading: "The date is held.",
-      intro: `${clientName}, the deposit is in. ${studioName} has this slot.`,
+      subject: `Confirmed · ${studioName}`,
+      preview: `Your booking with ${studioName} is confirmed. The deposit holds the date.`,
+      heading: "Booking confirmed",
+      intro: `${clientName}, your deposit has been received. Your booking with ${studioName} is confirmed.`,
       details: [
         { label: "Professional", value: studioName },
-        { label: "Package", value: packageName ?? "Package" },
+        { label: "Service", value: packageName ?? "Service" },
         { label: "When", value: when },
         { label: "Deposit", value: amount },
         ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
@@ -170,11 +170,16 @@ export async function notifyBooking(bookingId: string) {
           : []),
       ],
       paragraphs: [
-        ...(seriesLines.length > 2 ? ["The series", ...seriesLines.slice(2)] : []),
-        ...(portalUrl ? [`Your bookings: ${portalUrl}`] : []),
-        studioChat ? `Chat on WhatsApp: ${studioChat}` : `Page: ${pageUrl}`,
+        ...(seriesLines.length > 2
+          ? ["Series dates", ...seriesLines.slice(2)]
+          : []),
+        ...(portalUrl ? [`View all bookings: ${portalUrl}`] : []),
+        studioChat
+          ? `Message on WhatsApp: ${studioChat}`
+          : `Booking page: ${pageUrl}`,
       ],
-      cta: { label: "Change or cancel", href: manageUrl },
+      cta: { label: "Reschedule or cancel", href: manageUrl },
+      note: "Please arrive on time. Use the button above if you need to change or cancel.",
     });
     jobs.push(
       sendMail({
@@ -189,12 +194,12 @@ export async function notifyBooking(bookingId: string) {
       (item) => `${item.label}: ${item.value}`,
     );
     const vendorMail = heldEmail({
-      subject: `New booking: ${clientName}`,
+      subject: `New booking · ${clientName}`,
       preview: `${clientName} paid a deposit for ${packageName ?? "a booking"}.`,
-      heading: "A deposit just landed.",
-      intro: `${clientName} paid. The date is held.`,
+      heading: "New booking",
+      intro: `${clientName} paid a deposit. The date is held.`,
       details: [
-        { label: "Package", value: packageName ?? "Package" },
+        { label: "Service", value: packageName ?? "Service" },
         { label: "When", value: when },
         { label: "Deposit", value: amount },
         ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
@@ -210,7 +215,9 @@ export async function notifyBooking(bookingId: string) {
         }),
       ],
       paragraphs: [
-        ...(seriesLines.length > 2 ? ["The series", ...seriesLines.slice(2)] : []),
+        ...(seriesLines.length > 2
+          ? ["Series dates", ...seriesLines.slice(2)]
+          : []),
         ...(clientChat ? [`WhatsApp: ${clientChat}`] : []),
       ],
       cta: { label: "Open bookings", href: `${origin}/dashboard/bookings` },
@@ -223,5 +230,30 @@ export async function notifyBooking(bookingId: string) {
     );
   }
 
-  await Promise.allSettled([...waJobs, ...jobs]);
+  const mailJobs = [...waJobs, ...jobs];
+  if (mailJobs.length === 0) return;
+
+  const results = await Promise.allSettled(mailJobs);
+  const anyOk = results.some((result) => {
+    if (result.status !== "fulfilled") return false;
+    const value = result.value;
+    if (value === false) return false;
+    if (
+      value &&
+      typeof value === "object" &&
+      "ok" in value &&
+      (value as { ok?: boolean }).ok === false
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  // Claim stamped notified_at before send. Release on total failure so retry can run.
+  if (!anyOk) {
+    await admin
+      .from("bookings")
+      .update({ notified_at: null })
+      .eq("id", bookingId);
+  }
 }

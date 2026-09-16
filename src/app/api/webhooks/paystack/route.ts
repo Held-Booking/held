@@ -9,6 +9,7 @@ import {
   markPlanPastDue,
 } from "@/lib/plan-fulfill";
 import { paystackSignatureOk } from "@/lib/paystack";
+import { securityLog } from "@/lib/security/log";
 import { isPaystackConfigured } from "@/lib/supabase/config";
 
 type PaystackEvent = {
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
 
   const raw = await request.text();
   if (!paystackSignatureOk(raw, request.headers.get("x-paystack-signature"))) {
+    securityLog("paystack_webhook_bad_signature", {}, "warn");
     return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
   }
 
