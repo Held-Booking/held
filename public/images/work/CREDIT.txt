@@ -1,5 +1,11 @@
-Real Unsplash photographs (not AI-generated):
-- beauty.webp — https://unsplash.com/photos/1562322140-8baeececf3df
-- photo.webp — https://unsplash.com/photos/1542038784456-1ea8e935640e
-- lesson.webp — https://unsplash.com/photos/1509062522246-3755977927d7
-License: Unsplash License
+Real photographs (Unsplash License + Pexels License), not AI-generated.
+Mix of African and white professionals in real work settings.
+
+- beauty.webp  — Pexels 3993467 (salon blow-dry / dark-skin client)
+- photo.webp   — Unsplash photo-1531384441138-2736e62e0919 (Black photographer)
+- barber.webp  — Unsplash photo-1599351431202-1e0f0137899a (barber craft close-up)
+- fit.webp     — Unsplash photo-1571019614242-c5c5dee9f50b (personal training)
+- makeup.webp  — Unsplash photo-1487412947147-5cebf100ffc2 (makeup application)
+- lesson.webp  — Pexels 5212317 (tutor / educator)
+
+Licenses: Unsplash License; Pexels License (free commercial use).
