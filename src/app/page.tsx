@@ -7,6 +7,7 @@ import { SplitStory } from "@/components/marketing/SplitStory";
 import { ToolsStrip } from "@/components/marketing/ToolsStrip";
 import { TradeGrid } from "@/components/marketing/TradeGrid";
 import { VoiceOfHeld } from "@/components/marketing/VoiceOfHeld";
+import { WorkAtmosphere } from "@/components/marketing/WorkAtmosphere";
 import { WorksMarquee } from "@/components/marketing/WorksMarquee";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DEMO_TIMEZONE } from "@/lib/constants";
@@ -53,6 +54,7 @@ export default async function Home() {
       <main>
         <HeroStage copy={t.home} days={lockDays} />
         <TradeGrid copy={t.home} />
+        <WorkAtmosphere copy={t.home} />
         <ProfessionsMarquee />
         <SplitStory copy={t.home} />
         <FeatureAccordion copy={t.home} />
@@ -63,8 +65,8 @@ export default async function Home() {
           title={t.home.voiceTitle}
           bookWith={t.home.voiceBook}
         />
-        <HomeFaq title={t.home.faqTitle} items={faqs} />
         <WorksMarquee copy={t.home} steps={steps} />
+        <HomeFaq title={t.home.faqTitle} items={faqs} />
       </main>
     </SiteChrome>
   );

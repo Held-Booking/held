@@ -86,7 +86,7 @@ export function WorksMarquee({
             {copy.worksKicker}
           </p>
           <h2 className="font-display mx-auto mt-4 max-w-xl text-[clamp(1.55rem,4vw,2.55rem)] leading-[1.15] text-paper">
-            {copy.chatNotBooking}
+            {copy.worksTitle}
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-sm text-dim sm:text-base">
             {copy.worksLead}
