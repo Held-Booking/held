@@ -10,38 +10,41 @@ import { DEMO_SLUG } from "@/lib/constants";
 import { heldFeeCopy } from "@/lib/plan";
 import { absUrl, breadcrumbNode, faqNode, pageMeta } from "@/lib/seo";
 
+const MARKETS =
+  "Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire";
+
 export const metadata: Metadata = pageMeta({
-  title: "Booking Software for Professionals in Nigeria | Held",
+  title: "Booking Software for Professionals in Africa | Held",
   description:
-    "Held is booking software for professionals in Nigeria. Clients pick a service and time, pay a deposit via Paystack, and the date is held. No percentage of your job. Start free for 14 days.",
-  path: "/booking-software-nigeria",
+    "Held is booking software for professionals across Africa where Paystack payouts are available. Clients pick a service and time, pay a deposit via Paystack, and the date is held. No percentage of your job.",
+  path: "/booking-software-africa",
   absoluteTitle: true,
 });
 
 const FAQS = [
   {
-    q: "What is the best booking software for professionals in Nigeria?",
-    a: "Held is built for Nigerian professionals who sell their time. Clients book on your page, pay a deposit through Paystack to your bank, and the date is held. Held does not take a cut of the job.",
+    q: "Where is Held available in Africa?",
+    a: `Held is for professionals in ${MARKETS} — countries where Paystack can pay out to your bank. Clients can book from anywhere.`,
   },
   {
-    q: "Does Held work with Paystack in Nigeria?",
-    a: "Yes. Client deposits run on Paystack and pay out to Nigerian banks. Held is not a bank and does not hold the deposit as escrow.",
+    q: "Does Held work with Paystack?",
+    a: "Yes. Client deposits run on Paystack and pay out to your local bank in supported African markets. Held is not a bank and does not hold the deposit as escrow.",
   },
   {
     q: "Can clients book from WhatsApp?",
     a: "Yes. Share your Held link in WhatsApp, Instagram, or email. Chat stays the conversation. Checkout on Held is the commitment.",
   },
   {
-    q: "How much does Held cost in Nigeria?",
+    q: "How much does Held cost?",
     a: `Start free for 14 days. Then ${heldFeeCopy().full}, billed in USD. The deposit from your client is yours.`,
   },
   {
-    q: "Who uses Held in Nigeria?",
-    a: "Photographers, tutors, coaches, consultants, designers, developers, beauty professionals, and anyone else who sells an hour. Clients can book from anywhere.",
+    q: "Who uses Held?",
+    a: "Photographers, tutors, coaches, consultants, designers, developers, beauty professionals, and anyone else who sells an hour across our African markets. Clients can book from anywhere.",
   },
 ];
 
-export default function BookingSoftwareNigeriaPage() {
+export default function BookingSoftwareAfricaPage() {
   return (
     <SiteChrome>
       <JsonLd
@@ -50,19 +53,19 @@ export default function BookingSoftwareNigeriaPage() {
           "@graph": [
             {
               "@type": "WebPage",
-              "@id": `${absUrl("/booking-software-nigeria")}#page`,
-              url: absUrl("/booking-software-nigeria"),
-              name: "Booking Software for Professionals in Nigeria | Held",
+              "@id": `${absUrl("/booking-software-africa")}#page`,
+              url: absUrl("/booking-software-africa"),
+              name: "Booking Software for Professionals in Africa | Held",
               description:
-                "Booking software for Nigerian professionals. One page for services, availability, and a Paystack deposit.",
+                "Booking software for African professionals in Paystack payout markets. One page for services, availability, and a deposit.",
               isPartOf: { "@id": `${absUrl()}/#website` },
               about: { "@id": `${absUrl()}/#app` },
             },
             breadcrumbNode([
               { name: "Home", path: "/" },
               {
-                name: "Booking software in Nigeria",
-                path: "/booking-software-nigeria",
+                name: "Booking software in Africa",
+                path: "/booking-software-africa",
               },
             ]),
             faqNode(FAQS),
@@ -74,21 +77,21 @@ export default function BookingSoftwareNigeriaPage() {
           <Breadcrumbs
             items={[
               {
-                name: "Booking software in Nigeria",
-                path: "/booking-software-nigeria",
+                name: "Booking software in Africa",
+                path: "/booking-software-africa",
               },
             ]}
           />
           <p className="mt-6 text-[10px] uppercase tracking-[0.32em] text-signal">
-            nigeria
+            africa
           </p>
           <h1 className="mt-3 font-display text-3xl sm:text-6xl">
-            Booking software for professionals in Nigeria
+            Booking software for professionals in Africa
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-dim sm:text-lg">
-            Held gives you one link where Nigerian clients choose a service, pick
-            a time, and pay a deposit through Paystack so the date is actually
-            booked — not stuck in WhatsApp maybes.
+            Held gives you one link where clients choose a service, pick a time,
+            and pay a deposit through Paystack so the date is actually booked —
+            not stuck in WhatsApp maybes. Built for pros in {MARKETS}.
           </p>
         </Reveal>
 
@@ -98,7 +101,7 @@ export default function BookingSoftwareNigeriaPage() {
         >
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Built for how Nigerian professionals get booked
+              Built for how African professionals get booked
             </h2>
             <p className="mt-3">
               Most bookings still start in chat. “Are you free Saturday?” turns
@@ -113,36 +116,37 @@ export default function BookingSoftwareNigeriaPage() {
               Paystack deposits to your bank
             </h2>
             <p className="mt-3">
-              Clients pay the deposit through Paystack. The money goes to you.
-              Held never takes a percentage of the job. {heldFeeCopy().full},
-              billed in USD, separate from the deposit.
+              Clients pay the deposit through Paystack. The money goes to you in
+              markets where Paystack offers payouts. Held never takes a
+              percentage of the job. {heldFeeCopy().full}, billed in USD,
+              separate from the deposit.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Who it is for in Nigeria
+              Who it is for
             </h2>
             <p className="mt-3">
-              Photographers in Lagos and Abuja, tutors, coaches, consultants,
-              designers, developers, beauty professionals, and other
-              appointment-based businesses. If you sell an hour, Held can hold
+              Photographers, tutors, coaches, consultants, designers,
+              developers, beauty professionals, and other appointment-based
+              businesses across {MARKETS}. If you sell an hour, Held can hold
               it.
             </p>
             <p className="mt-3">
               Also see{" "}
               <Link
-                href="/photographer-booking-nigeria"
+                href="/photographer-booking-africa"
                 className="text-signal"
               >
-                photographer booking in Nigeria
+                photographer booking in Africa
               </Link>{" "}
               and{" "}
               <Link
-                href="/calendly-alternative-nigeria"
+                href="/calendly-alternative-africa"
                 className="text-signal"
               >
-                Calendly alternative for Nigeria
+                Calendly alternative with deposits
               </Link>
               .
             </p>
@@ -184,7 +188,7 @@ export default function BookingSoftwareNigeriaPage() {
           </section>
         </Reveal>
 
-        <HomeFaq title="Questions about Held in Nigeria" items={FAQS} />
+        <HomeFaq title="Questions about Held in Africa" items={FAQS} />
 
         <Reveal className="mt-10 flex flex-col items-center gap-3 sm:flex-row lg:justify-start">
           <ButtonLink href="/signup" className="w-full sm:w-auto">
