@@ -156,9 +156,12 @@ export function organizationNode() {
     },
     knowsAbout: [
       "booking software",
+      "booking software Nigeria",
       "appointment booking page",
       "booking deposit",
       "WhatsApp booking",
+      "Paystack booking deposit",
+      "Calendly alternative Nigeria",
       "software as a service",
     ],
     ...(sameAs.length > 0 ? { sameAs } : {}),
@@ -192,7 +195,7 @@ export function softwareNode() {
     countriesSupported: ["NG", "GH", "KE", "ZA", "CI"],
     description: BRAND.description,
     keywords:
-      "Held, Held Software Limited, bookheld, bookheld.app, booking software, booking page with deposit, website designer booking, WhatsApp booking, Nigeria",
+      "Held, Held Software Limited, bookheld, bookheld.app, booking software Nigeria, booking page with deposit, Paystack booking, WhatsApp booking, Calendly alternative Nigeria, photographer booking Nigeria",
     featureList: [
       "Public booking page",
       "Deposit at checkout",

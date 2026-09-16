@@ -88,6 +88,10 @@ export function SiteFooter({
             <FooterGroup title={labels.product}>
               <FooterLink href="/how-it-works" label={labels.how} />
               <FooterLink href="/pricing" label={labels.pricing} />
+              <FooterLink
+                href="/booking-software-nigeria"
+                label="Booking in Nigeria"
+              />
               <FooterLink href={`/book/${DEMO_SLUG}`} label={labels.demo} />
             </FooterGroup>
             <FooterGroup title={labels.company}>

@@ -12,6 +12,9 @@ const PRIVATE = [
   "/me",
   "/me/",
   "/certificate",
+  "/login",
+  "/signup",
+  "/forgot-password",
 ];
 
 export default function robots(): MetadataRoute.Robots {
@@ -19,16 +22,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: [
-          "/",
-          "/login",
-          "/signup",
-          "/forgot-password",
-          "/privacy",
-          "/security",
-          "/oauth-demo",
-          "/oauth-demo.mp4",
-        ],
+        allow: "/",
         disallow: PRIVATE,
       },
       {
@@ -43,16 +37,7 @@ export default function robots(): MetadataRoute.Robots {
           "Applebot-Extended",
           "CCBot",
         ],
-        allow: [
-          "/",
-          "/login",
-          "/signup",
-          "/forgot-password",
-          "/privacy",
-          "/security",
-          "/oauth-demo",
-          "/oauth-demo.mp4",
-        ],
+        allow: "/",
         disallow: PRIVATE,
       },
     ],

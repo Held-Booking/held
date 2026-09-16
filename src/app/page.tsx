@@ -20,7 +20,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = pageMeta({
   title: "Booking Software for Professionals | Held",
   description:
-    "Held gives professionals one booking page where clients choose a service, pick a time, and pay a deposit so the date is actually booked. No percentage of the job.",
+    "Held is booking software for professionals in Nigeria and across Africa. One page where clients choose a service, pick a time, and pay a deposit via Paystack. No percentage of the job.",
   path: "/",
   absoluteTitle: true,
 });

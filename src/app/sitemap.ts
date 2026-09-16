@@ -10,6 +10,7 @@ import {
 
 export const revalidate = 3600;
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const MARKETING: Array<{
   path: string;
@@ -17,6 +18,9 @@ const MARKETING: Array<{
   priority: number;
 }> = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
+  { path: "/booking-software-nigeria", changeFrequency: "weekly", priority: 0.95 },
+  { path: "/calendly-alternative-nigeria", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/photographer-booking-nigeria", changeFrequency: "weekly", priority: 0.85 },
   { path: "/pricing", changeFrequency: "weekly", priority: 0.9 },
   { path: "/how-it-works", changeFrequency: "weekly", priority: 0.9 },
   { path: "/about", changeFrequency: "monthly", priority: 0.8 },
@@ -85,30 +89,34 @@ async function publicSlugs(): Promise<PublicSlug[]> {
         .limit(2000);
       if (result.error || !result.data) continue;
       const hasExpiry = select.includes("plan_expires_at");
-      return (result.data as unknown as Array<Record<string, unknown>>).flatMap((row) => {
-        const slug = typeof row.slug === "string" ? row.slug : "";
-        if (!SLUG_RE.test(slug) || slug === DEMO_SLUG) return [];
-        if (
-          hasExpiry &&
-          "plan_expires_at" in row &&
-          !planIsLive(
-            typeof row.plan_expires_at === "string" ? row.plan_expires_at : null,
-          )
-        ) {
-          return [];
-        }
-        return [
-          {
-            slug,
-            updated_at:
-              typeof row.updated_at === "string" ? row.updated_at : null,
-            plan_expires_at:
+      return (result.data as unknown as Array<Record<string, unknown>>).flatMap(
+        (row) => {
+          const slug = typeof row.slug === "string" ? row.slug : "";
+          if (!SLUG_RE.test(slug) || slug === DEMO_SLUG) return [];
+          if (
+            hasExpiry &&
+            "plan_expires_at" in row &&
+            !planIsLive(
               typeof row.plan_expires_at === "string"
                 ? row.plan_expires_at
                 : null,
-          },
-        ];
-      });
+            )
+          ) {
+            return [];
+          }
+          return [
+            {
+              slug,
+              updated_at:
+                typeof row.updated_at === "string" ? row.updated_at : null,
+              plan_expires_at:
+                typeof row.plan_expires_at === "string"
+                  ? row.plan_expires_at
+                  : null,
+            },
+          ];
+        },
+      );
     }
   } catch (error) {
     console.error("sitemap vendor query failed", error);
@@ -118,20 +126,33 @@ async function publicSlugs(): Promise<PublicSlug[]> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const marketing = marketingEntries(now);
   try {
-    const vendors = await withTimeout(publicSlugs(), 2000);
-    return [
-      ...marketing,
-      ...vendors.map((row) => ({
-        url: absUrl(`/book/${row.slug}`),
-        lastModified: safeDate(row.updated_at, now),
-        changeFrequency: "weekly" as const,
-        priority: 0.65,
-      })),
-    ];
+    const marketing = marketingEntries(now);
+    try {
+      const vendors = await withTimeout(publicSlugs(), 1500);
+      return [
+        ...marketing,
+        ...vendors.map((row) => ({
+          url: absUrl(`/book/${row.slug}`),
+          lastModified: safeDate(row.updated_at, now),
+          changeFrequency: "weekly" as const,
+          priority: 0.65,
+        })),
+      ];
+    } catch (error) {
+      console.error("sitemap vendors skipped", error);
+      return marketing;
+    }
   } catch (error) {
-    console.error("sitemap vendors skipped", error);
-    return marketing;
+    // Never 500 the sitemap — Google needs a stable URL list.
+    console.error("sitemap failed; returning homepage only", error);
+    return [
+      {
+        url: absUrl("/"),
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 1,
+      },
+    ];
   }
 }

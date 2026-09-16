@@ -46,7 +46,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/booking-software",
-        destination: "/how-it-works",
+        destination: "/booking-software-nigeria",
+        permanent: true,
+      },
+      {
+        source: "/booking-software-in-nigeria",
+        destination: "/booking-software-nigeria",
         permanent: true,
       },
       {
