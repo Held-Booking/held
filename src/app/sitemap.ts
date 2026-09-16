@@ -18,9 +18,9 @@ const MARKETING: Array<{
   priority: number;
 }> = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
-  { path: "/booking-software-nigeria", changeFrequency: "weekly", priority: 0.95 },
-  { path: "/calendly-alternative-nigeria", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/photographer-booking-nigeria", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/booking-software-africa", changeFrequency: "weekly", priority: 0.95 },
+  { path: "/calendly-alternative-africa", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/photographer-booking-africa", changeFrequency: "weekly", priority: 0.85 },
   { path: "/pricing", changeFrequency: "weekly", priority: 0.9 },
   { path: "/how-it-works", changeFrequency: "weekly", priority: 0.9 },
   { path: "/about", changeFrequency: "monthly", priority: 0.8 },

@@ -51,12 +51,27 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/booking-software",
-        destination: "/booking-software-nigeria",
+        destination: "/booking-software-africa",
         permanent: true,
       },
       {
         source: "/booking-software-in-nigeria",
-        destination: "/booking-software-nigeria",
+        destination: "/booking-software-africa",
+        permanent: true,
+      },
+      {
+        source: "/booking-software-nigeria",
+        destination: "/booking-software-africa",
+        permanent: true,
+      },
+      {
+        source: "/calendly-alternative-nigeria",
+        destination: "/calendly-alternative-africa",
+        permanent: true,
+      },
+      {
+        source: "/photographer-booking-nigeria",
+        destination: "/photographer-booking-africa",
         permanent: true,
       },
       {

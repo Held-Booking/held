@@ -89,8 +89,8 @@ export function SiteFooter({
               <FooterLink href="/how-it-works" label={labels.how} />
               <FooterLink href="/pricing" label={labels.pricing} />
               <FooterLink
-                href="/booking-software-nigeria"
-                label="Booking in Nigeria"
+                href="/booking-software-africa"
+                label="Booking in Africa"
               />
               <FooterLink href={`/book/${DEMO_SLUG}`} label={labels.demo} />
             </FooterGroup>
