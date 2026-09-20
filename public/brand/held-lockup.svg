@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" role="img" aria-label="Held">
+  <title>Held</title>
+  <rect width="320" height="120" fill="#0a0a0a"/>
+  <rect x="28" y="28" width="118" height="64" rx="16" fill="#0b63f6"/>
+  <text x="87" y="74" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-size="44" font-weight="800" fill="#071a31">He</text>
+  <text x="168" y="74" font-family="Arial Black, Arial, Helvetica, sans-serif" font-size="44" font-weight="800" fill="#ffffff">ld</text>
+  <circle cx="248" cy="78" r="8" fill="#0b63f6"/>
+</svg>
