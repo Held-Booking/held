@@ -10,7 +10,7 @@ A file by file reference for **bookheld.app** (Held). Written for a frontend dev
 2. **Read the file entry** to learn what that file is responsible for and what it connects to.
 3. **Follow the “Common edit recipes”** section at the end for frequent tasks (social links, emails, pricing, booking rules, and so on).
 
-**Live social URLs:** edit `src/lib/constants.ts` → `SOCIAL`. Empty strings stay hidden on the site and in emails. LinkedIn is live today; add Instagram, X, or YouTube URLs when ready.
+**Live social URLs:** edit `src/lib/constants.ts` → `SOCIAL`. Empty strings stay hidden on the site and in emails. LinkedIn and Instagram are live; add X or YouTube URLs when ready.
 
 **Emails:** all branded mail goes through `src/lib/email.ts` (`heldEmail`) and `src/lib/mail.ts` (`sendMail`). The footer includes company details plus every configured social profile. Email copy avoids the hyphen character by convention.
 
