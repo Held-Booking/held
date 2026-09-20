@@ -174,8 +174,8 @@ export function heldEmail(block: MailBlock): {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
           <tr>
             <td align="left" style="padding:0 4px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
-              <p style="margin:0;font-size:20px;font-weight:700;letter-spacing:-0.04em;color:${T.ink};">
-                ${esc(BRAND.name)}<span style="color:${T.signal};">.</span>
+              <p style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.045em;line-height:1;color:${T.ink};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+                <span style="display:inline-block;background:${T.signal};color:${T.ink};border-radius:8px;padding:3px 8px 4px;margin-right:2px;">He</span><span>ld</span><span style="color:${T.signal};">.</span>
               </p>
             </td>
           </tr>

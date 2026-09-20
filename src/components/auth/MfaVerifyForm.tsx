@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { verifyMfaLogin, verifyMfaRecovery } from "@/app/auth/mfa-actions";
 import { Atmosphere } from "@/components/fx/Atmosphere";
+import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
-import { BRAND } from "@/lib/constants";
 import type { Locale, Messages } from "@/lib/i18n";
 
 export function MfaVerifyForm({
@@ -26,7 +26,9 @@ export function MfaVerifyForm({
       <SiteHeader lang={lang} labels={nav} />
       <div className="relative z-10 w-full max-w-md text-center lg:text-start">
         <div className="held-card overflow-hidden rounded-[1.75rem] p-6 text-center sm:rounded-[2rem] sm:p-8 lg:text-start">
-          <p className="font-display text-sm text-signal md:hidden">{BRAND.name}.</p>
+          <p className="md:hidden">
+            <BrandWordmark className="text-[1.15rem]" />
+          </p>
           <h1 className="mt-1 font-display text-3xl sm:text-4xl">
             {recovery ? "Recovery code" : "Enter your code"}
           </h1>

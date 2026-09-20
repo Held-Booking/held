@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { updatePassword } from "@/app/auth/actions";
-import { BRAND } from "@/lib/constants";
 import { Atmosphere } from "@/components/fx/Atmosphere";
+import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import type { Locale, Messages } from "@/lib/i18n";
 
@@ -29,8 +29,8 @@ export function UpdatePasswordForm({
       <SiteHeader lang={lang} labels={nav} />
       <div className="relative z-10 w-full max-w-md text-center lg:text-start">
         <div className="overflow-hidden rounded-2xl border border-line bg-void-2/90 p-5 text-center backdrop-blur-xl sm:rounded-3xl sm:p-8 lg:text-start">
-          <p className="font-display text-sm text-signal md:hidden">
-            {BRAND.name}.
+          <p className="md:hidden">
+            <BrandWordmark className="text-[1.15rem]" />
           </p>
           <h1 className="mt-1 font-display text-3xl sm:text-4xl">
             {copy?.updateTitle ?? "Choose a new password"}

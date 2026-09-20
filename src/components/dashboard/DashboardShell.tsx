@@ -175,7 +175,7 @@ export function DashboardShell({
     >
       <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-void-2 px-3 pt-[env(safe-area-inset-top)] sm:px-4 lg:hidden">
         <Link href="/dashboard" className="inline-flex min-w-0 items-center">
-          <BrandWordmark className="truncate text-[1.25rem] sm:text-[1.35rem]" />
+          <BrandWordmark className="text-[1.25rem] sm:text-[1.35rem]" />
         </Link>
         <button
           type="button"
@@ -209,7 +209,7 @@ export function DashboardShell({
         style={{ transition: "transform 180ms ease" }}
       >
         <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-3">
-          <BrandWordmark className="truncate text-[1.25rem]" />
+          <BrandWordmark className="text-[1.25rem]" />
           <button
             type="button"
             className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-paper hover:bg-void"

@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { signIn, signUp } from "@/app/auth/actions";
-import { BRAND, DEMO_SLUG } from "@/lib/constants";
+import { DEMO_SLUG } from "@/lib/constants";
+import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Atmosphere } from "@/components/fx/Atmosphere";
 import { GoogleSignup } from "@/components/marketing/GoogleSignup";
@@ -56,8 +57,8 @@ export function AuthForm({
       <SiteHeader lang={lang} labels={nav} />
       <div className="relative z-10 w-full max-w-md text-center lg:text-start">
         <div className="held-card overflow-hidden rounded-[1.75rem] p-6 text-center sm:rounded-[2rem] sm:p-8 lg:text-start">
-          <p className="font-display text-sm text-signal md:hidden">
-            {BRAND.name}.
+          <p className="md:hidden">
+            <BrandWordmark className="text-[1.15rem]" />
           </p>
           <h1 className="mt-1 font-display text-3xl sm:text-4xl">{title}</h1>
           <p className="mt-3 text-sm text-dim sm:text-base">{body}</p>
