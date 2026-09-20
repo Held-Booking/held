@@ -43,7 +43,7 @@ export function heldWhatsappNumber() {
 /** Held’s public profiles. Empty hrefs stay off the site until the account exists. */
 export const SOCIAL = {
   linkedin: "https://www.linkedin.com/company/held-software-limited",
-  instagram: "",
+  instagram: "https://www.instagram.com/held.bookings/",
   x: "",
   youtube: "",
 } as const;
