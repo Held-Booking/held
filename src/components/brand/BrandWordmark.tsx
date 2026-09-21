@@ -2,7 +2,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Held lockup: [He]ld.
- * Blue plate holds "He"; "ld." completes the name (OnPlug-structure craft).
+ * Blue plate holds "He"; "ld." completes the name.
+ * Uses Nunito (rounded geometric bold) — same family as the agreed mark.
  */
 export function BrandWordmark({
   className,
@@ -18,7 +19,7 @@ export function BrandWordmark({
   return (
     <span
       className={cn(
-        "font-mark inline-flex shrink-0 items-center gap-[0.06em] font-extrabold tracking-[-0.045em]",
+        "font-logo inline-flex shrink-0 items-center gap-[0.05em] font-extrabold tracking-[-0.03em]",
         inverse ? "text-white" : "text-paper",
         className,
       )}
@@ -26,8 +27,8 @@ export function BrandWordmark({
     >
       <span
         className={cn(
-          "inline-flex items-center justify-center rounded-[0.34em] bg-signal",
-          "px-[0.3em] pb-[0.14em] pt-[0.11em] leading-none",
+          "inline-flex items-center justify-center rounded-[0.36em] bg-signal",
+          "px-[0.32em] pb-[0.12em] pt-[0.1em] leading-none",
           "text-[#071a31]",
         )}
       >

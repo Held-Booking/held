@@ -473,7 +473,7 @@ export function BookingSurface({
 
         <section className="book-reveal mt-11 text-center sm:mt-12">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            01
+            Step 1
           </p>
           <p className="mt-2 text-base font-medium">{copy.choose}</p>
           {page.packages.length === 0 ? (
@@ -565,7 +565,7 @@ export function BookingSurface({
 
         <section className="book-reveal mt-10 text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            02
+            Step 2
           </p>
           <p className="mt-2 text-base font-medium">{copy.pickDay}</p>
           {page.days.length === 0 ? (
@@ -597,7 +597,7 @@ export function BookingSurface({
 
         <section className="book-reveal mt-10 text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            03
+            Step 3
           </p>
           <p className="mt-2 text-base font-medium">{copy.pickTime}</p>
           <p className="mt-1 text-xs text-dim">
@@ -639,7 +639,7 @@ export function BookingSurface({
 
         <section className="book-reveal mt-10 text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            04
+            Step 4
           </p>
           <p className="mt-2 text-base font-medium">{copy.payReserve}</p>
           {selected && day && slot ? (

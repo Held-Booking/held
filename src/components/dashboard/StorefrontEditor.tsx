@@ -92,8 +92,23 @@ export function StorefrontEditor({
     <div>
       <DashPageHeader
         title="Your page"
-        description="Copy above the booking form. Name, intro, and photo stay in Settings."
+        description="Write the words clients see above packages. Start with the line under your name, then About."
       />
+
+      <ol className="mt-6 grid gap-2 rounded-2xl border border-line bg-void-2 p-4 text-sm text-dim sm:grid-cols-3">
+        <li>
+          <span className="font-medium text-paper">1 · Tagline</span>
+          <span className="mt-0.5 block">One line under your name</span>
+        </li>
+        <li>
+          <span className="font-medium text-paper">2 · About</span>
+          <span className="mt-0.5 block">Short story above packages</span>
+        </li>
+        <li>
+          <span className="font-medium text-paper">3 · Optional</span>
+          <span className="mt-0.5 block">Expect, cancel policy, FAQ</span>
+        </li>
+      </ol>
 
       {error ? (
         <p className="mt-6 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
@@ -108,9 +123,9 @@ export function StorefrontEditor({
         className="mt-8 space-y-3 rounded-2xl border border-line bg-void-2 p-4 text-start"
         action={(formData) => run(saveHeroLine, formData)}
       >
-        <p className="text-sm font-medium">Line under your name</p>
+        <p className="text-sm font-medium">1 · Line under your name</p>
         <label className="block text-sm text-dim">
-          Optional
+          Optional tagline clients see first
           <input
             name="heroLine"
             maxLength={HERO_LINE_MAX}
@@ -132,7 +147,7 @@ export function StorefrontEditor({
         className="mt-6 space-y-3 rounded-2xl bg-mist/60 p-4 text-start"
         action={(formData) => run(saveAbout, formData)}
       >
-        <p className="text-sm font-medium">About</p>
+        <p className="text-sm font-medium">2 · About</p>
         <label className="block text-sm text-dim">
           A short story. Shown above packages.
           <textarea
