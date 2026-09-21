@@ -909,24 +909,30 @@ input[type="button"]:focus-visible {
 
 .trade-rail {
   gap: 0.625rem;
+  /* Contain paint so expand stays inside the rail (no bleed into the next section). */
+  overflow: hidden;
+  contain: layout;
 }
 
 .trade-pane {
-  flex: 0.72 1 0;
+  /* flex-grow alone interpolates; the flex shorthand often snaps in Chromium. */
+  flex-grow: 0.72;
+  flex-shrink: 1;
+  flex-basis: 0%;
   min-width: 0;
-  transition: flex 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: flex-grow 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child,
 .trade-pane:hover,
 .trade-pane:focus-visible,
 .trade-pane:focus-within {
-  flex: 2.55 1 0;
+  flex-grow: 2.55;
 }
 
 .trade-title {
   font-size: 0.9375rem;
-  transition: font-size 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: font-size 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child .trade-title,
@@ -941,9 +947,9 @@ input[type="button"]:focus-visible {
   margin-top: 0;
   opacity: 0;
   transition:
-    max-height 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-top 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    max-height 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child .trade-body,
@@ -959,8 +965,8 @@ input[type="button"]:focus-visible {
   min-height: 8.5rem;
   flex-grow: 0;
   transition:
-    flex-grow 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    min-height 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    flex-grow 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-height 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child .trade-well,
@@ -974,7 +980,7 @@ input[type="button"]:focus-visible {
 .trade-mark {
   display: inline-flex;
   transform: scale(1);
-  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .trade-rail:not(:hover):not(:focus-within) .trade-pane:first-child .trade-mark,
@@ -986,7 +992,7 @@ input[type="button"]:focus-visible {
 
 .work-shot-title {
   font-size: 0.8125rem;
-  transition: font-size 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: font-size 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .work-rail:not(:hover):not(:focus-within) .work-pane:first-child .work-shot-title,
