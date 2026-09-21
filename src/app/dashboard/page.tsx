@@ -185,36 +185,38 @@ export default async function DashboardHomePage({
       />
 
       {!ready ? (
-        <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-void-2">
-          <div className="border-b border-line px-4 py-3 sm:px-5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
-              Finish setup
+        <section className="mt-8 overflow-hidden rounded-2xl border border-signal/25 bg-signal/[0.06]">
+          <div className="border-b border-line/70 px-4 py-3.5 sm:px-5">
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-signal">
+              Get ready to take bookings
             </p>
             <p className="mt-1 text-sm text-dim">
-              Complete these steps so clients can book with a deposit.
+              Three steps. Open each one, fill it in, come back here.
             </p>
           </div>
-          <ul className="divide-y divide-line">
-            {setupSteps.map((step) => (
+          <ol className="divide-y divide-line/70">
+            {setupSteps.map((step, index) => (
               <li
                 key={step.href}
                 className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-paper">{step.label}</p>
+                  <p className="text-sm font-medium text-paper">
+                    {index + 1}. {step.label}
+                  </p>
                   <p className="mt-0.5 text-xs text-dim">
                     {step.done ? "Done" : "Still needed"}
                   </p>
                 </div>
                 <Link
                   href={step.href}
-                  className="shrink-0 text-sm text-signal hover:underline"
+                  className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-paper px-3.5 text-sm font-medium text-void"
                 >
-                  {step.done ? "Review" : "Open"}
+                  {step.done ? "Review" : "Do this"}
                 </Link>
               </li>
             ))}
-          </ul>
+          </ol>
         </section>
       ) : null}
 
@@ -262,13 +264,16 @@ export default async function DashboardHomePage({
           name: (row.name as string) || "Package",
         }))}
       />
-      <p className="mt-6 text-sm text-dim">
-        <Link href="/dashboard/clients" className="text-signal hover:underline">
-          Open clients
-        </Link>
-        {" · "}
-        last visit, preferred package, balance owed.
-      </p>
+          <p className="mt-6 text-sm text-dim">
+            Need more page copy?{" "}
+            <Link href="/dashboard/storefront" className="text-signal hover:underline">
+              Edit Your page
+            </Link>
+            {" · "}
+            <Link href="/dashboard/clients" className="text-signal hover:underline">
+              Clients
+            </Link>
+          </p>
     </div>
   );
 }

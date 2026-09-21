@@ -5,112 +5,140 @@ import {
   bioCopy,
   chatToBookCopy,
   firstReplyCopy,
-  holdSlotCopy,
   igBioCopy,
-  packageDeepLinkCopy,
   statusCopy,
 } from "@/lib/copy-draft";
+
+type Draft = { id: string; label: string; hint: string; text: string };
 
 export function CopyDraft({
   name,
   pageUrl,
-  packages = [],
 }: {
   name: string;
   pageUrl: string;
   packages?: Array<{ id: string; name: string }>;
 }) {
   const [copied, setCopied] = useState<string | null>(null);
-  const first = packages[0];
-  const items = [
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const primary: Draft[] = [
     {
-      id: "hold",
-      label: "When they ask if you are free",
-      text: firstReplyCopy({ name, pageUrl }),
-    },
-    {
-      id: "page",
-      label: "When you send the page first",
-      text: chatToBookCopy({ name, pageUrl }),
-    },
-    ...(first
-      ? [
-          {
-            id: "package",
-            label: `Deep link · ${first.name}`,
-            text: packageDeepLinkCopy({
-              name,
-              pageUrl,
-              packageName: first.name,
-              packageId: first.id,
-            }),
-          },
-          {
-            id: "slot",
-            label: "Hold this slot",
-            text: holdSlotCopy({
-              name,
-              pageUrl,
-              packageName: first.name,
-              packageId: first.id,
-              dateId: new Date().toISOString().slice(0, 10),
-              whenLabel: "the time you discussed",
-            }),
-          },
-        ]
-      : []),
-    {
-      id: "status",
-      label: "WhatsApp status",
-      text: statusCopy({ name, pageUrl }),
+      id: "ig",
+      label: "Instagram bio",
+      hint: "Paste under your handle",
+      text: igBioCopy({ pageUrl }),
     },
     {
       id: "bio",
       label: "WhatsApp bio",
+      hint: "Put your booking link in About",
       text: bioCopy({ pageUrl }),
     },
     {
-      id: "ig",
-      label: "Instagram bio",
-      text: igBioCopy({ pageUrl }),
+      id: "reply",
+      label: "First reply",
+      hint: "When someone asks if you are free",
+      text: firstReplyCopy({ name, pageUrl }),
     },
   ];
 
+  const more: Draft[] = [
+    {
+      id: "page",
+      label: "Send the page first",
+      hint: "When you open the chat",
+      text: chatToBookCopy({ name, pageUrl }),
+    },
+    {
+      id: "status",
+      label: "WhatsApp status",
+      hint: "Short line for Status",
+      text: statusCopy({ name, pageUrl }),
+    },
+  ];
+
+  async function copyText(id: string, text: string) {
+    await navigator.clipboard.writeText(text);
+    setCopied(id);
+    window.setTimeout(() => setCopied(null), 1600);
+  }
+
   return (
     <section className="mt-8">
-      <div className="px-1 py-1">
+      <div className="px-1">
         <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
-          Reply drafts
+          Share your page
         </p>
         <p className="mt-1 text-sm text-dim">
-          Short lines for WhatsApp and Instagram. Edit before you send.
+          Copy a short line, paste it, done. Edit if you want.
         </p>
       </div>
-      <ul className="mt-4 space-y-3">
-        {items.map((item) => (
-          <li key={item.id} className="rounded-2xl bg-mist/60 px-4 py-4 sm:px-5">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-paper">{item.label}</p>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-dim">
-                  {item.text}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="mt-1 inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-void px-3 text-sm text-paper hover:bg-void-2 sm:mt-0"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(item.text);
-                  setCopied(item.id);
-                  window.setTimeout(() => setCopied(null), 1600);
-                }}
-              >
-                {copied === item.id ? "Copied" : "Copy"}
-              </button>
-            </div>
-          </li>
+
+      <ul className="mt-4 space-y-2.5">
+        {primary.map((item) => (
+          <DraftCard
+            key={item.id}
+            item={item}
+            copied={copied === item.id}
+            onCopy={() => void copyText(item.id, item.text)}
+          />
         ))}
       </ul>
+
+      <div className="mt-3">
+        <button
+          type="button"
+          className="text-sm text-signal hover:underline"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((v) => !v)}
+        >
+          {moreOpen ? "Hide more drafts" : "More reply drafts"}
+        </button>
+        {moreOpen ? (
+          <ul className="mt-3 space-y-2.5">
+            {more.map((item) => (
+              <DraftCard
+                key={item.id}
+                item={item}
+                copied={copied === item.id}
+                onCopy={() => void copyText(item.id, item.text)}
+              />
+            ))}
+          </ul>
+        ) : null}
+      </div>
     </section>
+  );
+}
+
+function DraftCard({
+  item,
+  copied,
+  onCopy,
+}: {
+  item: Draft;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <li className="rounded-2xl border border-line bg-void-2 px-4 py-3.5 sm:px-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-paper">{item.label}</p>
+          <p className="mt-0.5 text-xs text-dim">{item.hint}</p>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-dim">
+            {item.text}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-paper px-4 text-sm font-medium text-void hover:opacity-90"
+          onClick={onCopy}
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+    </li>
   );
 }

@@ -104,7 +104,7 @@ const en = {
     workKicker: "In the room",
     workTitle: "Built for real workdays",
     workBody:
-      "Salons, shoots, lessons, house calls — Held fits how professionals across Africa actually get booked. Point a pane to open the frame.",
+      "Salons, shoots, lessons, house calls — Held fits how professionals across Africa actually get booked.",
     workBeautyTitle: "Salon chair",
     workBeautyAlt: "Stylist blow-drying a client’s hair in a salon",
     workPhotoTitle: "On the shoot",
@@ -566,7 +566,7 @@ const fr: typeof en = {
     workKicker: "Sur le terrain",
     workTitle: "Fait pour les vraies journées de travail",
     workBody:
-      "Salons, shootings, cours, déplacements — Held suit la façon dont les professionnels à travers l’Afrique se font réserver. Pointez un panneau pour ouvrir le cadre.",
+      "Salons, shootings, cours, déplacements — Held suit la façon dont les professionnels à travers l’Afrique se font réserver.",
     workBeautyTitle: "Fauteuil salon",
     workBeautyAlt: "Coiffeuse séchant les cheveux d’une cliente",
     workPhotoTitle: "Sur le shooting",
@@ -1024,7 +1024,7 @@ const es: typeof en = {
     workKicker: "En la sala",
     workTitle: "Hecho para días de trabajo reales",
     workBody:
-      "Salones, sesiones, clases, visitas a domicilio — Held encaja con cómo los profesionales en África consiguen reservas de verdad. Señala un panel para abrir el encuadre.",
+      "Salones, sesiones, clases, visitas a domicilio — Held encaja con cómo los profesionales en África consiguen reservas de verdad.",
     workBeautyTitle: "Sillón de salón",
     workBeautyAlt: "Estilista secando el pelo de una clienta",
     workPhotoTitle: "En la sesión",
@@ -1483,7 +1483,7 @@ const pt: typeof en = {
     workKicker: "No terreno",
     workTitle: "Feito para dias de trabalho reais",
     workBody:
-      "Salões, ensaios, aulas, deslocações — a Held encaixa na forma como os profissionais em África são realmente reservados. Aponte um painel para abrir o enquadramento.",
+      "Salões, ensaios, aulas, deslocações — a Held encaixa na forma como os profissionais em África são realmente reservados.",
     workBeautyTitle: "Cadeira de salão",
     workBeautyAlt: "Estilista a secar o cabelo de uma cliente",
     workPhotoTitle: "No ensaio",
@@ -1942,7 +1942,7 @@ const de: typeof en = {
     workKicker: "Vor Ort",
     workTitle: "Für echte Arbeitstage gebaut",
     workBody:
-      "Salons, Shootings, Unterricht, Hausbesuche — Held passt dazu, wie Fachleute in Afrika wirklich gebucht werden. Zeigen Sie auf eine Kachel, um das Bild zu öffnen.",
+      "Salons, Shootings, Unterricht, Hausbesuche — Held passt dazu, wie Fachleute in Afrika wirklich gebucht werden.",
     workBeautyTitle: "Salonstuhl",
     workBeautyAlt: "Stylistin föhnt das Haar einer Kundin",
     workPhotoTitle: "Am Set",
@@ -2401,7 +2401,7 @@ const ar: typeof en = {
     workKicker: "في الميدان",
     workTitle: "مصمم لأيام العمل الحقيقية",
     workBody:
-      "صالونات وتصوير ودروس وزيارات منزلية — Held يناسب كيف يحجز المحترفون عبر أفريقيا فعليا. مرّر على لوحة لفتح الإطار.",
+      "صالونات وتصوير ودروس وزيارات منزلية — Held يناسب كيف يحجز المحترفون عبر أفريقيا فعليا.",
     workBeautyTitle: "كرسي الصالون",
     workBeautyAlt: "مصففة تجفف شعر زبونة في الصالون",
     workPhotoTitle: "في التصوير",
@@ -2860,7 +2860,7 @@ const zh: typeof en = {
     workKicker: "在现场",
     workTitle: "为真实工作日而建",
     workBody:
-      "美发、拍摄、辅导、上门服务——Held 贴合非洲专业人士真正被预约的方式。指向面板即可展开画面。",
+      "美发、拍摄、辅导、上门服务——Held 贴合非洲专业人士真正被预约的方式。",
     workBeautyTitle: "沙龙椅",
     workBeautyAlt: "造型师正在为顾客吹干头发",
     workPhotoTitle: "拍摄现场",
