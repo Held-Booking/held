@@ -35,11 +35,11 @@ export function BrandWordmark({
       <Image
         src={src}
         alt="Held"
-        width={748}
-        height={337}
+        width={inverse ? 691 : 748}
+        height={inverse ? 312 : 337}
         priority={priority}
+        unoptimized
         className="h-full w-auto select-none object-contain object-left"
-        sizes="(max-width: 640px) 9rem, 12rem"
       />
     </span>
   );
