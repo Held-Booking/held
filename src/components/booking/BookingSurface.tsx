@@ -656,6 +656,7 @@ export function BookingSurface({
                                     onClick={() => {
                                       if (hold) return;
                                       setPkg(item.id);
+                                      setStep(2);
                                     }}
                                     className={cn(
                                       "flex min-h-[3.75rem] flex-col gap-1 rounded-2xl px-4 py-3.5 text-start sm:flex-row sm:items-center sm:justify-between",
@@ -716,6 +717,7 @@ export function BookingSurface({
                             onClick={() => {
                               if (hold) return;
                               setDay(item.id);
+                              setStep(3);
                             }}
                             className={cn(
                               "min-h-14 rounded-2xl px-3 text-sm font-medium",
@@ -762,6 +764,7 @@ export function BookingSurface({
                             onClick={() => {
                               if (hold) return;
                               setSlot(item.start);
+                              setStep(4);
                             }}
                             className={cn(
                               "min-h-11 rounded-xl px-1 text-sm font-medium",
@@ -1038,7 +1041,7 @@ export function BookingSurface({
                   type="button"
                   onClick={goNext}
                   disabled={!canContinue}
-                  className="inline-flex min-h-11 min-w-[8.5rem] items-center justify-center rounded-full bg-paper px-5 text-sm font-medium text-white transition enabled:hover:bg-paper/90 disabled:opacity-35"
+                  className="inline-flex min-h-11 min-w-[8.5rem] items-center justify-center rounded-full bg-signal px-5 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-35"
                 >
                   {copy.stepContinue}
                 </button>
