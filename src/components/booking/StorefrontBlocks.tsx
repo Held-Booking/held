@@ -1,3 +1,6 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import type { Messages } from "@/lib/i18n";
 import {
   hasStorefrontBody,
@@ -5,6 +8,8 @@ import {
   type Storefront,
 } from "@/lib/storefront";
 import { cn } from "@/lib/utils";
+
+type TabId = "about" | "expect" | "questions" | "policy" | "portfolio" | "quotes";
 
 export function StorefrontBlocks({
   storefront,
@@ -14,42 +19,86 @@ export function StorefrontBlocks({
   copy: Messages["book"];
 }) {
   const page = normalizeStorefront(storefront);
-  if (!hasStorefrontBody(page)) return null;
+  const tabs = useMemo(() => {
+    const items: Array<{ id: TabId; label: string }> = [];
+    if (page.about) items.push({ id: "about", label: copy.about });
+    if (page.expectBody) items.push({ id: "expect", label: copy.expect });
+    if (page.faqs.length > 0) items.push({ id: "questions", label: copy.questions });
+    if (page.cancelPolicy) items.push({ id: "policy", label: copy.policy });
+    if (page.portfolio.length > 0) items.push({ id: "portfolio", label: copy.portfolio });
+    if (page.visitReviews.length > 0 || page.quotes.length > 0) {
+      items.push({ id: "quotes", label: copy.quotes });
+    }
+    return items;
+  }, [copy, page]);
+
+  const [tab, setTab] = useState<TabId | null>(tabs[0]?.id ?? null);
+
+  if (!hasStorefrontBody(page) || tabs.length === 0) return null;
+
+  const active = tabs.some((item) => item.id === tab) ? tab : tabs[0].id;
 
   return (
-    <div className="mt-10 space-y-10 text-start sm:mt-12">
-      {page.about ? (
-        <section className="book-reveal">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            {copy.about}
-          </p>
-          <p className="mt-3 min-w-0 whitespace-pre-wrap break-words text-pretty text-sm leading-relaxed text-dim sm:text-[0.95rem]">
+    <div className="book-reveal min-w-0">
+      <div
+        role="tablist"
+        aria-label="About this professional"
+        className="-mx-1 flex gap-0 overflow-x-auto border-b border-line/60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {tabs.map((item) => {
+          const on = item.id === active;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setTab(item.id)}
+              className={cn(
+                "relative shrink-0 px-3.5 py-3 text-[13px] tracking-tight transition-colors sm:px-4 sm:text-sm",
+                on
+                  ? "font-medium text-paper"
+                  : "text-dim hover:text-paper",
+              )}
+            >
+              {item.label}
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute inset-x-3 -bottom-px h-px transition-colors sm:inset-x-4",
+                  on ? "bg-signal" : "bg-transparent",
+                )}
+              />
+            </button>
+          );
+        })}
+      </div>
+
+      <div role="tabpanel" className="pt-5">
+        {active === "about" && page.about ? (
+          <p className="min-w-0 whitespace-pre-wrap break-words text-pretty text-[0.9375rem] leading-[1.65] text-dim">
             {page.about}
           </p>
-        </section>
-      ) : null}
+        ) : null}
 
-      {page.expectBody ? (
-        <section className="book-reveal">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            {copy.expect}
-          </p>
-          <p className="mt-3 min-w-0 whitespace-pre-wrap break-words text-pretty text-sm leading-relaxed text-dim sm:text-[0.95rem]">
+        {active === "expect" && page.expectBody ? (
+          <p className="min-w-0 whitespace-pre-wrap break-words text-pretty text-[0.9375rem] leading-[1.65] text-dim">
             {page.expectBody}
           </p>
-        </section>
-      ) : null}
+        ) : null}
 
-      {page.portfolio.length > 0 ? (
-        <section className="book-reveal">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            {copy.portfolio}
+        {active === "policy" && page.cancelPolicy ? (
+          <p className="min-w-0 whitespace-pre-wrap break-words text-pretty text-[0.9375rem] leading-[1.65] text-dim">
+            {page.cancelPolicy}
           </p>
-          <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-3.5">
+        ) : null}
+
+        {active === "portfolio" && page.portfolio.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {page.portfolio.map((item, index) => (
               <li
                 key={item.id ?? `${item.imageUrl}-${index}`}
-                className="overflow-hidden rounded-2xl bg-mist"
+                className="overflow-hidden rounded-xl bg-mist ring-1 ring-line/40"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -59,24 +108,20 @@ export function StorefrontBlocks({
                   loading="lazy"
                 />
                 {item.caption ? (
-                  <p className="px-3 py-2 text-xs text-dim">{item.caption}</p>
+                  <p className="px-2.5 py-2 text-xs text-dim">{item.caption}</p>
                 ) : null}
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        ) : null}
 
-      {page.visitReviews.length > 0 || page.quotes.length > 0 ? (
-        <section className="book-reveal">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            {copy.quotes}
-          </p>
-          <ul className="mt-4 space-y-3">
+        {active === "quotes" &&
+        (page.visitReviews.length > 0 || page.quotes.length > 0) ? (
+          <ul className="space-y-3">
             {page.visitReviews.map((item, index) => (
               <li
                 key={`vr-${item.attribution}-${index}`}
-                className="rounded-2xl bg-mist/80 px-4 py-3.5"
+                className="rounded-xl bg-mist/80 px-4 py-3.5 ring-1 ring-line/30"
               >
                 <p className="text-[0.8125rem] tracking-wide text-signal">
                   {"★".repeat(Math.max(1, Math.min(5, item.rating)))}
@@ -90,7 +135,7 @@ export function StorefrontBlocks({
             {page.quotes.map((item) => (
               <li
                 key={`${item.attribution}-${item.quote.slice(0, 24)}`}
-                className="rounded-2xl bg-mist/80 px-4 py-3.5"
+                className="rounded-xl bg-mist/80 px-4 py-3.5 ring-1 ring-line/30"
               >
                 <p className="min-w-0 text-pretty break-words text-[0.9375rem] leading-relaxed">
                   “{item.quote}”
@@ -102,50 +147,34 @@ export function StorefrontBlocks({
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        ) : null}
 
-      {page.cancelPolicy ? (
-        <section className="book-reveal">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            {copy.policy}
-          </p>
-          <p className="mt-3 min-w-0 whitespace-pre-wrap break-words text-pretty text-sm leading-relaxed text-dim">
-            {page.cancelPolicy}
-          </p>
-        </section>
-      ) : null}
-
-      {page.faqs.length > 0 ? (
-        <section className="book-reveal">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            {copy.questions}
-          </p>
-          <div className="mt-3 divide-y divide-line/50">
+        {active === "questions" && page.faqs.length > 0 ? (
+          <div className="divide-y divide-line/50">
             {page.faqs.map((item) => (
-              <details key={item.q} className="group py-1">
+              <details key={item.q} className="group py-0.5">
                 <summary
                   className={cn(
-                    "flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-start text-[15px] font-medium",
+                    "flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-start text-[15px] font-medium",
                     "marker:content-none [&::-webkit-details-marker]:hidden",
                   )}
                 >
                   <span className="min-w-0 flex-1 break-words">{item.q}</span>
                   <span
                     aria-hidden
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-mist text-base leading-none text-signal transition-transform duration-200 group-open:rotate-45"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center text-lg leading-none text-dim transition-transform duration-200 group-open:rotate-45"
                   >
                     +
                   </span>
                 </summary>
-                <p className="min-w-0 pb-3.5 pr-10 text-pretty break-words text-sm leading-relaxed text-dim">
+                <p className="min-w-0 pb-3.5 pr-8 text-pretty break-words text-sm leading-relaxed text-dim">
                   {item.a}
                 </p>
               </details>
             ))}
           </div>
-        </section>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

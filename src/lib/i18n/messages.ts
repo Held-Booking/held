@@ -265,6 +265,9 @@ const en = {
     chooseOption: "Choose",
     yours: "Your bookings",
     currencyNote: "Prices shown in {currency} for your location.",
+    stepOf: "Step {current} of {total}",
+    stepContinue: "Continue",
+    stepBack: "Back",
   },
   success: {
     booked: "YOU ARE BOOKED.",
@@ -725,6 +728,9 @@ const fr: typeof en = {
     optional: "Facultatif",
     chooseOption: "Choisir",
     yours: "Vos réservations",
+    stepOf: "Étape {current} sur {total}",
+    stepContinue: "Continuer",
+    stepBack: "Retour",
     currencyNote: "Prix affichés en {currency} selon votre pays.",
   },
   success: {
@@ -1184,6 +1190,9 @@ const es: typeof en = {
     optional: "Opcional",
     chooseOption: "Elegir",
     yours: "Tus reservas",
+    stepOf: "Paso {current} de {total}",
+    stepContinue: "Continuar",
+    stepBack: "Atrás",
     currencyNote: "Precios en {currency} según tu ubicación.",
   },
   success: {
@@ -1643,6 +1652,9 @@ const pt: typeof en = {
     optional: "Opcional",
     chooseOption: "Escolher",
     yours: "As suas reservas",
+    stepOf: "Passo {current} de {total}",
+    stepContinue: "Continuar",
+    stepBack: "Voltar",
     currencyNote: "Preços em {currency} conforme a sua localização.",
   },
   success: {
@@ -2102,6 +2114,9 @@ const de: typeof en = {
     optional: "Optional",
     chooseOption: "Wählen",
     yours: "Ihre Buchungen",
+    stepOf: "Schritt {current} von {total}",
+    stepContinue: "Weiter",
+    stepBack: "Zurück",
     currencyNote: "Preise in {currency} je nach Standort.",
   },
   success: {
@@ -2561,6 +2576,9 @@ const ar: typeof en = {
     optional: "اختياري",
     chooseOption: "اختر",
     yours: "حجوزاتك",
+    stepOf: "الخطوة {current} من {total}",
+    stepContinue: "متابعة",
+    stepBack: "رجوع",
     currencyNote: "الأسعار معروضة بـ {currency} حسب موقعك.",
   },
   success: {
@@ -3019,6 +3037,9 @@ const zh: typeof en = {
     optional: "选填",
     chooseOption: "请选择",
     yours: "你的预约",
+    stepOf: "第 {current} 步，共 {total} 步",
+    stepContinue: "继续",
+    stepBack: "返回",
     currencyNote: "价格按您的所在地以 {currency} 显示。",
   },
   success: {
