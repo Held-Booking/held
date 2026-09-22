@@ -545,9 +545,13 @@ export function BookingSurface({
               {step > 1 ? (
                 <button
                   type="button"
-                  onClick={goBack}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    goBack();
+                  }}
                   disabled={Boolean(hold)}
-                  className="shrink-0 rounded-full px-3 py-1.5 text-sm text-dim transition hover:bg-mist hover:text-paper disabled:opacity-40"
+                  className="shrink-0 rounded-full border border-line/80 bg-void px-3.5 py-1.5 text-sm text-paper transition hover:border-paper/25 hover:bg-mist disabled:opacity-40"
                 >
                   {copy.stepBack}
                 </button>
