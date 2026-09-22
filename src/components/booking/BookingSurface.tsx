@@ -771,7 +771,7 @@ export function BookingSurface({
                               setStep(4);
                             }}
                             className={cn(
-                              "min-h-11 rounded-xl px-1 text-sm font-medium",
+                              "min-h-12 rounded-xl px-1 text-sm font-medium",
                               on ? choiceOn : choiceIdle,
                             )}
                           >
