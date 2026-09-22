@@ -88,6 +88,12 @@ export function BookingSurface({
   const [seriesLoading, setSeriesLoading] = useState(false);
   const [seriesError, setSeriesError] = useState<string | null>(null);
   const [quote, setQuote] = useState<ClientQuote | null>(null);
+  const [step, setStep] = useState(() => {
+    if (initialPkg && initialDate) return 3;
+    if (initialPkg) return 2;
+    return 1;
+  });
+  const totalSteps = 4;
 
   useEffect(() => {
     let live = true;
@@ -423,6 +429,44 @@ export function BookingSurface({
     return () => window.clearTimeout(id);
   }, [hold, paying]);
 
+  const stepTitle =
+    step === 1
+      ? copy.choose
+      : step === 2
+        ? copy.pickDay
+        : step === 3
+          ? copy.pickTime
+          : copy.payReserve;
+
+  const canContinue =
+    step === 1
+      ? Boolean(selected)
+      : step === 2
+        ? Boolean(day)
+        : step === 3
+          ? Boolean(slot)
+          : false;
+
+  function goBack() {
+    if (hold || step <= 1) return;
+    setStep((n) => Math.max(1, n - 1));
+  }
+
+  function goNext() {
+    if (!canContinue || step >= totalSteps) return;
+    setStep((n) => Math.min(totalSteps, n + 1));
+  }
+
+  const hasStorefront = Boolean(
+    storefront.about ||
+      storefront.expectBody ||
+      storefront.cancelPolicy ||
+      storefront.faqs.length ||
+      storefront.portfolio.length ||
+      storefront.quotes.length ||
+      storefront.visitReviews.length,
+  );
+
   return (
     <main className="book-page relative min-h-dvh overflow-x-hidden bg-void text-paper">
       {page.isDemo ? (
@@ -434,467 +478,579 @@ export function BookingSurface({
           yours={page.growth ? copy.yours : undefined}
         />
       )}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(ellipse_at_top,rgba(11,99,246,0.14),transparent_58%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_0%,var(--void)_72%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(ellipse_at_top,rgba(11,99,246,0.1),transparent_58%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_0%,var(--void)_78%)]" />
 
       <div
         className={cn(
-          "relative z-10 mx-auto w-full min-w-0 max-w-lg px-4 held-below-nav sm:px-6",
+          "relative z-10 mx-auto w-full min-w-0 max-w-5xl px-4 held-below-nav sm:px-6 lg:px-8",
           page.isDemo
             ? "pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-16"
             : "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-20",
         )}
       >
-        <header className="book-reveal flex min-w-0 flex-col items-center text-center">
+        <header className="book-reveal flex min-w-0 flex-col items-center gap-5 text-center sm:gap-6 lg:flex-row lg:items-end lg:gap-8 lg:text-start">
           {page.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={page.photo}
               alt={page.name}
-              className="h-28 w-28 rounded-[2rem] object-cover shadow-[0_24px_48px_-28px_rgba(11,99,246,0.55)] sm:h-32 sm:w-32"
+              className="h-24 w-24 shrink-0 rounded-[1.65rem] object-cover shadow-[0_20px_40px_-24px_rgba(11,99,246,0.5)] sm:h-28 sm:w-28"
             />
           ) : (
-            <div className="flex h-28 w-28 items-center justify-center rounded-[2rem] bg-mist font-display text-4xl text-signal sm:h-32 sm:w-32">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[1.65rem] bg-mist font-display text-3xl text-signal sm:h-28 sm:w-28 sm:text-4xl">
               {page.name.slice(0, 1).toUpperCase()}
             </div>
           )}
-          <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.28em] text-signal">
-            {page.name}
-          </p>
-          <h1 className="mt-2 max-w-full break-words font-display text-[clamp(1.85rem,6.2vw,3.35rem)] leading-[1.05] tracking-[-0.02em]">
-            {storefront.heroLine || page.name}
-          </h1>
-          <p className="mt-4 max-w-full text-pretty break-words text-sm font-normal leading-relaxed text-dim sm:max-w-sm sm:text-base">
-            {page.blurb}
-          </p>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-signal">
+              {page.name}
+            </p>
+            <h1 className="mt-2 max-w-full break-words font-display text-[clamp(1.75rem,4.5vw,2.85rem)] leading-[1.08] tracking-[-0.025em]">
+              {storefront.heroLine || page.name}
+            </h1>
+            <p className="mt-3 max-w-2xl text-pretty break-words text-sm leading-relaxed text-dim sm:text-[0.95rem]">
+              {page.blurb}
+            </p>
+          </div>
         </header>
 
-        <StorefrontBlocks storefront={storefront} copy={copy} />
+        <div
+          className={cn(
+            "mt-10 grid gap-8 sm:mt-12 lg:gap-10",
+            hasStorefront
+              ? "lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] lg:items-start"
+              : "",
+          )}
+        >
+          {hasStorefront ? (
+            <aside className="min-w-0 lg:sticky lg:top-[5.25rem]">
+              <StorefrontBlocks storefront={storefront} copy={copy} />
+            </aside>
+          ) : null}
 
-        <section className="book-reveal mt-11 text-center sm:mt-12">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            Step 1
-          </p>
-          <p className="mt-2 text-base font-medium">{copy.choose}</p>
-          {page.packages.length === 0 ? (
-            <p className={emptyPanel}>{copy.noPackages}</p>
-          ) : (
-            <>
-              {categoryTabs.length > 0 ? (
-                <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {categoryTabs.map((item) => {
-                    const on = item.id === cat;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          if (hold) return;
-                          setCat(item.id);
-                        }}
-                        className={cn(
-                          "min-h-11 shrink-0 rounded-full px-4 text-sm font-medium",
-                          on ? choiceOn : choiceIdle,
-                        )}
-                      >
-                        {item.label}
-                      </button>
-                    );
+          <section className="book-reveal min-w-0 rounded-[1.65rem] bg-[color-mix(in_srgb,var(--void-2)_88%,white)] p-5 shadow-[0_1px_2px_rgba(7,26,49,0.04),0_24px_48px_-36px_rgba(7,26,49,0.28)] ring-1 ring-line/50 sm:rounded-[1.85rem] sm:p-7">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-signal">
+                  {fill(copy.stepOf, {
+                    current: String(step),
+                    total: String(totalSteps),
                   })}
+                </p>
+                <h2 className="mt-1.5 text-lg font-medium tracking-tight sm:text-xl">
+                  {stepTitle}
+                </h2>
+              </div>
+              {step > 1 ? (
+                <button
+                  type="button"
+                  onClick={goBack}
+                  disabled={Boolean(hold)}
+                  className="shrink-0 rounded-full px-3 py-1.5 text-sm text-dim transition hover:bg-mist hover:text-paper disabled:opacity-40"
+                >
+                  {copy.stepBack}
+                </button>
+              ) : null}
+            </div>
+
+            <div className="mt-4 flex gap-1.5" aria-hidden>
+              {Array.from({ length: totalSteps }, (_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "h-0.5 flex-1 rounded-full transition-colors duration-300",
+                    i < step ? "bg-signal" : "bg-line/80",
+                  )}
+                />
+              ))}
+            </div>
+
+            {(step > 1 && selected) || (step > 2 && day) || (step > 3 && slot) ? (
+              <div className="mt-4 flex flex-wrap gap-2 text-xs text-dim">
+                {selected ? (
+                  <button
+                    type="button"
+                    disabled={Boolean(hold)}
+                    onClick={() => {
+                      if (hold) return;
+                      setStep(1);
+                    }}
+                    className="rounded-full bg-mist/90 px-3 py-1.5 transition hover:text-paper disabled:opacity-40"
+                  >
+                    {selected.name}
+                  </button>
+                ) : null}
+                {step > 2 && dayLabel ? (
+                  <button
+                    type="button"
+                    disabled={Boolean(hold)}
+                    onClick={() => {
+                      if (hold) return;
+                      setStep(2);
+                    }}
+                    className="rounded-full bg-mist/90 px-3 py-1.5 transition hover:text-paper disabled:opacity-40"
+                  >
+                    {dayLabel}
+                  </button>
+                ) : null}
+                {step > 3 && slotLabel ? (
+                  <button
+                    type="button"
+                    disabled={Boolean(hold)}
+                    onClick={() => {
+                      if (hold) return;
+                      setStep(3);
+                    }}
+                    className="rounded-full bg-mist/90 px-3 py-1.5 transition hover:text-paper disabled:opacity-40"
+                  >
+                    {slotLabel}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="mt-6">
+              {step === 1 ? (
+                <div>
+                  {page.packages.length === 0 ? (
+                    <p className={emptyPanel}>{copy.noPackages}</p>
+                  ) : (
+                    <>
+                      {categoryTabs.length > 0 ? (
+                        <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                          {categoryTabs.map((item) => {
+                            const on = item.id === cat;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  if (hold) return;
+                                  setCat(item.id);
+                                }}
+                                className={cn(
+                                  "min-h-10 shrink-0 rounded-full px-3.5 text-sm",
+                                  on ? choiceOn : choiceIdle,
+                                )}
+                              >
+                                {item.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                      <div className="grid gap-4 text-start">
+                        {packageGroups.map((block) => (
+                          <div key={block.id}>
+                            {block.title ? (
+                              <p className="mb-2 text-sm font-medium">{block.title}</p>
+                            ) : null}
+                            <div className="grid gap-2 sm:grid-cols-1">
+                              {block.items.map((item) => {
+                                const on = item.id === pkg;
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => {
+                                      if (hold) return;
+                                      setPkg(item.id);
+                                    }}
+                                    className={cn(
+                                      "flex min-h-[3.75rem] flex-col gap-1 rounded-2xl px-4 py-3.5 text-start sm:flex-row sm:items-center sm:justify-between",
+                                      on
+                                        ? "bg-[#e8f1ff] text-paper shadow-[0_10px_28px_-18px_rgba(11,99,246,0.45)] ring-1 ring-signal/30"
+                                        : cn(choiceIdle, "ring-1 ring-transparent"),
+                                    )}
+                                  >
+                                    <span className="min-w-0">
+                                      <span className="block text-[0.95rem] font-medium">
+                                        {item.name}
+                                      </span>
+                                      <span className="mt-0.5 block text-sm text-dim">
+                                        {item.detail}
+                                        {page.growth && item.sessionCount > 1
+                                          ? ` · ${fill(copy.sessions, { count: item.sessionCount })}`
+                                          : ""}
+                                        {page.growth &&
+                                        isRepeating(item.repeatKind, item.repeatCount)
+                                          ? ` · ${repeatCopy(item.repeatKind, copy)} · ${fill(copy.seriesVisits, { count: item.repeatCount })}`
+                                          : ""}
+                                        {meetingPlace(
+                                          page.growth ? item.meetingKind : null,
+                                          item.location,
+                                        )
+                                          ? ` · ${meetingPlace(page.growth ? item.meetingKind : null, item.location)}`
+                                          : ""}
+                                        {item.note ? ` · ${item.note}` : ""}
+                                      </span>
+                                    </span>
+                                    <span className="shrink-0 font-display text-xl tracking-tight sm:text-lg">
+                                      {priceLabel(item.price)}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : null}
-              <div className="mt-4 grid gap-5 text-start">
-                {packageGroups.map((block) => (
-                  <div key={block.id}>
-                    {block.title ? (
-                      <p className="mb-2 text-sm font-medium">{block.title}</p>
-                    ) : null}
-                    <div className="grid gap-2.5">
-                      {block.items.map((item) => {
-                        const on = item.id === pkg;
+
+              {step === 2 ? (
+                <div>
+                  {page.days.length === 0 ? (
+                    <p className={emptyPanel}>{copy.noDays}</p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {page.days.map((item) => {
+                        const on = item.id === day;
                         return (
                           <button
                             key={item.id}
                             type="button"
                             onClick={() => {
                               if (hold) return;
-                              setPkg(item.id);
+                              setDay(item.id);
                             }}
                             className={cn(
-                              "flex min-h-16 flex-col items-center gap-2 rounded-[1.35rem] px-4 py-3.5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start",
-                              on
-                                ? "bg-[#e8f1ff] text-paper shadow-[0_10px_28px_-18px_rgba(11,99,246,0.55)] ring-1 ring-signal/35"
-                                : choiceIdle,
+                              "min-h-14 rounded-2xl px-3 text-sm font-medium",
+                              on ? choiceOn : choiceIdle,
                             )}
                           >
-                            <span className="min-w-0">
-                              <span className="block text-base font-medium">
-                                {item.name}
-                              </span>
-                              <span className="mt-0.5 block text-sm text-dim">
-                                {item.detail}
-                                {page.growth && item.sessionCount > 1
-                                  ? ` · ${fill(copy.sessions, { count: item.sessionCount })}`
-                                  : ""}
-                                {page.growth &&
-                                isRepeating(item.repeatKind, item.repeatCount)
-                                  ? ` · ${repeatCopy(item.repeatKind, copy)} · ${fill(copy.seriesVisits, { count: item.repeatCount })}`
-                                  : ""}
-                                {meetingPlace(
-                                  page.growth ? item.meetingKind : null,
-                                  item.location,
-                                )
-                                  ? ` · ${meetingPlace(page.growth ? item.meetingKind : null, item.location)}`
-                                  : ""}
-                                {item.note ? ` · ${item.note}` : ""}
-                              </span>
-                            </span>
-                            <span className="shrink-0 font-display text-2xl sm:text-xl">
-                              {priceLabel(item.price)}
-                            </span>
+                            {item.label}
                           </button>
                         );
                       })}
                     </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </section>
-
-        <section className="book-reveal mt-10 text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            Step 2
-          </p>
-          <p className="mt-2 text-base font-medium">{copy.pickDay}</p>
-          {page.days.length === 0 ? (
-            <p className={emptyPanel}>{copy.noDays}</p>
-          ) : (
-            <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {page.days.map((item) => {
-                const on = item.id === day;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      if (hold) return;
-                      setDay(item.id);
-                    }}
-                    className={cn(
-                      "min-h-14 shrink-0 rounded-2xl px-4 text-sm font-medium",
-                      on ? choiceOn : choiceIdle,
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section className="book-reveal mt-10 text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            Step 3
-          </p>
-          <p className="mt-2 text-base font-medium">{copy.pickTime}</p>
-          <p className="mt-1 text-xs text-dim">
-            {fill(copy.timesIn, { zone: page.timezone })}
-          </p>
-          {slotsLoading ? (
-            <p className={emptyPanel}>{copy.loading}</p>
-          ) : slots.length === 0 ? (
-            <p className={emptyPanel}>
-              {copy.noTimes}
-              {page.days.length > 0 ? (
-                <span className="mt-2 block text-paper/80">{copy.pickDay}</span>
-              ) : null}
-            </p>
-          ) : (
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {slots.map((item) => {
-                const on = item.start === slot;
-                return (
-                  <button
-                    key={item.start}
-                    type="button"
-                    onClick={() => {
-                      if (hold) return;
-                      setSlot(item.start);
-                    }}
-                    className={cn(
-                      "min-h-12 rounded-2xl px-1 text-sm font-medium",
-                      on ? choiceOn : choiceIdle,
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section className="book-reveal mt-10 text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-signal">
-            Step 4
-          </p>
-          <p className="mt-2 text-base font-medium">{copy.payReserve}</p>
-          {selected && day && slot ? (
-            <div className="mt-4 space-y-3 text-start">
-              <div className="rounded-[1.5rem] bg-mist/80 px-5 py-5 text-center">
-                <p className="text-sm text-dim">
-                  {selected.name} · {dayLabel} · {slotLabel}
-                  {repeating
-                    ? ` · ${repeatCopy(selected.repeatKind, copy)}`
-                    : ""}
-                </p>
-                <p className="mt-2 font-display text-4xl leading-none tracking-[-0.02em]">
-                  {priceLabel(deposit)}
-                </p>
-                {quote && quote.display !== quote.studio && quote.rates ? (
-                  <p className="mt-2 text-xs text-dim">
-                    {fill(copy.currencyNote, { currency: quote.display })}
-                  </p>
-                ) : null}
-                <p className="mt-3 text-sm text-dim">
-                  {repeating
-                    ? fill(copy.seriesNow, {
-                        percent: depositPercentShown,
-                        count: visitCount,
-                        name: page.name,
-                      })
-                    : fill(copy.percentNow, {
-                        percent: depositPercentShown,
-                        name: page.name,
-                      })}
-                  {rest > 0
-                    ? ` ${fill(copy.dueAt, {
-                        rest: priceLabel(rest),
-                      })}`
-                    : ` ${copy.paidFull}`}
-                </p>
-                {repeating ? (
-                  <div className="mt-3 text-sm text-dim">
-                    <p className="font-medium text-paper">{copy.seriesDates}</p>
-                    {seriesLoading ? (
-                      <p className="mt-1">{copy.seriesLoad}</p>
-                    ) : seriesError ? (
-                      <p className="mt-1">{seriesError}</p>
-                    ) : (
-                      <ul className="mt-1 space-y-1">
-                        {(series?.dates ?? []).map((item) => (
-                          <li key={`${item.date}-${item.start}`}>{item.when}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                ) : null}
-                {meetingPlace(
-                  page.growth ? selected.meetingKind : null,
-                  selected.location,
-                ) ? (
-                  <p className="mt-2 text-sm text-dim">
-                    {meetingPlace(
-                      page.growth ? selected.meetingKind : null,
-                      selected.location,
-                    )}
-                  </p>
-                ) : null}
-              </div>
-              {hold ? (
-                <HoldTimer
-                  holdUntil={hold.holdUntil}
-                  untilLabel={new Date(hold.holdUntil).toLocaleTimeString(lang, {
-                    timeZone: page.timezone,
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
-                  copy={copy}
-                  extending={extending}
-                  onExtend={() => void extendHold()}
-                />
-              ) : null}
-              {page.paymentsOn ? (
-                <div className="space-y-3 rounded-[1.5rem] bg-mist/70 p-4">
-                  <label className="block text-sm text-dim">
-                    {copy.name}
-                    <input
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      required
-                      minLength={2}
-                      disabled={Boolean(hold)}
-                      placeholder="Chinedu Okafor"
-                      className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
-                    />
-                  </label>
-                  <label className="block text-sm text-dim">
-                    {copy.email}
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      disabled={Boolean(hold)}
-                      placeholder="you@email.com"
-                      className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
-                    />
-                  </label>
-                  <label className="block text-sm text-dim">
-                    {copy.phone}
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      required
-                      disabled={Boolean(hold)}
-                      placeholder="08012345678"
-                      className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
-                    />
-                  </label>
-                </div>
-              ) : (
-                <p className={`${emptyPanel} text-center`}>
-                  {page.isDemo ? (
-                    <>
-                      {copy.demoOnly}
-                      <Link
-                        href="/signup"
-                        className="mt-3 block font-medium text-signal hover:text-paper"
-                      >
-                        {nav?.start ?? "Create your own page"}
-                      </Link>
-                    </>
-                  ) : !page.planLive ? (
-                    copy.pausedPlan
-                  ) : page.bankReady ? (
-                    copy.notOpen
-                  ) : (
-                    copy.needBank
                   )}
-                </p>
-              )}
-              {selected.intake.length > 0 ? (
-                <div className="space-y-3 rounded-[1.5rem] bg-mist/70 p-4">
-                  <p className="text-sm font-medium text-paper">
-                    {copy.details}
+                </div>
+              ) : null}
+
+              {step === 3 ? (
+                <div>
+                  <p className="mb-3 text-xs text-dim">
+                    {fill(copy.timesIn, { zone: page.timezone })}
                   </p>
-                  {selected.intake.map((item) => (
-                    <label key={item.id} className="block text-sm text-dim">
-                      {item.label}
-                      {item.required ? "" : ` (${copy.optional})`}
-                      {item.type === "choice" ? (
-                        <select
-                          value={answers[item.id] ?? ""}
-                          onChange={(e) =>
-                            setAnswers((prev) => ({
-                              ...prev,
-                              [item.id]: e.target.value,
-                            }))
-                          }
-                          required={item.required}
-                          disabled={Boolean(hold)}
-                          className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40"
+                  {slotsLoading ? (
+                    <p className={emptyPanel}>{copy.loading}</p>
+                  ) : slots.length === 0 ? (
+                    <p className={emptyPanel}>
+                      {copy.noTimes}
+                      {page.days.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setStep(2)}
+                          className="mt-2 block w-full text-paper/80 underline-offset-2 hover:underline"
                         >
-                          <option value="">{copy.chooseOption}</option>
-                          {item.options.map((option) => (
-                            <option key={option} value={option}>
-                              {option}
-                            </option>
-                          ))}
-                        </select>
-                      ) : item.type === "textarea" || item.type === "address" ? (
-                        <textarea
-                          value={answers[item.id] ?? ""}
-                          onChange={(e) =>
-                            setAnswers((prev) => ({
-                              ...prev,
-                              [item.id]: e.target.value,
-                            }))
-                          }
-                          required={item.required}
-                          disabled={Boolean(hold)}
-                          rows={item.type === "address" ? 3 : 4}
-                          maxLength={2000}
-                          placeholder={
-                            item.type === "address" ? "Street, city, postcode" : undefined
-                          }
-                          className="mt-1.5 min-h-[6.5rem] w-full rounded-xl bg-void px-4 py-3 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40 placeholder:text-dim/60"
+                          {copy.pickDay}
+                        </button>
+                      ) : null}
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {slots.map((item) => {
+                        const on = item.start === slot;
+                        return (
+                          <button
+                            key={item.start}
+                            type="button"
+                            onClick={() => {
+                              if (hold) return;
+                              setSlot(item.start);
+                            }}
+                            className={cn(
+                              "min-h-11 rounded-xl px-1 text-sm font-medium",
+                              on ? choiceOn : choiceIdle,
+                            )}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+
+              {step === 4 ? (
+                <div>
+                  {selected && day && slot ? (
+                    <div className="space-y-3 text-start">
+                      <div className="rounded-2xl bg-mist/80 px-5 py-5">
+                        <p className="text-sm text-dim">
+                          {selected.name} · {dayLabel} · {slotLabel}
+                          {repeating
+                            ? ` · ${repeatCopy(selected.repeatKind, copy)}`
+                            : ""}
+                        </p>
+                        <p className="mt-2 font-display text-3xl leading-none tracking-[-0.02em] sm:text-4xl">
+                          {priceLabel(deposit)}
+                        </p>
+                        {quote && quote.display !== quote.studio && quote.rates ? (
+                          <p className="mt-2 text-xs text-dim">
+                            {fill(copy.currencyNote, { currency: quote.display })}
+                          </p>
+                        ) : null}
+                        <p className="mt-3 text-sm text-dim">
+                          {repeating
+                            ? fill(copy.seriesNow, {
+                                percent: depositPercentShown,
+                                count: visitCount,
+                                name: page.name,
+                              })
+                            : fill(copy.percentNow, {
+                                percent: depositPercentShown,
+                                name: page.name,
+                              })}
+                          {rest > 0
+                            ? ` ${fill(copy.dueAt, {
+                                rest: priceLabel(rest),
+                              })}`
+                            : ` ${copy.paidFull}`}
+                        </p>
+                        {repeating ? (
+                          <div className="mt-3 text-sm text-dim">
+                            <p className="font-medium text-paper">{copy.seriesDates}</p>
+                            {seriesLoading ? (
+                              <p className="mt-1">{copy.seriesLoad}</p>
+                            ) : seriesError ? (
+                              <p className="mt-1">{seriesError}</p>
+                            ) : (
+                              <ul className="mt-1 space-y-1">
+                                {(series?.dates ?? []).map((item) => (
+                                  <li key={`${item.date}-${item.start}`}>
+                                    {item.when}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ) : null}
+                        {meetingPlace(
+                          page.growth ? selected.meetingKind : null,
+                          selected.location,
+                        ) ? (
+                          <p className="mt-2 text-sm text-dim">
+                            {meetingPlace(
+                              page.growth ? selected.meetingKind : null,
+                              selected.location,
+                            )}
+                          </p>
+                        ) : null}
+                      </div>
+                      {hold ? (
+                        <HoldTimer
+                          holdUntil={hold.holdUntil}
+                          untilLabel={new Date(hold.holdUntil).toLocaleTimeString(
+                            lang,
+                            {
+                              timeZone: page.timezone,
+                              hour: "numeric",
+                              minute: "2-digit",
+                            },
+                          )}
+                          copy={copy}
+                          extending={extending}
+                          onExtend={() => void extendHold()}
                         />
-                      ) : item.type === "checkbox" ? (
-                        <label className="mt-2 flex items-start gap-3 text-sm text-paper">
-                          <input
-                            type="checkbox"
-                            checked={answers[item.id] === "yes"}
-                            onChange={(e) =>
-                              setAnswers((prev) => ({
-                                ...prev,
-                                [item.id]: e.target.checked ? "yes" : "",
-                              }))
-                            }
-                            required={item.required}
-                            disabled={Boolean(hold)}
-                            className="mt-1 size-4 rounded accent-signal"
-                          />
-                          <span>{item.confirmText || item.label}</span>
-                        </label>
+                      ) : null}
+                      {page.paymentsOn ? (
+                        <div className="space-y-3 rounded-2xl bg-mist/70 p-4">
+                          <label className="block text-sm text-dim">
+                            {copy.name}
+                            <input
+                              value={name}
+                              onChange={(e) => setName(e.target.value)}
+                              required
+                              minLength={2}
+                              disabled={Boolean(hold)}
+                              placeholder="Chinedu Okafor"
+                              className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
+                            />
+                          </label>
+                          <label className="block text-sm text-dim">
+                            {copy.email}
+                            <input
+                              type="email"
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              required
+                              disabled={Boolean(hold)}
+                              placeholder="you@email.com"
+                              className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
+                            />
+                          </label>
+                          <label className="block text-sm text-dim">
+                            {copy.phone}
+                            <input
+                              type="tel"
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              required
+                              disabled={Boolean(hold)}
+                              placeholder="08012345678"
+                              className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none ring-1 ring-transparent transition focus:ring-signal/40 placeholder:text-dim/60"
+                            />
+                          </label>
+                        </div>
                       ) : (
-                        <input
-                          value={answers[item.id] ?? ""}
-                          onChange={(e) =>
-                            setAnswers((prev) => ({
-                              ...prev,
-                              [item.id]: e.target.value,
-                            }))
-                          }
-                          required={item.required}
-                          disabled={Boolean(hold)}
-                          maxLength={400}
-                          className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40 placeholder:text-dim/60"
-                        />
+                        <p className={`${emptyPanel} text-center`}>
+                          {page.isDemo ? (
+                            <>
+                              {copy.demoOnly}
+                              <Link
+                                href="/signup"
+                                className="mt-3 block font-medium text-signal hover:text-paper"
+                              >
+                                {nav?.start ?? "Create your own page"}
+                              </Link>
+                            </>
+                          ) : !page.planLive ? (
+                            copy.pausedPlan
+                          ) : page.bankReady ? (
+                            copy.notOpen
+                          ) : (
+                            copy.needBank
+                          )}
+                        </p>
                       )}
-                    </label>
-                  ))}
+                      {selected.intake.length > 0 ? (
+                        <div className="space-y-3 rounded-2xl bg-mist/70 p-4">
+                          <p className="text-sm font-medium text-paper">
+                            {copy.details}
+                          </p>
+                          {selected.intake.map((item) => (
+                            <label key={item.id} className="block text-sm text-dim">
+                              {item.label}
+                              {item.required ? "" : ` (${copy.optional})`}
+                              {item.type === "choice" ? (
+                                <select
+                                  value={answers[item.id] ?? ""}
+                                  onChange={(e) =>
+                                    setAnswers((prev) => ({
+                                      ...prev,
+                                      [item.id]: e.target.value,
+                                    }))
+                                  }
+                                  required={item.required}
+                                  disabled={Boolean(hold)}
+                                  className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40"
+                                >
+                                  <option value="">{copy.chooseOption}</option>
+                                  {item.options.map((option) => (
+                                    <option key={option} value={option}>
+                                      {option}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : item.type === "textarea" ||
+                                item.type === "address" ? (
+                                <textarea
+                                  value={answers[item.id] ?? ""}
+                                  onChange={(e) =>
+                                    setAnswers((prev) => ({
+                                      ...prev,
+                                      [item.id]: e.target.value,
+                                    }))
+                                  }
+                                  required={item.required}
+                                  disabled={Boolean(hold)}
+                                  rows={item.type === "address" ? 3 : 4}
+                                  maxLength={2000}
+                                  placeholder={
+                                    item.type === "address"
+                                      ? "Street, city, postcode"
+                                      : undefined
+                                  }
+                                  className="mt-1.5 min-h-[6.5rem] w-full rounded-xl bg-void px-4 py-3 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40 placeholder:text-dim/60"
+                                />
+                              ) : item.type === "checkbox" ? (
+                                <label className="mt-2 flex items-start gap-3 text-sm text-paper">
+                                  <input
+                                    type="checkbox"
+                                    checked={answers[item.id] === "yes"}
+                                    onChange={(e) =>
+                                      setAnswers((prev) => ({
+                                        ...prev,
+                                        [item.id]: e.target.checked ? "yes" : "",
+                                      }))
+                                    }
+                                    required={item.required}
+                                    disabled={Boolean(hold)}
+                                    className="mt-1 size-4 rounded accent-signal"
+                                  />
+                                  <span>{item.confirmText || item.label}</span>
+                                </label>
+                              ) : (
+                                <input
+                                  value={answers[item.id] ?? ""}
+                                  onChange={(e) =>
+                                    setAnswers((prev) => ({
+                                      ...prev,
+                                      [item.id]: e.target.value,
+                                    }))
+                                  }
+                                  required={item.required}
+                                  disabled={Boolean(hold)}
+                                  maxLength={400}
+                                  className="mt-1.5 min-h-12 w-full rounded-xl bg-void px-4 text-base text-paper outline-none focus:ring-1 focus:ring-signal/40 placeholder:text-dim/60"
+                                />
+                              )}
+                            </label>
+                          ))}
+                        </div>
+                      ) : null}
+                      {storefront.cancelPolicy ? (
+                        <div className="space-y-3 rounded-2xl bg-mist/70 p-4">
+                          <label className="flex items-start gap-3 text-sm text-paper">
+                            <input
+                              type="checkbox"
+                              checked={policyOk}
+                              onChange={(e) => setPolicyOk(e.target.checked)}
+                              disabled={Boolean(hold)}
+                              className="mt-1 size-4 rounded accent-signal"
+                            />
+                            <span>{copy.policyAgree}</span>
+                          </label>
+                        </div>
+                      ) : null}
+                      {payError ? (
+                        <p className="rounded-xl bg-mist px-4 py-3 text-center text-sm text-danger">
+                          {payError}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className={emptyPanel}>{copy.pickFirst}</p>
+                  )}
                 </div>
-              ) : null}
-              {storefront.cancelPolicy ? (
-                <div className="space-y-3 rounded-[1.5rem] bg-mist/70 p-4">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-signal">
-                    {copy.policy}
-                  </p>
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-dim">
-                    {storefront.cancelPolicy}
-                  </p>
-                  <label className="flex items-start gap-3 text-sm text-paper">
-                    <input
-                      type="checkbox"
-                      checked={policyOk}
-                      onChange={(e) => setPolicyOk(e.target.checked)}
-                      disabled={Boolean(hold)}
-                      className="mt-1 size-4 rounded accent-signal"
-                    />
-                    <span>{copy.policyAgree}</span>
-                  </label>
-                </div>
-              ) : null}
-              {payError ? (
-                <p className="rounded-xl bg-mist px-4 py-3 text-center text-sm text-danger">
-                  {payError}
-                </p>
               ) : null}
             </div>
-          ) : (
-            <p className={emptyPanel}>{copy.pickFirst}</p>
-          )}
-        </section>
+
+            {step < totalSteps ? (
+              <div className="mt-7 flex justify-end border-t border-line/50 pt-5">
+                <button
+                  type="button"
+                  onClick={goNext}
+                  disabled={!canContinue}
+                  className="inline-flex min-h-11 min-w-[8.5rem] items-center justify-center rounded-full bg-paper px-5 text-sm font-medium text-white transition enabled:hover:bg-paper/90 disabled:opacity-35"
+                >
+                  {copy.stepContinue}
+                </button>
+              </div>
+            ) : null}
+          </section>
+        </div>
       </div>
 
-      {page.paymentsOn && canPay ? (
+      {page.paymentsOn && canPay && step === 4 ? (
         <div
-          className="fixed inset-x-3 z-20"
+          className="fixed inset-x-3 z-20 mx-auto max-w-5xl"
           style={{
             bottom: "max(0.75rem, env(safe-area-inset-bottom))",
           }}
