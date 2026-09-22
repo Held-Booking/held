@@ -1,6 +1,6 @@
 export default function BookLoading() {
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-24 pt-[calc(4.5rem+env(safe-area-inset-top))] sm:px-6">
+    <main className="mx-auto min-h-dvh w-full max-w-6xl px-4 pb-24 pt-[calc(4.5rem+env(safe-area-inset-top))] sm:px-6">
       <div className="animate-pulse space-y-6">
         <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-end">
           <div className="h-28 w-28 rounded-[1.75rem] bg-mist sm:h-32 sm:w-32" />

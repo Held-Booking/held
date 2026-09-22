@@ -483,7 +483,7 @@ export function BookingSurface({
 
       <div
         className={cn(
-          "relative z-10 mx-auto w-full min-w-0 max-w-5xl px-4 held-below-nav sm:px-6 lg:px-8",
+          "relative z-10 mx-auto w-full min-w-0 max-w-6xl px-4 held-below-nav sm:px-6 lg:px-8",
           page.isDemo
             ? "pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-16"
             : "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-20",

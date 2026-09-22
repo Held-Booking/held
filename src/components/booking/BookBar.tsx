@@ -17,7 +17,7 @@ export function BookBar({
       className="fixed inset-x-0 top-0 z-30 px-3"
       style={{ paddingTop: "max(0.55rem, env(safe-area-inset-top))" }}
     >
-      <div className="glass-island mx-auto flex h-12 max-w-5xl items-center justify-between rounded-full px-4 sm:px-5">
+      <div className="glass-island mx-auto flex h-12 max-w-6xl items-center justify-between rounded-full px-4 sm:px-5">
         {mark ? (
           <BrandWordmark className="text-lg" />
         ) : (
