@@ -19,7 +19,7 @@ export function HeroStage({
     <section className="relative z-10 px-3 pt-[var(--held-nav-space)] sm:px-4 lg:px-6">
       <div className="held-shell mx-auto w-full max-w-6xl overflow-hidden rounded-[1.5rem] px-4 pb-5 pt-10 sm:rounded-[1.75rem] sm:px-8 sm:pb-6 sm:pt-12 lg:px-10 lg:pb-8 lg:pt-14">
         <div className="text-center">
-          <BrandWordmark className="text-4xl sm:text-5xl" />
+          <BrandWordmark priority className="mx-auto text-4xl sm:text-5xl" />
           <p className="mt-4 text-xs font-medium tracking-tight text-signal sm:text-[13px]">
             {copy.eyebrow}
           </p>

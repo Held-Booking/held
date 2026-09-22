@@ -196,12 +196,6 @@ body {
   letter-spacing: -0.07em;
 }
 
-.font-logo {
-  font-family: var(--font-logo), "Nunito", ui-rounded, "Segoe UI Rounded", "Segoe UI", system-ui,
-    sans-serif;
-  font-synthesis: none;
-}
-
 .dash-canvas {
   overflow-wrap: break-word;
   overflow-x: clip;
