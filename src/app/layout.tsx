@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
-import { Nunito, Syne } from "next/font/google";
+import { Syne } from "next/font/google";
 import { BRAND, CONTACT } from "@/lib/constants";
 import { isRtl } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -23,16 +23,6 @@ const mark = Syne({
   subsets: ["latin"],
   weight: ["700", "800"],
 });
-
-/** Rounded geometric bold — matches the agreed He|ld. lockup (OnPlug-class). */
-const logo = Nunito({
-  variable: "--font-logo",
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  display: "swap",
-  adjustFontFallback: true,
-});
-
 
 export async function generateViewport(): Promise<Viewport> {
   return {
@@ -142,7 +132,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={lang}
       dir={isRtl(lang) ? "rtl" : "ltr"}
-      className={`${GeistSans.variable} ${mark.variable} ${logo.variable} light h-full overflow-x-clip antialiased`}
+      className={`${GeistSans.variable} ${mark.variable} light h-full overflow-x-clip antialiased`}
       style={{ colorScheme: "light" }}
     >
       <head>

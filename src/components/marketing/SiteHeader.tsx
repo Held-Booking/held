@@ -111,7 +111,7 @@ export function SiteHeader({
               href="/"
               className="relative z-10 flex h-11 shrink-0 items-center rounded-full px-1.5 text-paper sm:h-12 sm:px-2"
             >
-              <BrandWordmark className="text-[1.35rem] sm:text-[1.7rem]" />
+              <BrandWordmark priority className="text-[1.35rem] sm:text-[1.7rem]" />
             </Link>
 
             <nav className="ml-1 hidden items-center gap-0.5 lg:flex">
