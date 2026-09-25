@@ -16,7 +16,7 @@ const MARKETS =
 export const metadata: Metadata = pageMeta({
   title: "Calendly Alternative in Africa with Deposits | Held",
   description:
-    "Looking for a Calendly alternative in Africa? Held adds a booking deposit via Paystack so the date is actually held — not just scheduled. For professionals in Paystack payout markets.",
+    "Looking for a Calendly alternative in Africa? Held adds a booking deposit via Paystack so the date is actually held — not just scheduled. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Processor fees are separate.",
   path: "/calendly-alternative-africa",
   absoluteTitle: true,
 });
@@ -53,7 +53,7 @@ export default function CalendlyAlternativeAfricaPage() {
               url: absUrl("/calendly-alternative-africa"),
               name: "Calendly Alternative in Africa with Deposits | Held",
               description:
-                "Held is a Calendly-style booking page for African professionals with Paystack deposits so the date is held.",
+                "Held is a Calendly-style booking page for African professionals with Paystack deposits. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee.",
               isPartOf: { "@id": `${absUrl()}/#website` },
               about: { "@id": `${absUrl()}/#app` },
             },

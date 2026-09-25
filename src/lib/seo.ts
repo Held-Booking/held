@@ -195,11 +195,12 @@ export function softwareNode() {
     countriesSupported: ["NG", "GH", "KE", "ZA", "CI"],
     description: BRAND.description,
     keywords:
-      "Held, Held Software Limited, bookheld, bookheld.app, booking software Africa, booking page with deposit, Paystack booking, WhatsApp booking, Calendly alternative Africa, photographer booking Africa, Nigeria, Ghana, Kenya, South Africa, Côte d’Ivoire",
+      "Held, Held Software Limited, bookheld, bookheld.app, booking software Africa, booking page with deposit, Free $0 5% Held fee, Pro $12 0% Held fee, Paystack booking, WhatsApp booking, Calendly alternative Africa, photographer booking Africa, Nigeria, Ghana, Kenya, South Africa, Côte d’Ivoire",
     featureList: [
       "Public booking page",
       "Deposit at checkout",
-      "Free: 5% Held fee · Pro: 0% Held fee",
+      "Free: $0/month + 5% Held fee on successful payments",
+      "Pro: $12/month + 0% Held fee",
       "Google Calendar busy times",
       "WhatsApp after booking",
     ],
