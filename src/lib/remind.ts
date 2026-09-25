@@ -229,7 +229,7 @@ async function sendUpcomingFromRows(
     }
     if (isResendConfigured() && row.customer_email) {
       const clientMail = heldEmail({
-        subject: `Reminder · ${name} with ${studioName}`,
+        subject: `Reminder: ${name} with ${studioName}`,
         preview: `${name} with ${studioName} is scheduled for ${when}.`,
         heading: "Upcoming booking",
         intro: `${clientName}, this is a reminder for your upcoming booking with ${studioName}. The deposit already holds the date.`,
@@ -262,7 +262,7 @@ async function sendUpcomingFromRows(
             sendMail({
               to: vendorUser.user.email,
               ...heldEmail({
-                subject: `Reminder · ${clientName}`,
+                subject: `Reminder: ${clientName}`,
                 preview: `${clientName} is booked for ${when}.`,
                 heading: "Upcoming booking",
                 intro: `${clientName} is booked with you. The deposit already holds the date.`,
@@ -305,7 +305,7 @@ export async function sendCompleteFollowups() {
   const { data, error } = await admin
     .from("bookings")
     .select(
-      "id, vendor_id, customer_name, customer_email, customer_phone, services(name)",
+      "id, vendor_id, customer_name, customer_email, customer_phone, manage_token, services(name)",
     )
     .eq("status", "completed")
     .is("followup_sent_at", null)
@@ -332,13 +332,20 @@ export async function sendCompleteFollowups() {
     const clientName = (row.customer_name as string) || "there";
     const pageUrl = `${origin}/book/${studio.slug}`;
     const portalUrl = await portalLine(row.customer_email as string | null, origin);
+    const token = (row.manage_token as string | null) || "";
+    const reviewUrl = token
+      ? `${origin}/book/${studio.slug}/review/${token}`
+      : pageUrl;
     const follow = heldEmail({
-      subject: `Thank you · ${studioName}`,
-      preview: `Thank you for your visit with ${studioName}. Book again when you are ready.`,
+      subject: `Thank you for visiting ${studioName}`,
+      preview: `Thank you for your visit with ${studioName}. Leave a quick review when you can.`,
       heading: "Thank you for your visit",
-      intro: `${clientName}, your visit with ${studioName} is complete. When you are ready for the next appointment, the booking page is open.`,
-      cta: { label: `Book with ${studioName}`, href: pageUrl },
-      paragraphs: [`View your bookings: ${portalUrl}`],
+      intro: `${clientName}, your visit with ${studioName} is complete. A short star rating helps the next client choose with confidence.`,
+      cta: { label: `Rate ${studioName}`, href: reviewUrl },
+      paragraphs: [
+        `Book again: ${pageUrl}`,
+        `View your bookings: ${portalUrl}`,
+      ],
     });
 
     const ok = await pingClient({
@@ -351,6 +358,94 @@ export async function sendCompleteFollowups() {
     await admin
       .from("bookings")
       .update({ followup_sent_at: new Date().toISOString() })
+      .eq("id", row.id);
+    if (token) {
+      await admin
+        .from("bookings")
+        .update({ review_asked_at: new Date().toISOString() })
+        .eq("id", row.id);
+    }
+    sent += 1;
+  }
+  return { sent };
+}
+
+/** Free and Pro: invite verified clients to rate a completed visit. */
+export async function sendVisitReviewAsks() {
+  const admin = createAdminSupabase();
+  const from = new Date(Date.now() - 72 * HOUR).toISOString();
+  const to = new Date(Date.now() - 12 * HOUR).toISOString();
+  const { data, error } = await admin
+    .from("bookings")
+    .select(
+      "id, vendor_id, customer_name, customer_email, customer_phone, manage_token",
+    )
+    .eq("status", "completed")
+    .is("review_asked_at", null)
+    .gte("completed_at", from)
+    .lte("completed_at", to)
+    .limit(BATCH);
+
+  if (error) return { sent: 0, skipped: true };
+
+  const origin = publicAppUrl();
+  const studios = new Map<string, Studio | null>();
+  let sent = 0;
+  for (const row of data ?? []) {
+    const token = (row.manage_token as string | null) || "";
+    if (!token) {
+      await admin
+        .from("bookings")
+        .update({ review_asked_at: new Date().toISOString() })
+        .eq("id", row.id);
+      continue;
+    }
+
+    const { data: existing } = await admin
+      .from("visit_reviews")
+      .select("id")
+      .eq("booking_id", row.id)
+      .maybeSingle();
+    if (existing) {
+      await admin
+        .from("bookings")
+        .update({ review_asked_at: new Date().toISOString() })
+        .eq("id", row.id);
+      continue;
+    }
+
+    const studio = await loadStudio(admin, row.vendor_id as string, studios);
+    if (!studio?.slug) continue;
+    if (!planHasMail(studio)) {
+      await admin
+        .from("bookings")
+        .update({ review_asked_at: new Date().toISOString() })
+        .eq("id", row.id);
+      continue;
+    }
+
+    const studioName = studio.display_name || "them";
+    const clientName = (row.customer_name as string) || "there";
+    const reviewUrl = `${origin}/book/${studio.slug}/review/${token}`;
+    const mail = heldEmail({
+      subject: `How was your visit with ${studioName}?`,
+      preview: `Leave a quick star rating for ${studioName}.`,
+      heading: "Share your experience",
+      intro: `${clientName}, how was your visit with ${studioName}? Your rating appears on their booking page and helps other clients decide.`,
+      cta: { label: "Leave a review", href: reviewUrl },
+      note: "This link is private to your booking. One review per visit.",
+    });
+
+    const ok = await pingClient({
+      email: row.customer_email as string | null,
+      phone: row.customer_phone as string | null,
+      country: studio.country || "NG",
+      ...mail,
+    });
+    if (!ok) continue;
+    await admin
+      .from("bookings")
+      .update({ review_asked_at: new Date().toISOString() })
       .eq("id", row.id);
     sent += 1;
   }
@@ -409,7 +504,7 @@ export async function sendBalanceReminders() {
       ? `${origin}/book/${studio.slug}/manage/${token}`
       : `${origin}/book/${studio.slug}`;
     const balance = heldEmail({
-      subject: `Balance due · ${studioName}`,
+      subject: `Balance due: ${studioName}`,
       preview: `${rest} remains due before your booking on ${when}.`,
       heading: "Balance due",
       intro: `${clientName}, your booking with ${studioName} is in two days. The deposit holds the date. The remaining balance is still due.`,
@@ -613,12 +708,14 @@ export async function sendTrialNotices() {
 export async function runBookingAutomations() {
   const reminders = await sendUpcomingReminders();
   const followups = await skipIfMissing(sendCompleteFollowups);
+  const reviews = await skipIfMissing(sendVisitReviewAsks);
   const balances = await skipIfMissing(sendBalanceReminders);
   const winbacks = await skipIfMissing(sendWinbacks);
   const trials = await skipIfMissing(sendTrialNotices);
   return {
     reminders: reminders.sent,
     followups: followups.sent,
+    reviews: reviews.sent,
     balances: balances.sent,
     winbacks: winbacks.sent,
     trials: trials.sent,

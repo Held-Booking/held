@@ -109,7 +109,7 @@ export async function notifyBookingCancelled(bookingId: string) {
       sendMail({
         to: ctx.clientEmail,
         ...heldEmail({
-          subject: `Cancelled · ${ctx.studioName}`,
+          subject: `Booking cancelled: ${ctx.studioName}`,
           preview: `Your booking with ${ctx.studioName} has been cancelled.`,
           heading: "Booking cancelled",
           intro: `${ctx.clientName}, your booking with ${ctx.studioName} has been cancelled.`,
@@ -130,7 +130,7 @@ export async function notifyBookingCancelled(bookingId: string) {
       sendMail({
         to: ctx.vendorEmail,
         ...heldEmail({
-          subject: `Cancelled · ${ctx.clientName}`,
+          subject: `Booking cancelled: ${ctx.clientName}`,
           preview: `${ctx.clientName}'s booking for ${ctx.when} was cancelled.`,
           heading: "Booking cancelled",
           intro: `The booking for ${ctx.clientName} has been cancelled.`,
@@ -165,7 +165,7 @@ export async function notifyBookingRescheduled(
       sendMail({
         to: ctx.clientEmail,
         ...heldEmail({
-          subject: `Updated · ${ctx.studioName}`,
+          subject: `Booking updated: ${ctx.studioName}`,
           preview: `Your booking with ${ctx.studioName} has a new time.`,
           heading: "Booking rescheduled",
           intro: `${ctx.clientName}, your booking with ${ctx.studioName} has been moved to a new time.`,
@@ -188,7 +188,7 @@ export async function notifyBookingRescheduled(
       sendMail({
         to: ctx.vendorEmail,
         ...heldEmail({
-          subject: `Rescheduled · ${ctx.clientName}`,
+          subject: `Booking rescheduled: ${ctx.clientName}`,
           preview: `${ctx.clientName} is now booked for ${ctx.when}.`,
           heading: "Booking rescheduled",
           intro: `${ctx.clientName}'s booking has been moved to a new time.`,
@@ -228,7 +228,7 @@ export async function notifyBalancePaid(
   await sendMail({
     to: ctx.clientEmail,
     ...heldEmail({
-      subject: `Payment received · ${ctx.studioName}`,
+      subject: `Payment received: ${ctx.studioName}`,
       preview: `Your remaining balance for ${ctx.studioName} has been received.`,
       heading: "Balance paid",
       intro: `${ctx.clientName}, we received the remaining balance for your booking with ${ctx.studioName}.`,

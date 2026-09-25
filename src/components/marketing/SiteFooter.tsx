@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { SocialLinks } from "@/components/brand/SocialLinks";
-import { BRAND, CONTACT, DEMO_SLUG } from "@/lib/constants";
+import { BRAND, CONTACT } from "@/lib/constants";
 import type { Locale } from "@/lib/i18n";
 
 type FooterLabels = {
@@ -67,13 +66,7 @@ export function SiteFooter({
       <div className="ink-panel mx-auto w-full max-w-[112rem] overflow-hidden rounded-xl px-5 py-10 sm:rounded-2xl sm:px-10 sm:py-12 lg:rounded-[1.25rem] lg:px-14 lg:py-14">
         <div className="flex flex-col items-center gap-10 text-center lg:flex-row lg:items-start lg:justify-between lg:gap-20 lg:text-start">
           <div className="max-w-sm">
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center text-paper lg:justify-start"
-            >
-              <BrandWordmark inverse className="text-[1.45rem] sm:text-[1.7rem]" />
-            </Link>
-            <p className="mt-4 text-[15px] leading-relaxed text-dim sm:text-base">{labels.line}</p>
+            <p className="text-[15px] leading-relaxed text-dim sm:text-base">{labels.line}</p>
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-paper">
               {labels.follow}
             </p>
@@ -92,7 +85,6 @@ export function SiteFooter({
                 href="/booking-software-africa"
                 label="Booking in Africa"
               />
-              <FooterLink href={`/book/${DEMO_SLUG}`} label={labels.demo} />
             </FooterGroup>
             <FooterGroup title={labels.company}>
               <FooterLink href="/about" label={labels.about} />

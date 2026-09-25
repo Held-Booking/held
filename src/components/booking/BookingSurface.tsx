@@ -506,6 +506,17 @@ export function BookingSurface({
             <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-signal">
               {page.name}
             </p>
+            {page.rating && page.rating.count > 0 ? (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-dim">
+                <span className="font-medium text-paper" aria-hidden>
+                  ★ {Math.round(page.rating.average * 10) / 10}
+                </span>
+                <span>
+                  from {page.rating.count}{" "}
+                  {page.rating.count === 1 ? "review" : "reviews"}
+                </span>
+              </p>
+            ) : null}
             <h1 className="mt-2 max-w-full break-words font-display text-[clamp(1.75rem,4.5vw,2.85rem)] leading-[1.08] tracking-[-0.025em]">
               {storefront.heroLine || page.name}
             </h1>

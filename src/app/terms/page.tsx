@@ -7,16 +7,24 @@ import { pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Terms",
   description:
-    "The agreement between you and Held Software Limited when you create a page, book a page, or use Held.",
+    "Terms of service for Held Software Limited: booking pages, deposits, plans, and acceptable use.",
   path: "/terms",
 });
 
 export default function TermsPage() {
   return (
-    <LegalPage kicker="legal" title="Terms" path="/terms">
-      <p>Last updated 1 September 2026.</p>
+    <LegalPage kicker="legal" title="Terms of service" path="/terms">
+      <p>Effective 25 September 2026.</p>
       <p>
-        These terms are the agreement between you and {CONTACT.legalName} (“Held”) when you create a page, book a page, or otherwise use the service. Held is booking software. You get a public page. Clients pick a package, a time, and pay a deposit to hold it. Held is not a marketplace, not an employer, and not a party to the job between the professional and the client.
+        These Terms of Service (“Terms”) are a binding agreement between you and{" "}
+        {CONTACT.legalName} (“Held”, “we”, “us”) when you create a booking page, book a
+        page, or otherwise use bookheld.app and related services (the “Service”).
+      </p>
+      <p>
+        Held provides booking software. Professionals publish a public page. Clients
+        select a service, choose a time, and pay a deposit to reserve that time. Held is
+        not a marketplace, not an employer, and not a party to the service agreement
+        between the professional and the client.
       </p>
       <p>
         {CONTACT.legalName}, {CONTACT.addressShort}.{" "}
@@ -26,45 +34,99 @@ export default function TermsPage() {
         .
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Who may use Held</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        1. Eligibility
+      </h2>
       <p>
-        You must be old enough to form a contract in your country and able to take or make a booking in good faith. We welcome professionals and clients of every background. You may not use Held to discriminate in a way that breaks the law of the place where the work happens, or to scam, harass, or harm anyone.
+        You must be legally able to enter a contract in your jurisdiction and able to
+        offer or accept a booking in good faith. You may not use the Service to
+        discriminate unlawfully, to defraud anyone, or to harass or harm anyone.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Your page</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        2. Professional accounts
+      </h2>
       <p>
-        If you create a page, you are responsible for your packages, hours, prices, descriptions, photos, and the work you sell. The client books you, not Held. You must keep your login safe and keep payout details accurate. If a job goes wrong, that dispute is between you and the client. Held can show what the system recorded. Held cannot redo the work or decide the quality of it.
+        If you create a page, you are solely responsible for your services, prices,
+        availability, descriptions, photos, policies, and the work you deliver. Clients
+        book you, not Held. You must keep login credentials secure and keep payout
+        details accurate. Disputes about the quality or delivery of work are between you
+        and the client. Held may show system records. Held does not reperform the work
+        or judge its quality.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Bookings and deposits</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        3. Bookings and deposits
+      </h2>
       <p>
-        A booking is held when the deposit is paid through checkout, not when someone messages you. Card and transfer payments run on Paystack. Deposits pay out to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. When a payout bank is on file, client deposits are meant to land with you. Until that bank is saved, a deposit may land with Held’s Paystack account and need to be moved. Held’s platform fee applies only to amounts successfully processed through Held, according to your plan. Payment processor fees are separate.
+        A booking is reserved when the deposit is successfully paid through checkout,
+        not when someone sends a message. Card and transfer payments are processed by
+        Paystack. Deposits may pay out to a bank account in Nigeria, Ghana, Kenya, South
+        Africa, or Côte d’Ivoire when a verified payout bank is on file. Until a payout
+        bank is saved, a deposit may settle to Held’s Paystack account and require
+        manual movement.
       </p>
       <p>
-        Held’s platform fee: {heldFeeCopy().full}, applied to successful payments in the booking currency. Pro subscription is billed in USD and may require an international card or USD on Paystack. Free stays open for deposits with the Free fee. If Pro lapses, you return to Free pricing on new payments; historical fees are not recalculated. You can still open your dashboard, see bookings, and edit your page. Existing confirmed bookings remain. Switching plans does not delete packs, series, or portal data. Pro features stay off until you are on Pro.
+        Held’s platform fee applies only to amounts successfully processed through Held,
+        according to your plan: {heldFeeCopy().full}. Payment processor fees are separate.
+        Pro subscription is billed in USD and may require an international card or USD
+        balance on Paystack. Free remains available for deposits with the Free fee. If
+        Pro lapses, new payments use Free pricing. Historical fees are not recalculated.
+        Confirmed bookings remain. Changing plans does not delete packages, series, or
+        portal data.
       </p>
       <p>
-        Cancellation and reschedule rules on a booking follow what the professional set and what the manage link still allows. The deposit stays with the professional unless you both agree otherwise outside Held. Held does not hold job money as an escrow service.
+        Cancellation and reschedule rules follow what the professional configured and
+        what the client manage link still allows. The deposit remains with the
+        professional unless you both agree otherwise outside Held. Held is not an escrow
+        service.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Demo</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        4. Client reviews
+      </h2>
       <p>
-        The Kade page is a demonstration. It cannot take a real deposit and is not an offer of work.
+        After a completed visit, Held may invite the client to leave a star rating and
+        written review. Reviews tied to a verified booking may appear on the
+        professional’s public page with an average rating. False, abusive, or unlawful
+        reviews may be removed. Professionals may not coerce or fabricate reviews.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Acceptable use</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        5. Demonstration page
+      </h2>
       <p>
-        Do not use Held to collect payments for illegal goods or services, to impersonate another person, to abuse the payment network, or to attack the service. We can close a page that is used to scam, abuse, or break the law. We will not close a page because of race, religion, gender, disability, language, or who you serve, unless the use itself is unlawful.
+        The public demonstration page cannot collect a real deposit and is not an offer
+        of professional services.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Availability and changes</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        6. Acceptable use
+      </h2>
       <p>
-        We work to keep Held available. We do not promise uninterrupted access. We can change features, pricing, and these terms. If we change these terms, this page is the source. Continued use after the date above means you accept the current text. This is not legal advice. Local consumer or payment rules may also apply to you.
+        You may not use Held to collect payment for illegal goods or services, to
+        impersonate another person, to abuse payment networks, or to attack the Service.
+        We may close a page used for fraud, abuse, or unlawful activity. We will not
+        close a page because of race, religion, gender, disability, language, or who you
+        serve, unless the use itself is unlawful.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Language</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        7. Availability and changes
+      </h2>
       <p>
-        The product is available in several languages so more people can book and run a page. These terms are in English. If a translation disagrees with this page, this page controls.
+        We work to keep the Service available. We do not guarantee uninterrupted access.
+        We may change features, pricing, and these Terms. The current text on this page
+        controls. Continued use after the effective date constitutes acceptance. These
+        Terms are not legal advice. Local consumer or payment rules may also apply.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        8. Language
+      </h2>
+      <p>
+        The product may be available in several languages. These Terms are in English. If
+        a translation conflicts with this page, this English text controls.
       </p>
     </LegalPage>
   );

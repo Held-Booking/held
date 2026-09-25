@@ -51,13 +51,13 @@ export function SecuritySettings({
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="font-display text-xl lg:text-2xl">Extra lock</h2>
+        <h2 className="font-display text-xl lg:text-2xl">Two factor authentication</h2>
         <p className="text-sm leading-relaxed text-dim">
           Optional. A code from an authenticator app on your phone, on top of your password or Google. Recovery codes let you in if you lose the phone.
         </p>
         {on && !enroll ? (
           <>
-            <p className="text-sm text-paper">The extra lock is on.</p>
+            <p className="text-sm text-paper">Two factor authentication is on.</p>
             {codes ? <RecoveryList codes={codes} /> : null}
             <form
               className="space-y-3"
@@ -70,7 +70,7 @@ export function SecuritySettings({
                   else {
                     setOn(false);
                     setCodes(null);
-                    setSaved("The extra lock is off.");
+                    setSaved("Two factor authentication is off.");
                   }
                 });
               }}
@@ -84,7 +84,7 @@ export function SecuritySettings({
                 disabled={pending}
                 className="min-h-12 w-full rounded-full border border-line text-sm text-paper disabled:opacity-40"
               >
-                {pending ? "Saving..." : "Turn off extra lock"}
+                {pending ? "Saving..." : "Turn off two factor authentication"}
               </button>
             </form>
             <form
@@ -127,8 +127,8 @@ export function SecuritySettings({
                   setCodes(result.codes ?? []);
                   setSaved(
                     result.codes?.length
-                      ? "Extra lock is on. Save the recovery codes."
-                      : "Extra lock is on.",
+                      ? "Two factor authentication is on. Save the recovery codes."
+                      : "Two factor authentication is on.",
                   );
                 }
               });
@@ -139,10 +139,10 @@ export function SecuritySettings({
             <img src={enroll.qr} alt="Authenticator QR code" className="mx-auto h-44 w-44 rounded-xl bg-white p-2" />
             <p className="break-all text-center font-mono text-sm text-dim">{enroll.secret}</p>
             <p className="text-sm text-dim">
-              Scan the square in Google Authenticator, Authy, or 1Password. Or type the key by hand. Then enter the 6-digit code.
+              Scan the square in Google Authenticator, Authy, or 1Password. Or type the key by hand. Then enter the Six digit code.
             </p>
             <label className="block text-sm text-dim">
-              6-digit code
+              Six digit code
               <input name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={field} />
             </label>
             <button
@@ -150,7 +150,7 @@ export function SecuritySettings({
               disabled={pending}
               className="min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
             >
-              {pending ? "Checking..." : "Turn on extra lock"}
+              {pending ? "Checking..." : "Turn on two factor authentication"}
             </button>
           </form>
         ) : (
@@ -174,7 +174,7 @@ export function SecuritySettings({
               });
             }}
           >
-            {pending ? "Hold on..." : "Turn on extra lock"}
+            {pending ? "Hold on..." : "Turn on two factor authentication"}
           </button>
         )}
       </section>
