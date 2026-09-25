@@ -15,7 +15,7 @@ import { faqNode, howToNode, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "How Held booking works",
   description:
-    "Share one booking page. Clients choose a service, pick a time, and pay a deposit. Chat stays the conversation. Checkout is the commitment. For professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
+    "Share one booking page. Clients choose a service, pick a time, and pay a deposit. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Processor fees are separate. For professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   path: "/how-it-works",
 });
 

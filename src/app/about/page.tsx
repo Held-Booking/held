@@ -12,7 +12,7 @@ import { absUrl, faqNode, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "About Held",
   description:
-    "Held exists because a reply in chat is not a booking. Professionals publish one page. Clients choose a service, pick a time, and pay a deposit. Held Software Limited, Nigeria.",
+    "Held exists because a reply in chat is not a booking. Professionals publish one page. Clients choose a service, pick a time, and pay a deposit. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Held Software Limited, Nigeria.",
   path: "/about",
 });
 

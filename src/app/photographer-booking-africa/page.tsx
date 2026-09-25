@@ -16,7 +16,7 @@ const MARKETS =
 export const metadata: Metadata = pageMeta({
   title: "Photographer Booking Page in Africa | Held",
   description:
-    "Photographers across Africa: publish one booking page. Clients pick a package and time, pay a deposit via Paystack, and the shoot date is held. For pros in Paystack payout markets.",
+    "Photographers across Africa: publish one booking page. Clients pick a package and time, pay a deposit via Paystack, and the shoot date is held. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Processor fees are separate.",
   path: "/photographer-booking-africa",
   absoluteTitle: true,
 });
@@ -28,7 +28,7 @@ const FAQS = [
   },
   {
     q: "Can I take a booking deposit for photoshoots?",
-    a: "Yes. Set the deposit on each package. The client pays at checkout. The money goes to your bank via Paystack. Held does not take a cut of the shoot.",
+    a: `Yes. Set the deposit on each package. The client pays at checkout. The money goes to your bank via Paystack. ${heldFeeCopy().full} Processor fees are separate.`,
   },
   {
     q: "Can I send the link on Instagram or WhatsApp?",
@@ -53,7 +53,7 @@ export default function PhotographerBookingAfricaPage() {
               url: absUrl("/photographer-booking-africa"),
               name: "Photographer Booking Page in Africa | Held",
               description:
-                "Booking page for African photographers with Paystack deposits.",
+                "Booking page for African photographers with Paystack deposits. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee.",
               isPartOf: { "@id": `${absUrl()}/#website` },
               about: { "@id": `${absUrl()}/#app` },
             },

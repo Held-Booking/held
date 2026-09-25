@@ -44,9 +44,9 @@ Held is booking software for professionals. Clients choose a service, pick a tim
 
 A reply in chat is not a booking. Held is one public page for services, prices, availability, and a deposit. You share the link. They book. Chat stays the conversation. Checkout is the commitment.
 
-Held is not a marketplace. You bring the client. You keep the booking. Client deposits go through Paystack to the professional’s bank. Held never takes a percentage of bookings. Held is not a bank, not a payment company, and not a party to the job.
+Held is not a marketplace. You bring the client. You keep the booking. Client deposits go through Paystack to the professional’s bank. Free is $0 a month with a 5% Held fee on successful payments. Pro is $12 a month or $99 a year with a 0% Held fee, billed in USD. Payment processor fees are separate. Held is not a bank, not a payment company, and not a party to the job.
 
-Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year, billed in USD. Try every Growth feature free for 14 days. No credit card required.
+Free is $0 a month with a 5% Held fee on successful payments. Pro is $12 a month or $99 a year with a 0% Held fee, billed in USD. Payment processor fees are separate.
 
 Held is currently available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
 

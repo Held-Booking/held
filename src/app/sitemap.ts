@@ -30,6 +30,8 @@ const MARKETING: Array<{
   { path: "/oauth-demo", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/llms.txt", changeFrequency: "weekly", priority: 0.4 },
+  { path: "/llms-full.txt", changeFrequency: "weekly", priority: 0.3 },
 ];
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,47}$/i;
