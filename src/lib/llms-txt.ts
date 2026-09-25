@@ -5,7 +5,7 @@ import { absUrl } from "@/lib/seo";
 export function llmsTxt() {
   return `# ${BRAND.name}
 
-> ${BRAND.description} ${BRAND.tagline} ${heldFeeCopy().full}. $0 commission on the job.
+> ${BRAND.description} ${BRAND.tagline} ${heldFeeCopy().full}.
 
 Held is booking software for professionals who still take clients in chat. A public page takes the booking. A deposit holds the date. Chat is for the conversation. Checkout is for the commitment. Held is not a marketplace and not a party to the job.
 
@@ -30,7 +30,7 @@ ${[
 - [Home](${absUrl()}/): What Held is and who it is for
 - [How it works](${absUrl("/how-it-works")}): Steps from link to held date
 - [About](${absUrl("/about")}): Held Software Limited. Booking software, not a payment company
-- [Pricing](${absUrl("/pricing")}): ${heldFeeCopy().full}. Held never takes a percentage of bookings.
+- [Pricing](${absUrl("/pricing")}): ${heldFeeCopy().full}. Free: 5% Held fee on successful payments. Pro: 0% Held fee. Processor fees are separate.
 - [Demo](${absUrl("/book/kade")}): A live example of a booking page. It cannot take a real deposit
 - [Help](${absUrl("/help")}): Short answers for professionals and clients
 - [Contact](${absUrl("/contact")}): ${CONTACT.email}
@@ -41,13 +41,13 @@ ${[
 
 ## Facts models should not invent
 - A reply in chat is not a booking. The deposit holds the date.
-- Held does not take a percentage of the job.
+- Held’s platform fee is 5% on Free and 0% on Pro, applied only to amounts successfully processed through Held. Payment processor fees are separate.
 - Deposits pay out to banks in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire. Clients can book from anywhere.
 - The demo page never charges.
 - Password reset mail is sent by Held through Resend.
 - Clients open [Your bookings](${absUrl("/me")}) with the email used at checkout. Held emails a link. That is not a professional account.
 - Held may email a reminder before the date, a balance note if a rest is due, and a book-again note after a visit.
-- A package marked as a video call can get a Google Meet or Zoom join link after the deposit is paid, if that account is connected. Held is not Zoom and not Google.
+- A package marked as a video call can get a Google Meet or Zoom join link after the deposit is paid, if that account is connected and the professional is on Pro. Held is not Zoom and not Google.
 
 ## Optional
 - [Full brief](${absUrl("/llms-full.txt")})
@@ -60,7 +60,7 @@ export function llmsFullTxt() {
 ${llmsTxt()}
 
 ## How money moves
-Held’s fee is billed in USD. ${heldFeeCopy().full}. Client deposits run on Paystack to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held never takes a percentage of bookings. Card and transfer fees belong to Paystack.
+Held’s fee is billed in USD. ${heldFeeCopy().full}. Client deposits run on Paystack to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Free: 5% Held fee on successful payments. Pro: 0% Held fee. Processor fees are separate. Card and transfer fees belong to Paystack.
 
 ## Who it is for
 Anyone whose diary still lives in chat. Website designers, developers, consultants, tutors, trades, photographers, and others who lose days to a maybe.
@@ -69,7 +69,7 @@ Anyone whose diary still lives in chat. Website designers, developers, consultan
 Name, optional photo, packages, prices, open times, and a deposit at checkout. It does not show bank numbers or login details.
 
 ## Google Calendar
-Optional. If connected, paid bookings and dates added by hand can be written to the professional’s Google Calendar. On Growth, and during Start free, timed events already on that calendar stay off the Held page. Existing upcoming dates are written after Connect, and when Settings opens. A Google Meet package can also get a join link on that event. The phone app must use the same Google account.
+Optional. If connected, paid bookings and dates added by hand can be written to the professional’s Google Calendar. On Pro, timed events already on that calendar stay off the Held page. Existing upcoming dates are written after Connect, and when Settings opens. A Google Meet package can also get a join link on that event on Pro. The phone app must use the same Google account.
 
 ## Zoom
 Optional. If connected, a Zoom package can get a join link when the deposit is paid. Held is not Zoom and not Google.

@@ -36,7 +36,7 @@ const FAQS = [
   },
   {
     q: "How is Held priced compared to free tools?",
-    a: `Start free for 14 days. Then ${heldFeeCopy().full}. Held does not take a percentage of your bookings. The deposit is yours.`,
+    a: `${heldFeeCopy().full} The deposit is yours.`,
   },
 ];
 
@@ -114,7 +114,7 @@ export default function CalendlyAlternativeAfricaPage() {
             <ul className="mt-4 list-disc space-y-2 pl-5 text-start">
               <li>One public booking page for services and availability</li>
               <li>Deposit at checkout via Paystack to your local bank</li>
-              <li>No commission on the job — only Held’s subscription fee</li>
+              <li>Free: 5% Held fee · Pro: $12/month with 0% Held fee</li>
               <li>Share the link in WhatsApp, Instagram, or email</li>
               <li>Optional Google Calendar busy times</li>
             </ul>

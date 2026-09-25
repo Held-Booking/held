@@ -16,7 +16,13 @@ export function dbErrorMessage(message?: string | null) {
     return "Plan columns are missing. Run supabase/migrations/006_plan.sql in the Supabase SQL Editor.";
   }
   if ((message ?? "").toLowerCase().includes("plan_tier")) {
-    return "Plan tiers need supabase/migrations/021_plan_tier.sql in the Supabase SQL Editor.";
+    return "Plan tiers need supabase/migrations/030_free_pro_pricing.sql in the Supabase SQL Editor.";
+  }
+  if (
+    (message ?? "").toLowerCase().includes("held_fee_cents") ||
+    (message ?? "").toLowerCase().includes("held_fee_percent")
+  ) {
+    return "Held fee columns need supabase/migrations/030_free_pro_pricing.sql in the Supabase SQL Editor.";
   }
   if ((message ?? "").toLowerCase().includes("notified_at")) {
     return "Notify column is missing. Run supabase/migrations/007_notify.sql in the Supabase SQL Editor.";

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { cancelPlan, startPlan } from "@/app/dashboard/actions";
 import { PRICE } from "@/lib/constants";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
-import type { PlanTier } from "@/lib/plan";
+import { HELD_PLATFORM_FEE_PERCENT, type PlanTier } from "@/lib/plan";
 import { cn, formatMoney } from "@/lib/utils";
 
 export function BillingPanel({
@@ -15,6 +15,8 @@ export function BillingPanel({
   tier,
   daysLeft,
   expiresLabel,
+  freeFeesThisMonthCents = null,
+  feeCurrency = null,
 }: {
   live: boolean;
   paid: boolean;
@@ -23,10 +25,22 @@ export function BillingPanel({
   tier: PlanTier;
   daysLeft: number;
   expiresLabel: string;
+  /** Sum of snapped Held fees this calendar month (minor units), when known. */
+  freeFeesThisMonthCents?: number | null;
+  feeCurrency?: string | null;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const current = paid ? tier : live ? "trial" : "none";
+  const onPro = paid && tier === "pro";
+  const onFree = !onPro;
+  const showFeeTotal =
+    onFree &&
+    freeFeesThisMonthCents != null &&
+    freeFeesThisMonthCents > 0;
+  const showFeeCompare =
+    showFeeTotal &&
+    (feeCurrency ?? "USD").toUpperCase() === "USD" &&
+    freeFeesThisMonthCents! > PRICE.proMonthly * 100;
 
   function pay(formData: FormData) {
     setError(null);
@@ -44,7 +58,7 @@ export function BillingPanel({
     <div>
       <DashPageHeader
         title="Billing"
-        description="Held’s subscription is separate from client deposits. Held never takes a percentage of your bookings. Switching starts a new Paystack plan. Existing packs, series, and portal data stay."
+        description={`Free is $0 with a ${HELD_PLATFORM_FEE_PERCENT.free}% Held fee on successful payments. Pro is ${formatMoney(PRICE.proMonthly)}/month with a ${HELD_PLATFORM_FEE_PERCENT.pro}% Held fee. Payment processor fees are separate.`}
       />
 
       {error ? (
@@ -53,108 +67,84 @@ export function BillingPanel({
         </p>
       ) : null}
 
-      {paid ? (
-        <p className="mt-6 text-sm">
-          {`You are on ${tier === "growth" ? "Growth" : "Starter"} ${interval === "yearly" ? "yearly" : "monthly"}. Paid through ${expiresLabel}.`}
+      {onFree ? (
+        <p className="mt-6 rounded-2xl border border-line px-4 py-3 text-sm leading-relaxed">
+          {`You're on Free. ${HELD_PLATFORM_FEE_PERCENT.free}% Held fee applies to successful payments processed through Held. Upgrade to Pro for ${formatMoney(PRICE.proMonthly)}/month and ${HELD_PLATFORM_FEE_PERCENT.pro}% Held fee.`}
+          {showFeeTotal ? (
+            <>
+              {" "}
+              This month you've paid about{" "}
+              {formatMoney(freeFeesThisMonthCents! / 100, feeCurrency ?? undefined)}{" "}
+              in Held fees on Free.
+              {showFeeCompare
+                ? ` Pro would cost ${formatMoney(PRICE.proMonthly)}/month.`
+                : ""}
+            </>
+          ) : null}
         </p>
       ) : (
-        <p
-          className={cn(
-            "mt-6 rounded-2xl border px-4 py-3 text-sm leading-relaxed",
-            live && daysLeft <= 7
-              ? "dash-trial-alert dash-trial-copy"
-              : "border-line",
-          )}
-        >
-          {live
-            ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on Start free. Every Growth feature is on until then.`
-            : "Start free ended. Pay Starter or Growth to keep taking deposits. Your dashboard stays open. The public link is paused."}
+        <p className="mt-6 text-sm">
+          {`You're on Pro ${interval === "yearly" ? "yearly" : "monthly"}. ${HELD_PLATFORM_FEE_PERCENT.pro}% Held fee. Paid through ${expiresLabel}.`}
         </p>
       )}
 
-      <div className="mt-6 grid gap-3 lg:grid-cols-3">
+      <div className="mt-6 grid gap-3 lg:grid-cols-2">
         <PlanCard
-          name="Start free"
-          price="Free"
-          year="14 days. Every Growth feature. No card."
-          hidePerMonth
+          name="Free"
+          price={formatMoney(0)}
+          year={`${HELD_PLATFORM_FEE_PERCENT.free}% Held fee on successful payments`}
+          hidePerMonth={false}
           points={[
-            "Every Growth feature for 14 days",
-            "No card",
-            "Then Starter or Growth",
-          ]}
-          current={current === "trial"}
-        >
-          {current === "trial" ? (
-            <p className="mt-4 text-sm text-signal">
-              This is your trial. {daysLeft} day{daysLeft === 1 ? "" : "s"} left.
-            </p>
-          ) : current === "none" ? (
-            <p className="mt-4 text-sm text-dim">
-              The trial ended. Choose Starter or Growth to keep taking deposits.
-            </p>
-          ) : (
-            <p className="mt-4 text-sm text-dim">Trial already used.</p>
-          )}
-        </PlanCard>
-        <PlanCard
-          name="Starter"
-          price={formatMoney(PRICE.monthly)}
-          year={formatMoney(PRICE.yearly)}
-          points={[
-            "Unlimited bookings",
-            "Accept payments",
-            "Branded booking page",
+            "$0 / month",
+            `${HELD_PLATFORM_FEE_PERCENT.free}% Held platform fee on successful payments`,
+            "Booking page with packages and availability",
+            "Online bookings and deposits",
             "Email confirmations",
-            "Email reminders",
+            "Payment processor fees are separate",
           ]}
-          current={current === "starter"}
+          current={onFree}
         >
-          {current === "starter" ? (
+          {onFree ? (
             <p className="mt-4 text-sm text-signal">This is your plan.</p>
           ) : (
-            <PayButtons
-              tier="starter"
-              pending={pending}
-              pay={pay}
-              monthlyLabel={`${formatMoney(PRICE.monthly)} a month`}
-              yearlyLabel={`${formatMoney(PRICE.yearly)} a year`}
-            />
+            <p className="mt-4 text-sm text-dim">
+              After Pro ends, you return to Free with a {HELD_PLATFORM_FEE_PERCENT.free}% Held fee on new payments.
+            </p>
           )}
         </PlanCard>
         <PlanCard
-          name="Growth"
-          price={formatMoney(PRICE.growthMonthly)}
-          year={formatMoney(PRICE.growthYearly)}
+          name="Pro"
+          price={formatMoney(PRICE.proMonthly)}
+          year={formatMoney(PRICE.proYearly)}
           points={[
-            "Everything in Starter",
+            `${formatMoney(PRICE.proMonthly)} / month`,
+            `${HELD_PLATFORM_FEE_PERCENT.pro}% Held platform fee`,
+            "Everything on Free",
             "WhatsApp and email reminders",
             "Repeating visits",
             "Google Calendar busy times",
             "No Held mark on your page",
-            "Visit, rest-due, and book-again notices",
             "Zoom and Meet join links",
             "Client portal, packs, and the board",
-            "First reply the same working day",
+            "Payment processor fees are separate",
           ]}
-          current={current === "growth"}
+          current={onPro}
           featured
         >
-          {current === "growth" ? (
+          {onPro ? (
             <p className="mt-4 text-sm text-signal">This is your plan.</p>
           ) : (
             <PayButtons
-              tier="growth"
               pending={pending}
               pay={pay}
-              monthlyLabel={`${formatMoney(PRICE.growthMonthly)} a month`}
-              yearlyLabel={`${formatMoney(PRICE.growthYearly)} a year`}
+              monthlyLabel={`${formatMoney(PRICE.proMonthly)} a month`}
+              yearlyLabel={`${formatMoney(PRICE.proYearly)} a year`}
             />
           )}
         </PlanCard>
       </div>
 
-      {paid && status !== "canceled" ? (
+      {onPro && status !== "canceled" ? (
         <form
           className="mt-6"
           action={() => {
@@ -170,15 +160,16 @@ export function BillingPanel({
             disabled={pending}
             className="min-h-12 w-full rounded-full border border-line text-sm disabled:opacity-40"
           >
-            {pending ? "Canceling..." : "Cancel at period end"}
+            {pending ? "Canceling..." : "Cancel Pro at period end"}
           </button>
         </form>
       ) : null}
-      {paid && status === "canceled" ? (
+      {onPro && status === "canceled" ? (
         <p className="mt-6 text-sm text-dim">
-          Canceled. Deposits stay on until {expiresLabel}.
+          Canceled. {HELD_PLATFORM_FEE_PERCENT.pro}% Held fee stays until {expiresLabel}. Then Free ({HELD_PLATFORM_FEE_PERCENT.free}% Held fee) applies to new payments.
         </p>
       ) : null}
+      {live && daysLeft > 0 && daysLeft < 400 && onPro ? null : null}
     </div>
   );
 }
@@ -211,14 +202,14 @@ function PlanCard({
     >
       <p className="text-[10px] uppercase tracking-[0.16em] text-signal">
         {name}
-        {featured ? " · more" : ""}
+        {featured ? " · recommended" : ""}
       </p>
       <p className="mt-2 font-display text-3xl">
         {price}
         {hidePerMonth ? null : <span className="text-lg text-dim">/mo</span>}
       </p>
       <p className="mt-1 text-sm text-dim">
-        {hidePerMonth ? year : `Or ${year} a year.`}
+        {hidePerMonth ? year : name === "Free" ? year : `Or ${year} a year.`}
       </p>
       <ul className="mt-4 space-y-1.5 text-sm text-dim">
         {points.map((point) => (
@@ -231,13 +222,11 @@ function PlanCard({
 }
 
 function PayButtons({
-  tier,
   pending,
   pay,
   monthlyLabel,
   yearlyLabel,
 }: {
-  tier: PlanTier;
   pending: boolean;
   pay: (formData: FormData) => void;
   monthlyLabel: string;
@@ -246,7 +235,7 @@ function PayButtons({
   return (
     <div className="mt-4 flex flex-col gap-2">
       <form action={pay}>
-        <input type="hidden" name="tier" value={tier} />
+        <input type="hidden" name="tier" value="pro" />
         <input type="hidden" name="interval" value="monthly" />
         <button
           type="submit"
@@ -257,7 +246,7 @@ function PayButtons({
         </button>
       </form>
       <form action={pay}>
-        <input type="hidden" name="tier" value={tier} />
+        <input type="hidden" name="tier" value="pro" />
         <input type="hidden" name="interval" value="yearly" />
         <button
           type="submit"

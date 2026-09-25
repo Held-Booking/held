@@ -544,7 +544,7 @@ export function PayoutSettings({
           <h2 className="font-display text-xl lg:text-2xl">Payout bank</h2>
           <p className="text-sm text-dim">
             {connected
-              ? `Deposits go to ${accountName || "this account"}. Held never takes a percentage of your bookings.`
+              ? `Deposits go to ${accountName || "this account"}. Free: 5% Held fee on successful payments. Pro: 0% Held fee. Processor fees are separate.`
               : "Add your bank. Deposits then land with you, not with Held."}
           </p>
           {verifiedName ? (

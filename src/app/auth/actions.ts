@@ -269,8 +269,9 @@ export async function completeOnboarding(formData: FormData) {
     country: detected.id,
     currency: detected.currency,
     timezone: detected.timezone,
-    plan_status: "trialing",
-    plan_expires_at: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+    plan_status: "active",
+    plan_tier: "free",
+    plan_expires_at: new Date("2099-12-31T00:00:00.000Z").toISOString(),
     onboarded_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   });

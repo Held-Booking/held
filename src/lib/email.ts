@@ -227,36 +227,37 @@ export function trialWarningMail(input: {
   daysLeft: number;
   billingUrl: string;
 }) {
+  // Legacy helper for historical trialing rows. New accounts start on Free.
   const days = `${input.daysLeft} day${input.daysLeft === 1 ? "" : "s"}`;
   return heldEmail({
-    subject: `${days} left on your Held trial`,
-    preview: "New deposits pause when the trial ends until Held is paid.",
-    heading: `${days} remaining on your trial`,
-    intro: `${input.name}, this is your scheduled trial notice. Your dashboard stays available after the trial. Your public page pauses new client deposits until Held is paid.`,
+    subject: `${days} left on your Held notice`,
+    preview: "Free stays open with a 5% Held fee. Upgrade to Pro for 0% Held fee.",
+    heading: `${days} remaining`,
+    intro: `${input.name}, your account can stay on Free with a 5% Held fee on successful payments, or upgrade to Pro for $${PRICE.proMonthly}/month and 0% Held fee. Payment processor fees are separate.`,
     details: [
       { label: "Time remaining", value: days },
       {
-        label: "Starter",
-        value: `$${PRICE.monthly}/month or $${PRICE.yearly}/year`,
+        label: "Free",
+        value: `$0/month · 5% Held fee on successful payments`,
       },
       {
-        label: "Growth",
-        value: `$${PRICE.growthMonthly}/month or $${PRICE.growthYearly}/year`,
+        label: "Pro",
+        value: `$${PRICE.proMonthly}/month or $${PRICE.proYearly}/year · 0% Held fee`,
       },
     ],
-    cta: { label: "Choose a plan", href: input.billingUrl },
-    note: "Held is a flat subscription. We never take a percentage of your bookings.",
+    cta: { label: "View billing", href: input.billingUrl },
+    note: "Payment processor fees are separate from Held’s platform fee.",
   });
 }
 
 export function planPastDueMail(input: { name: string; billingUrl: string }) {
   return heldEmail({
     subject: "Action required · Held payment failed",
-    preview: "Your public page has paused new deposits until billing is current.",
+    preview: "Your account is back on Free with a 5% Held fee until Pro is paid.",
     heading: "Payment unsuccessful",
-    intro: `${input.name}, we could not collect your Held subscription. Your dashboard remains available. Your public booking page has paused new deposits until payment succeeds.`,
+    intro: `${input.name}, we could not collect your Held Pro subscription. Your dashboard remains available. New successful payments use Free pricing: a 5% Held fee. Upgrade again for 0% Held fee.`,
     cta: { label: "Update billing", href: input.billingUrl },
-    note: "Existing confirmed bookings are unchanged. Only new deposits are paused.",
+    note: "Existing confirmed bookings are unchanged. Historical fees are not recalculated. Payment processor fees are separate.",
   });
 }
 

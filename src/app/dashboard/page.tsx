@@ -29,7 +29,7 @@ import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { publicAppUrl } from "@/lib/origin";
-import { planHasGrowth, planIsLive } from "@/lib/plan";
+import { planHasGrowth } from "@/lib/plan";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { addCalendarDays, instantFromZoned, zonedParts } from "@/lib/timezone";
@@ -138,7 +138,6 @@ export default async function DashboardHomePage({
   const country = ((profile.country as string) || "NG").toUpperCase();
   const needsBank =
     PAYSTACK_COUNTRIES.has(country) && !profile.paystack_subaccount;
-  const live = planIsLive(profile.plan_expires_at);
   const hasPackages = (packageCount ?? 0) > 0;
   const hasHours = (hourCount ?? 0) > 0;
   const ready = hasPackages && hasHours && !needsBank;
@@ -151,14 +150,11 @@ export default async function DashboardHomePage({
     { done: hasHours, href: "/dashboard/settings?panel=hours", label: "Set your hours" },
     { done: !needsBank, href: "/dashboard/settings?panel=bank", label: "Add your bank" },
   ];
-  const description =
-    ready && live
-      ? (todayCount ?? 0) > 0
-        ? `${todayCount} confirmed today · page is live`
-        : "Page is live · waiting for the next booking"
-      : ready && !live
-        ? t.dash.pausedPage
-        : t.dash.finishSetup;
+  const description = ready
+    ? (todayCount ?? 0) > 0
+      ? `${todayCount} confirmed today · page is live`
+      : "Page is live · waiting for the next booking"
+    : t.dash.finishSetup;
 
   return (
     <div>
@@ -243,13 +239,13 @@ export default async function DashboardHomePage({
       ) : (
         <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-void-2 px-4 py-4 sm:px-5">
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
-            Growth
+            Pro
           </p>
           <p className="mt-2 text-sm leading-relaxed text-dim">
             Performance charts, package tracking, reminders, and repeating visits
             are on{" "}
             <Link href="/dashboard/billing" className="text-signal hover:underline">
-              Growth
+              Pro
             </Link>
             . Your bookings and page stay as they are.
           </p>

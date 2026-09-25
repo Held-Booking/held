@@ -10,7 +10,7 @@ import {
   parseRepeatKind,
   type RepeatKind,
 } from "@/lib/series-kind";
-import { planHasGrowth, planIsLive } from "@/lib/plan";
+import { effectivePlanTier, planHasGrowth, planIsLive } from "@/lib/plan";
 import { formatDuration, upcomingOpenDays } from "@/lib/schedule";
 import { normalizeStorefront, type Storefront } from "@/lib/storefront";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -390,13 +390,17 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
   const country = ((profile.country as string) || "NG").toUpperCase();
   const currency = (profile.currency as string) || "NGN";
   const expiresAt = (profile as { plan_expires_at?: string | null }).plan_expires_at;
-  const planLive =
-    "plan_expires_at" in (profile as object) ? planIsLive(expiresAt) : true;
-  const growth = planHasGrowth({
+  const planProfile = {
     plan_status: (profile as { plan_status?: string | null }).plan_status,
     plan_expires_at: expiresAt,
     plan_tier: (profile as { plan_tier?: string | null }).plan_tier,
-  });
+  };
+  // Free (and expired Pro → Free) always take deposits. Live Pro also does.
+  const planLive =
+    !("plan_expires_at" in (profile as object)) ||
+    effectivePlanTier(planProfile) === "free" ||
+    planIsLive(expiresAt);
+  const growth = planHasGrowth(planProfile);
 
   let bankReady = false;
   if (PAYSTACK_COUNTRIES.has(country) && isServiceRoleConfigured()) {

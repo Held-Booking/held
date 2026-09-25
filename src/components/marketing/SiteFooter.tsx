@@ -71,7 +71,7 @@ export function SiteFooter({
               href="/"
               className="inline-flex items-center justify-center text-paper lg:justify-start"
             >
-              <BrandWordmark className="text-[1.45rem] sm:text-[1.7rem]" />
+              <BrandWordmark inverse className="text-[1.45rem] sm:text-[1.7rem]" />
             </Link>
             <p className="mt-4 text-[15px] leading-relaxed text-dim sm:text-base">{labels.line}</p>
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-paper">

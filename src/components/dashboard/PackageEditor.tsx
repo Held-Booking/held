@@ -268,7 +268,7 @@ export function PackageEditor({
                 >
                   <span className="block text-sm font-medium text-paper">
                     {item.title}
-                    {locked ? " · Growth" : ""}
+                    {locked ? " · Pro" : ""}
                   </span>
                   <span className="mt-0.5 block text-xs text-dim">{item.hint}</span>
                 </button>
@@ -457,7 +457,7 @@ export function PackageEditor({
           <p className="text-sm text-dim">
             Repeating visits, session packs, Zoom, and Meet are on{" "}
             <Link href="/dashboard/billing" className="text-signal">
-              Growth
+              Pro
             </Link>
             . Existing packs stay as they are.
           </p>

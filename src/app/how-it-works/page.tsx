@@ -142,15 +142,15 @@ export default async function HowItWorksPage() {
               Your money stays yours
             </h2>
             <p className="mt-3">
-              Clients pay their deposit through Paystack. The payment goes to you. Held never takes a percentage of your bookings. {heldFeeCopy().full}, billed in USD. Processor fees stay with Paystack.
+              Clients pay their deposit through Paystack. The payment goes to you. {heldFeeCopy().full} Processor fees stay with Paystack.
             </p>
           </section>
           <section>
             <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
-              Start free first
+              Start on Free
             </h2>
             <p className="mt-3">
-              Start free for 14 days. Every Growth feature. No credit card required. After 14 days, choose Starter or Growth. Open the{" "}
+              Start on Free with no monthly charge. Upgrade to Pro anytime for 0% Held fee. Open the{" "}
               <Link href={`/book/${DEMO_SLUG}`} className="text-signal">
                 live example
               </Link>

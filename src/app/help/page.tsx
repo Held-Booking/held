@@ -9,14 +9,14 @@ import { faqNode, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Held booking help",
   description:
-    "Answers for Held booking pages: deposits, commissions, rescheduling, cancellations, Google Calendar, Zoom, and the 14-day trial. For professionals and clients.",
+    "Answers for Held booking pages: deposits, Held platform fees, Free and Pro plans, rescheduling, cancellations, Google Calendar, and Zoom. For professionals and clients.",
   path: "/help",
 });
 
 const HELP_FAQS = [
   {
     q: "Does Held take a commission?",
-    a: `No. Held never takes a percentage of your bookings. ${heldFeeCopy().full}. That is Held’s fee, billed in USD. The deposit is yours.`,
+    a: `Held’s platform fee is 5% on Free and 0% on Pro. ${heldFeeCopy().full} The deposit is yours. Processor fees belong to Paystack.`,
   },
   {
     q: "Where does my client’s deposit go?",
@@ -40,11 +40,11 @@ const HELP_FAQS = [
   },
   {
     q: "How do I connect Google Calendar?",
-    a: "Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. On Growth, and during Start free, timed events already on that calendar stay off your Held page.",
+    a: "Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. On Pro, timed events already on that calendar stay off your Held page.",
   },
   {
     q: "How do I connect Zoom?",
-    a: "Open Settings, then Calendars, then Connect Zoom. Join links are on Growth, and during the 14-day trial.",
+    a: "Open Settings, then Calendars, then Connect Zoom. Join links are on Pro.",
   },
 ];
 
@@ -66,7 +66,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Can I try Held without paying?</h2>
       <p>
-        Start free for 14 days. Every Growth feature. No credit card required. After 14 days, choose Starter or Growth. Open the{" "}
+        Start on Free with no monthly charge. Upgrade to Pro for 0% Held fee. Open the{" "}
         <Link href="/book/kade" className="text-signal">
           live example
         </Link>
@@ -75,7 +75,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Does Held take a commission?</h2>
       <p>
-        No. Held never takes a percentage of your bookings. {heldFeeCopy().full}. That is Held’s fee, billed in USD. The deposit is yours. Card and transfer fees belong to Paystack.
+        Held’s platform fee is 5% on Free and 0% on Pro. {heldFeeCopy().full} The deposit is yours. Card and transfer fees belong to Paystack.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Where does my client’s deposit go?</h2>
@@ -90,7 +90,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">The page will not take a deposit</h2>
       <p>
-        The professional needs a live Held plan, a payout bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire, and at least one package and open hours. The demo never charges. After the 14-day trial, new deposits pause until Starter or Growth is paid.
+        The professional needs a payout bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire, and at least one package and open hours. The demo never charges. Free takes a 5% Held fee on successful payments; Pro takes 0%.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I reschedule a booking?</h2>
@@ -119,7 +119,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Will I get a reminder?</h2>
       <p>
-        Yes. Held emails before the date. If a rest is still due, we email again. Email reminders are on Starter, Growth, and during Start free. WhatsApp reminders and book-again notes are on Growth, and during Start free. You can also open{" "}
+        Yes. Held emails before the date. If a rest is still due, we email again. Email reminders are on Free and Pro. WhatsApp reminders and book-again notes are on Pro. You can also open{" "}
         <Link href="/me" rel="nofollow" className="text-signal">
           Your bookings
         </Link>
@@ -128,7 +128,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I connect Google Calendar?</h2>
       <p>
-        Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. On Growth, and during Start free, timed events already on that calendar stay off your Held page so a client cannot book over them. If you connect after a booking, Held writes upcoming confirmed dates that were missing. Open the Google Calendar app with the same Google account you connected. If connect fails, use the same Google account you added as a test user while Google is in Testing.
+        Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. On Pro, timed events already on that calendar stay off your Held page so a client cannot book over them. If you connect after a booking, Held writes upcoming confirmed dates that were missing. Open the Google Calendar app with the same Google account you connected. If connect fails, use the same Google account you added as a test user while Google is in Testing.
       </p>
 
       <h2 id="zoom" className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I connect Zoom?</h2>
@@ -136,7 +136,7 @@ export default function HelpPage() {
         Held is not Zoom. Zoom runs the call. Held only asks Zoom for a join link after a deposit is paid.
       </p>
       <p>
-        Sign in to Held, open Settings, then Calendars, then Connect Zoom. Sign in to Zoom and tap Allow. You return to Held. Join links are on Growth, and during the 14-day trial.
+        Sign in to Held, open Settings, then Calendars, then Connect Zoom. Sign in to Zoom and tap Allow. You return to Held. Join links are on Pro.
       </p>
       <p>
         In Packages, mark a package as a video call and pick Zoom. When a client pays the deposit, Held creates a Zoom meeting. The join link is in the confirmation mail and in reminders.
@@ -153,7 +153,7 @@ export default function HelpPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do video calls work?</h2>
       <p>
-        Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. On Growth, and during the 14-day trial, a paid booking can get a join link in the mail and on the calendar. Starter still takes in-person bookings with a deposit. Held is not Zoom and not Google. Those tools run their own calls.
+        Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. On Pro, a paid booking can get a join link in the mail and on the calendar. Free still takes in-person bookings with a deposit. Held is not Zoom and not Google. Those tools run their own calls.
       </p>
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I forgot my password</h2>
