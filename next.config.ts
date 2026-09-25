@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
       { source: "/auth/:path*", headers: NOINDEX },
       { source: "/book/:slug/success", headers: NOINDEX },
       { source: "/book/:slug/manage/:token", headers: NOINDEX },
+      { source: "/book/:slug/review/:token", headers: NOINDEX },
       {
         source: "/oauth-demo.mp4",
         headers: [

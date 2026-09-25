@@ -496,7 +496,7 @@ const en = {
     language: "Language",
     review: "Held review",
     reviewHint: "Write or edit your line in Settings.",
-    settingsHint: "Account, hours, bank, calendars, and appearance.",
+    settingsHint: "Account, availability, bank, calendars, and appearance.",
   },
   common: { saving: "Saving..." },
 };

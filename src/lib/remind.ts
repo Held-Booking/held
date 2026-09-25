@@ -305,7 +305,7 @@ export async function sendCompleteFollowups() {
   const { data, error } = await admin
     .from("bookings")
     .select(
-      "id, vendor_id, customer_name, customer_email, customer_phone, manage_token, services(name)",
+      "id, vendor_id, customer_name, customer_email, customer_phone, services(name)",
     )
     .eq("status", "completed")
     .is("followup_sent_at", null)
@@ -332,20 +332,13 @@ export async function sendCompleteFollowups() {
     const clientName = (row.customer_name as string) || "there";
     const pageUrl = `${origin}/book/${studio.slug}`;
     const portalUrl = await portalLine(row.customer_email as string | null, origin);
-    const token = (row.manage_token as string | null) || "";
-    const reviewUrl = token
-      ? `${origin}/book/${studio.slug}/review/${token}`
-      : pageUrl;
     const follow = heldEmail({
       subject: `Thank you for visiting ${studioName}`,
-      preview: `Thank you for your visit with ${studioName}. Leave a quick review when you can.`,
+      preview: `Thank you for your visit with ${studioName}. Book again when you are ready.`,
       heading: "Thank you for your visit",
-      intro: `${clientName}, your visit with ${studioName} is complete. A short star rating helps the next client choose with confidence.`,
-      cta: { label: `Rate ${studioName}`, href: reviewUrl },
-      paragraphs: [
-        `Book again: ${pageUrl}`,
-        `View your bookings: ${portalUrl}`,
-      ],
+      intro: `${clientName}, your visit with ${studioName} is complete. When you are ready for the next appointment, the booking page is open.`,
+      cta: { label: `Book with ${studioName}`, href: pageUrl },
+      paragraphs: [`View your bookings: ${portalUrl}`],
     });
 
     const ok = await pingClient({
@@ -359,12 +352,6 @@ export async function sendCompleteFollowups() {
       .from("bookings")
       .update({ followup_sent_at: new Date().toISOString() })
       .eq("id", row.id);
-    if (token) {
-      await admin
-        .from("bookings")
-        .update({ review_asked_at: new Date().toISOString() })
-        .eq("id", row.id);
-    }
     sent += 1;
   }
   return { sent };
@@ -440,6 +427,7 @@ export async function sendVisitReviewAsks() {
       email: row.customer_email as string | null,
       phone: row.customer_phone as string | null,
       country: studio.country || "NG",
+      whatsapp: planHasGrowth(studio),
       ...mail,
     });
     if (!ok) continue;

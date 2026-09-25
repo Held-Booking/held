@@ -1,4 +1,5 @@
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { revalidatePath } from "next/cache";
 
 export const VISIT_REVIEW_BODY_MIN = 8;
 export const VISIT_REVIEW_BODY_MAX = 600;
@@ -142,5 +143,6 @@ export async function submitVisitReview(input: {
     }
     return { error: "Could not save your review. Try again." };
   }
+  revalidatePath(`/book/${input.slug}`);
   return { ok: true as const, studioName: found.profile.name };
 }

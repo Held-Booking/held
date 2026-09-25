@@ -244,7 +244,7 @@ export function demoVendorPage(): VendorPage {
         },
       ],
     },
-    rating: { average: 4.9, count: 18 },
+    rating: { average: 5, count: 2 },
   };
 }
 

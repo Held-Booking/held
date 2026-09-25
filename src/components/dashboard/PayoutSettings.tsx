@@ -17,6 +17,23 @@ import type { Messages } from "@/lib/i18n";
 
 type Bank = { name: string; code: string };
 
+function SectionStatus({
+  error,
+  saved,
+  okLabel,
+}: {
+  error?: string | null;
+  saved?: boolean;
+  okLabel: string;
+}) {
+  if (!error && !saved) return null;
+  return error ? (
+    <p className="rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">{error}</p>
+  ) : (
+    <p className="rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">{okLabel}</p>
+  );
+}
+
 export function PayoutSettings({
   email,
   displayName,
@@ -109,16 +126,6 @@ export function PayoutSettings({
   function clearSection(section: string) {
     setSectionError((prev) => ({ ...prev, [section]: null }));
     setSectionSaved((prev) => ({ ...prev, [section]: false }));
-  }
-  function SectionStatus({ id, okLabel }: { id: string; okLabel: string }) {
-    const err = sectionError[id];
-    const ok = sectionSaved[id];
-    if (!err && !ok) return null;
-    return err ? (
-      <p className="rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">{err}</p>
-    ) : (
-      <p className="rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">{okLabel}</p>
-    );
   }
   const [banks, setBanks] = useState<Bank[]>([]);
   const [banksLoading, setBanksLoading] = useState(paystackCountry);
@@ -317,7 +324,7 @@ export function PayoutSettings({
         </button>
       </form>
 
-      <SectionStatus id="name" okLabel="Page name saved." />
+      <SectionStatus error={sectionError["name"]} saved={sectionSaved["name"]} okLabel="Page name saved." />
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
@@ -357,7 +364,7 @@ export function PayoutSettings({
           {pending ? "Saving..." : "Save country"}
         </button>
       </form>
-      <div className="mt-4"><SectionStatus id="country" okLabel="Country saved." /></div>
+      <div className="mt-4"><SectionStatus error={sectionError["country"]} saved={sectionSaved["country"]} okLabel="Country saved." /></div>
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
@@ -395,7 +402,7 @@ export function PayoutSettings({
           {pending ? "Saving..." : "Save intro"}
         </button>
       </form>
-      <div className="mt-4"><SectionStatus id="bio" okLabel="Intro saved." /></div>
+      <div className="mt-4"><SectionStatus error={sectionError["bio"]} saved={sectionSaved["bio"]} okLabel="Intro saved." /></div>
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
@@ -485,7 +492,7 @@ export function PayoutSettings({
           ) : null}
         </div>
       </form>
-      <div className="mt-4"><SectionStatus id="photo" okLabel="Photo updated." /></div>
+      <div className="mt-4"><SectionStatus error={sectionError["photo"]} saved={sectionSaved["photo"]} okLabel="Photo updated." /></div>
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
@@ -523,7 +530,7 @@ export function PayoutSettings({
           {pending ? "Saving..." : "Save WhatsApp"}
         </button>
       </form>
-      <div className="mt-4"><SectionStatus id="whatsapp" okLabel="WhatsApp saved." /></div>
+      <div className="mt-4"><SectionStatus error={sectionError["whatsapp"]} saved={sectionSaved["whatsapp"]} okLabel="WhatsApp saved." /></div>
       </>
       ) : null}
 
@@ -631,7 +638,7 @@ export function PayoutSettings({
             </button>
           </div>
         </form>
-        <div className="mt-4"><SectionStatus id="bank" okLabel="Payout bank saved." /></div>
+        <div className="mt-4"><SectionStatus error={sectionError["bank"]} saved={sectionSaved["bank"]} okLabel="Payout bank saved." /></div>
         </>
       ) : (
         <div className="mt-8">
@@ -724,7 +731,7 @@ export function PayoutSettings({
         ) : (
           <p className="mt-3 text-sm text-dim">Calendar connect is not on yet.</p>
         )}
-        <div className="mt-4"><SectionStatus id="google" okLabel="Calendar settings saved." /></div>
+        <div className="mt-4"><SectionStatus error={sectionError["google"]} saved={sectionSaved["google"]} okLabel="Calendar settings saved." /></div>
       </div>
 
       <div className="mt-10 h-px w-full bg-line" />
@@ -772,7 +779,7 @@ export function PayoutSettings({
             Zoom connect is not on yet. Add ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET on Vercel. In the Zoom app, Redirect URL for OAuth must be exactly: {zoomRedirectUri}
           </p>
         )}
-        <div className="mt-4"><SectionStatus id="zoom" okLabel="Zoom settings saved." /></div>
+        <div className="mt-4"><SectionStatus error={sectionError["zoom"]} saved={sectionSaved["zoom"]} okLabel="Zoom settings saved." /></div>
       </div>
       </div>
       ) : null}

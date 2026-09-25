@@ -129,15 +129,26 @@ export async function adminDeleteTotpFactors(userId: string) {
   if (!isServiceRoleConfigured()) return false;
   const admin = createAdminSupabase();
   const api = admin.auth.admin as unknown as AdminMfa;
-  if (api.mfa) {
+
+  async function remainingViaApi() {
+    if (!api.mfa) return null;
     const listed = await api.mfa.listFactors({ userId });
-    if (!listed.error) {
-      const factors = Array.isArray(listed.data)
-        ? listed.data
-        : (listed.data?.factors ?? []);
+    if (listed.error) return null;
+    const factors = Array.isArray(listed.data)
+      ? listed.data
+      : (listed.data?.factors ?? []);
+    return factors;
+  }
+
+  if (api.mfa) {
+    const factors = await remainingViaApi();
+    if (factors) {
       for (const factor of factors) {
-        await api.mfa.deleteFactor({ id: factor.id, userId });
+        const deleted = await api.mfa.deleteFactor({ id: factor.id, userId });
+        if (deleted.error) return false;
       }
+      const left = await remainingViaApi();
+      if (left && left.length > 0) return false;
       return true;
     }
   }
@@ -157,10 +168,21 @@ export async function adminDeleteTotpFactors(userId: string) {
   const body = (await listed.json()) as { factors?: Factor[] } | Factor[];
   const factors = Array.isArray(body) ? body : (body.factors ?? []);
   for (const factor of factors) {
-    await fetch(`${base}/auth/v1/admin/users/${userId}/factors/${factor.id}`, {
-      method: "DELETE",
-      headers,
-    });
+    const res = await fetch(
+      `${base}/auth/v1/admin/users/${userId}/factors/${factor.id}`,
+      {
+        method: "DELETE",
+        headers,
+      },
+    );
+    if (!res.ok) return false;
   }
-  return true;
+  const verify = await fetch(`${base}/auth/v1/admin/users/${userId}/factors`, {
+    headers,
+    cache: "no-store",
+  });
+  if (!verify.ok) return false;
+  const verifyBody = (await verify.json()) as { factors?: Factor[] } | Factor[];
+  const left = Array.isArray(verifyBody) ? verifyBody : (verifyBody.factors ?? []);
+  return left.length === 0;
 }
