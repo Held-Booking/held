@@ -349,7 +349,7 @@ export const HOME_FAQS = [
   },
   {
     q: "Does Held take a percentage of my bookings?",
-    a: `No. Your money stays yours. ${heldFeeCopy().full}. That is Held’s fee, billed in USD. The deposit is yours.`,
+    a: `Held’s platform fee is 5% on Free and 0% on Pro. ${heldFeeCopy().full} The deposit is yours. Processor fees belong to Paystack.`,
   },
   {
     q: "What is Free vs Pro?",

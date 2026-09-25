@@ -9,7 +9,7 @@ import {
 } from "@/lib/scheduling-rules";
 import { generateSlots } from "@/lib/slots";
 import { depositCents } from "@/lib/money";
-import { planHasGrowth, planIsLive } from "@/lib/plan";
+import { planHasGrowth } from "@/lib/plan";
 import {
   candidateRepeatDate,
   findSeriesOccurrences,
@@ -118,13 +118,8 @@ export async function GET(request: NextRequest) {
   if (!profile?.id) {
     return NextResponse.json({ error: "Page not found." }, { status: 404 });
   }
-  const expiresAt = (profile as { plan_expires_at?: string | null }).plan_expires_at;
-  if ("plan_expires_at" in (profile as object) && !planIsLive(expiresAt)) {
-    return NextResponse.json(
-      { error: "This page is paused. The professional needs to renew Held." },
-      { status: 403 },
-    );
-  }
+  // Free and expired-Pro→Free pages stay open for deposits/series preview.
+  // Pro-only package features are gated below with planHasGrowth.
 
   let { data: service } = await supabase
     .from("services")

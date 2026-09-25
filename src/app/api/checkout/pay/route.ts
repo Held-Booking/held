@@ -97,9 +97,12 @@ export async function POST(request: NextRequest) {
   // Keep Paystack percentage_charge aligned with Free (5%) / Pro (0%) before charge.
   try {
     const { applyHeldFeeToSubaccount } = await import("@/lib/held-fee");
-    await applyHeldFeeToSubaccount(profile.id as string);
-  } catch {
-    // Charge still proceeds; fee % was set at bank-save / last plan change.
+    const synced = await applyHeldFeeToSubaccount(profile.id as string);
+    if (synced && "ok" in synced && synced.ok === false) {
+      console.error("held_fee_sync_failed", synced.error);
+    }
+  } catch (error) {
+    console.error("held_fee_sync_failed", error);
   }
 
   const subaccount = await studioSubaccount(admin, profile.id as string);

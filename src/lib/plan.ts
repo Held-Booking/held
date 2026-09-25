@@ -96,6 +96,8 @@ export function effectivePlanTier(profile?: PlanProfile | null): PlanTier {
   if (!profile) return "free";
   const stored = parsePlanTier(profile.plan_tier);
   const status = profile.plan_status ?? "active";
+  // Legacy trials are Free under the new model (no paid period).
+  if (status === "trialing") return "free";
   if (stored !== "pro") return "free";
   if (status === "past_due") return "free";
   if (!planIsLive(profile.plan_expires_at)) return "free";
@@ -152,8 +154,8 @@ export function planHasMail(profile?: PlanProfile | null) {
 
 /**
  * Whether the public page can take new deposits.
- * Free: always (when bank is on file). Pro: while subscription period is live.
- * Expired Pro falls back to Free (still open, with 5% fee).
+ * Free always can (when bank is on file — checked at checkout).
+ * Pro can while the paid period is live; expired Pro falls back to Free.
  */
 export function planDepositsOpen(profile?: PlanProfile | null) {
   if (!profile) return false;

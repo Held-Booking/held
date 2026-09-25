@@ -1,5 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { PLAN_CURRENCY, planAmountCents, type PlanInterval, type PlanTier } from "@/lib/plan";
+import {
+  HELD_PLATFORM_FEE_PERCENT,
+  PLAN_CURRENCY,
+  planAmountCents,
+  type PlanInterval,
+  type PlanTier,
+} from "@/lib/plan";
 import { isPaystackConfigured, paystackSecret } from "@/lib/supabase/config";
 
 const API = "https://api.paystack.co";
@@ -157,7 +163,10 @@ export async function upsertPaystackSubaccount(input: {
 }) {
   const percentage_charge = Math.max(
     0,
-    Math.min(100, Math.round(input.percentageCharge ?? 0)),
+    Math.min(
+      100,
+      Math.round(input.percentageCharge ?? HELD_PLATFORM_FEE_PERCENT.free),
+    ),
   );
   const body = {
     business_name: input.businessName,

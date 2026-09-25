@@ -29,7 +29,7 @@ Next.js (App Router) · TypeScript · Tailwind CSS · Supabase · Paystack · St
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Project Settings > API: copy **Project URL** and **anon public** key into `.env.local` (see `.env.example`).
 3. Authentication > Providers: keep Email on. For local testing, Authentication > Sign In / Providers, turn off **Confirm email** so you can log in at once.
-4. SQL Editor: paste and run `supabase/migrations/001_init.sql`.
+4. SQL Editor: paste and run migrations in order under `supabase/migrations/` (at least `001_init.sql`, then later files through `030_free_pro_pricing.sql` for Free/Pro fees).
 5. Restart `npm run dev`.
 
 Then open `/signup`, create a page, and you land on the dashboard.

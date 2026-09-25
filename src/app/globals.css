@@ -186,6 +186,18 @@ html {
   display: block;
 }
 
+/* System preference dark before JS paints data-theme on the dash shell. */
+@media (prefers-color-scheme: dark) {
+  #dash-app:not([data-theme="light"]) .held-wordmark-on-light,
+  .dash-app:not([data-theme="light"]) .held-wordmark-on-light {
+    display: none;
+  }
+  #dash-app:not([data-theme="light"]) .held-wordmark-on-dark,
+  .dash-app:not([data-theme="light"]) .held-wordmark-on-dark {
+    display: block;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:focus-within {
     scroll-behavior: auto;

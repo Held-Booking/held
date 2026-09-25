@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("id, slug, country, currency, display_name")
+    .select("id, slug, country, currency, display_name, plan_status, plan_expires_at, plan_tier")
     .eq("id", booking.vendor_id)
     .maybeSingle();
   if (!profile) return NextResponse.json({ error: "Page not found." }, { status: 404 });
@@ -77,6 +77,18 @@ export async function POST(request: NextRequest) {
   if (provider !== "paystack") {
     return NextResponse.json({ error: "Balance pay is on Paystack." }, { status: 400 });
   }
+
+  // Keep Paystack percentage_charge aligned with Free (5%) / Pro (0%) before charge.
+  try {
+    const { applyHeldFeeToSubaccount } = await import("@/lib/held-fee");
+    const synced = await applyHeldFeeToSubaccount(profile.id as string);
+    if (synced && "ok" in synced && synced.ok === false) {
+      console.error("held_fee_sync_failed", synced.error);
+    }
+  } catch (error) {
+    console.error("held_fee_sync_failed", error);
+  }
+
   const subaccount = PAYSTACK_COUNTRIES.has(country)
     ? await studioSubaccount(admin, profile.id as string)
     : null;

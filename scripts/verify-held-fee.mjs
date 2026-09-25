@@ -32,6 +32,11 @@ const legacyGrowth = {
   plan_status: "active",
   plan_expires_at: new Date(Date.now() + 86400000 * 30).toISOString(),
 };
+const trialing = {
+  plan_tier: "growth",
+  plan_status: "trialing",
+  plan_expires_at: new Date(Date.now() + 86400000 * 7).toISOString(),
+};
 
 // Scenario 1 — Free $100
 {
@@ -94,6 +99,12 @@ const legacyGrowth = {
 {
   assert(effectivePlanTier(legacyGrowth) === "pro", "legacy growth");
   assert(calculateHeldFeeCents(10000, legacyGrowth).feeCents === 0, "legacy fee");
+}
+
+// Legacy trial → Free (5%), never Pro
+{
+  assert(effectivePlanTier(trialing) === "free", "trialing is free");
+  assert(calculateHeldFeeCents(10000, trialing).feeCents === 500, "trial fee");
 }
 
 assert(HELD_PLATFORM_FEE_PERCENT.free === 5, "const free");

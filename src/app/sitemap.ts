@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 import { DEMO_SLUG } from "@/lib/constants";
-import { planIsLive } from "@/lib/plan";
 import { absUrl } from "@/lib/seo";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
@@ -77,6 +76,7 @@ async function publicSlugs(): Promise<PublicSlug[]> {
   try {
     const admin = createAdminSupabase();
     const selects = [
+      "slug, updated_at, plan_expires_at, plan_status, plan_tier",
       "slug, updated_at, plan_expires_at",
       "slug, updated_at",
       "slug",
@@ -88,22 +88,12 @@ async function publicSlugs(): Promise<PublicSlug[]> {
         .not("slug", "is", null)
         .limit(2000);
       if (result.error || !result.data) continue;
-      const hasExpiry = select.includes("plan_expires_at");
       return (result.data as unknown as Array<Record<string, unknown>>).flatMap(
         (row) => {
           const slug = typeof row.slug === "string" ? row.slug : "";
           if (!SLUG_RE.test(slug) || slug === DEMO_SLUG) return [];
-          if (
-            hasExpiry &&
-            "plan_expires_at" in row &&
-            !planIsLive(
-              typeof row.plan_expires_at === "string"
-                ? row.plan_expires_at
-                : null,
-            )
-          ) {
-            return [];
-          }
+          // Free and live Pro pages stay indexed. Do not drop Free for far-future
+          // or expired Pro→Free expiries.
           return [
             {
               slug,
