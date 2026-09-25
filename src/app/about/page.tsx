@@ -101,7 +101,7 @@ export default function AboutPage() {
               Booking software for professionals who sell their time. You get one public page for services, prices, availability, and a deposit. {CONTACT.legalName} builds and operates it. The product name is {BRAND.name}. RC {CONTACT.rcNumber}. Registered in Nigeria.
             </p>
             <p className="mt-3">
-              Held’s fee: {heldFeeCopy().full}, billed in USD. Held never takes a percentage of your bookings.
+              Held’s fee: {heldFeeCopy().full}
             </p>
           </section>
 

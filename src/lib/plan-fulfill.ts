@@ -128,6 +128,12 @@ export async function fulfillHeldPlan(input: {
   } catch {
     // Asking for a review must never undo a paid plan.
   }
+  try {
+    const { applyHeldFeeToSubaccount } = await import("@/lib/held-fee");
+    await applyHeldFeeToSubaccount(vendorId);
+  } catch {
+    // Plan is active even if subaccount fee sync lags.
+  }
   refresh();
   return { ok: true as const };
 }
@@ -170,11 +176,19 @@ export async function markPlanPastDue(input: {
     .from("profiles")
     .update({
       plan_status: "past_due",
+      plan_tier: "free",
       plan_expires_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
     .eq("id", vendorId);
   if (error) return { ok: false as const, error: error.message };
+
+  try {
+    const { applyHeldFeeToSubaccount } = await import("@/lib/held-fee");
+    await applyHeldFeeToSubaccount(vendorId);
+  } catch {
+    // Fee sync can retry on next bank save.
+  }
   refresh();
 
   try {

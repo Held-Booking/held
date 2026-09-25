@@ -27,7 +27,8 @@ import {
   slotListOptions,
 } from "@/lib/scheduling-rules";
 import { parseBookingTerms } from "@/lib/terms";
-import { isPlanInterval, isPlanTier, planAmountCents, planHasGrowth } from "@/lib/plan";
+import { isPlanInterval, isPlanTier, planAmountCents, planHasGrowth, heldPlatformFeePercent } from "@/lib/plan";
+import { applyHeldFeeToSubaccount } from "@/lib/held-fee";
 import { publicAppUrl } from "@/lib/origin";
 import { reviewTableMissing } from "@/lib/reviews";
 import { REVIEW_BODY_MAX, REVIEW_BODY_MIN } from "@/lib/review-public";
@@ -911,6 +912,11 @@ export async function saveBank(formData: FormData) {
       businessName: profile.display_name || "Held page",
       bankCode,
       accountNumber,
+      percentageCharge: heldPlatformFeePercent({
+        plan_status: profile.plan_status as string | null,
+        plan_expires_at: profile.plan_expires_at as string | null,
+        plan_tier: profile.plan_tier as string | null,
+      }),
     });
 
     const changed =
@@ -948,28 +954,29 @@ export async function saveBank(formData: FormData) {
 export async function startPlan(formData: FormData) {
   const { user } = await requireVendor();
   const intervalRaw = String(formData.get("interval") ?? "monthly");
-  const tierRaw = String(formData.get("tier") ?? "starter");
+  const tierRaw = String(formData.get("tier") ?? "pro");
+  const tier = tierRaw === "pro" || tierRaw === "starter" || tierRaw === "growth" ? "pro" : "";
   if (!isPlanInterval(intervalRaw)) return { error: "Pick monthly or yearly." };
-  if (!isPlanTier(tierRaw)) return { error: "Pick Starter or Growth." };
+  if (!isPlanTier(tier)) return { error: "Pick Pro." };
   if (!user.email) return { error: "Your account has no email." };
 
   const origin = publicAppUrl();
-  const reference = `hp_${user.id.replace(/-/g, "").slice(0, 12)}_${tierRaw[0]}${intervalRaw[0]}_${Date.now()}`;
+  const reference = `hp_${user.id.replace(/-/g, "").slice(0, 12)}_p${intervalRaw[0]}_${Date.now()}`;
 
   let url: string;
   try {
     const plans = await heldPlanCodes();
     const session = await initializeHeldPlan({
       email: user.email,
-      planCode: plans[tierRaw][intervalRaw],
-      amount: planAmountCents(intervalRaw, tierRaw),
+      planCode: plans.pro[intervalRaw],
+      amount: planAmountCents(intervalRaw, "pro"),
       reference,
       callbackUrl: `${origin}/dashboard/billing/success?reference=${reference}`,
       metadata: {
         kind: "held_plan",
         vendor_id: user.id,
         interval: intervalRaw,
-        tier: tierRaw,
+        tier: "pro",
       },
     });
     url = session.authorization_url;

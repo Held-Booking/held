@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     template: `%s · ${BRAND.name}`,
   },
   description:
-    "Held gives professionals one booking page where clients choose a service, pick a time, and pay a deposit. Start free for 14 days. Then Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Held never takes a percentage of bookings. Available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
+    "Held gives professionals one booking page where clients choose a service, pick a time, and pay a deposit. Free is $0 a month with a 5% Held fee on successful payments. Pro is $12 a month or $99 a year with a 0% Held fee. Payment processor fees are separate. Available to professionals in Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire.",
   applicationName: BRAND.name,
   authors: [{ name: CONTACT.legalName, url: absUrl() }],
   creator: CONTACT.legalName,
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     "booking software with deposit",
     "WhatsApp booking",
     "booking software Nigeria",
-    "no commission booking",
+    "booking software Free Pro",
   ],
   referrer: "origin-when-cross-origin",
   formatDetection: { telephone: false, email: false, address: false },
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `Booking Software for Professionals | ${BRAND.name}`,
     description:
-      "Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Held never takes a percentage of the job.",
+      "Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Free: 5% Held fee. Pro: 0% Held fee. Processor fees are separate.",
     type: "website",
     url: absUrl(),
     siteName: BRAND.name,
@@ -89,7 +89,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `Booking Software for Professionals | ${BRAND.name}`,
     description:
-      "Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Held never takes a percentage of the job.",
+      "Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Free: 5% Held fee. Pro: 0% Held fee. Processor fees are separate.",
     images: [shareImage().url],
   },
   appleWebApp: {

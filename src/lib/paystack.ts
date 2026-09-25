@@ -152,13 +152,19 @@ export async function upsertPaystackSubaccount(input: {
   businessName: string;
   bankCode: string;
   accountNumber: string;
+  /** Held platform fee percent (Free=5, Pro=0). Processor fees are separate. */
+  percentageCharge?: number;
 }) {
+  const percentage_charge = Math.max(
+    0,
+    Math.min(100, Math.round(input.percentageCharge ?? 0)),
+  );
   const body = {
     business_name: input.businessName,
     settlement_bank: input.bankCode,
     bank_code: input.bankCode,
     account_number: input.accountNumber,
-    percentage_charge: 0,
+    percentage_charge,
   };
 
   if (input.code) {
@@ -174,6 +180,23 @@ export async function upsertPaystackSubaccount(input: {
     { method: "POST", body: JSON.stringify(body) },
   );
   return result.data.subaccount_code;
+}
+
+/** Re-apply Held platform fee % on an existing Paystack subaccount (plan change). */
+export async function syncSubaccountHeldFee(input: {
+  code: string;
+  businessName: string;
+  bankCode: string;
+  accountNumber: string;
+  percentageCharge: number;
+}) {
+  return upsertPaystackSubaccount({
+    code: input.code,
+    businessName: input.businessName,
+    bankCode: input.bankCode,
+    accountNumber: input.accountNumber,
+    percentageCharge: input.percentageCharge,
+  });
 }
 
 export async function initializeHeldPlan(input: {
@@ -205,45 +228,38 @@ type PaystackPlan = {
 };
 
 type HeldPlanCodes = {
+  pro: { monthly: string; yearly: string };
+  /** @deprecated Alias of pro — kept for older call sites */
   starter: { monthly: string; yearly: string };
+  /** @deprecated Alias of pro */
   growth: { monthly: string; yearly: string };
 };
 
 let heldPlans: HeldPlanCodes | null = null;
 
 export async function heldPlanCodes(): Promise<HeldPlanCodes> {
-  const starterMonthly = process.env.PAYSTACK_PLAN_MONTHLY;
-  const starterYearly = process.env.PAYSTACK_PLAN_YEARLY;
-  const growthMonthly = process.env.PAYSTACK_PLAN_GROWTH_MONTHLY;
-  const growthYearly = process.env.PAYSTACK_PLAN_GROWTH_YEARLY;
-  if (starterMonthly && starterYearly && growthMonthly && growthYearly) {
-    return {
-      starter: { monthly: starterMonthly, yearly: starterYearly },
-      growth: { monthly: growthMonthly, yearly: growthYearly },
-    };
+  const proMonthly =
+    process.env.PAYSTACK_PLAN_PRO_MONTHLY || process.env.PAYSTACK_PLAN_MONTHLY;
+  const proYearly =
+    process.env.PAYSTACK_PLAN_PRO_YEARLY || process.env.PAYSTACK_PLAN_YEARLY;
+  if (proMonthly && proYearly) {
+    const pro = { monthly: proMonthly, yearly: proYearly };
+    return { pro, starter: pro, growth: pro };
   }
   if (heldPlans) return heldPlans;
 
   const listed = await paystack<{ data: PaystackPlan[] }>("/plan?perPage=100");
   const plans = listed.data ?? [];
-  const starter = {
+  const pro = {
     monthly:
-      findHeldPlan(plans, "monthly", planAmountCents("monthly", "starter")) ??
-      (await createHeldPlan("starter", "monthly")),
+      findHeldPlan(plans, "monthly", planAmountCents("monthly", "pro")) ??
+      (await createHeldPlan("pro", "monthly")),
     yearly:
-      findHeldPlan(plans, "annually", planAmountCents("yearly", "starter")) ??
-      (await createHeldPlan("starter", "yearly")),
-  };
-  const growth = {
-    monthly:
-      findHeldPlan(plans, "monthly", planAmountCents("monthly", "growth")) ??
-      (await createHeldPlan("growth", "monthly")),
-    yearly:
-      findHeldPlan(plans, "annually", planAmountCents("yearly", "growth")) ??
-      (await createHeldPlan("growth", "yearly")),
+      findHeldPlan(plans, "annually", planAmountCents("yearly", "pro")) ??
+      (await createHeldPlan("pro", "yearly")),
   };
 
-  heldPlans = { starter, growth };
+  heldPlans = { pro, starter: pro, growth: pro };
   return heldPlans;
 }
 
@@ -264,22 +280,17 @@ function findHeldPlan(
 async function createHeldPlan(tier: PlanTier, interval: PlanInterval) {
   const paystackInterval = interval === "yearly" ? "annually" : "monthly";
   const name =
-    tier === "growth"
-      ? interval === "yearly"
-        ? "Held Growth yearly"
-        : "Held Growth monthly"
-      : interval === "yearly"
-        ? "Held Starter yearly"
-        : "Held Starter monthly";
+    interval === "yearly" ? "Held Pro yearly" : "Held Pro monthly";
   try {
     const result = await paystack<{ data: { plan_code: string } }>("/plan", {
       method: "POST",
       body: JSON.stringify({
         name,
         interval: paystackInterval,
-        amount: planAmountCents(interval, tier),
+        amount: planAmountCents(interval, tier === "free" ? "pro" : tier),
         currency: PLAN_CURRENCY,
-        description: "Held booking page. Held never takes a percentage of bookings.",
+        description:
+          "Held Pro subscription. 0% Held platform fee on successful payments. Payment processor fees are separate.",
       }),
     });
     return result.data.plan_code;

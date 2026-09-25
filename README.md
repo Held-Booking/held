@@ -2,7 +2,7 @@
 
 Hold the date. Take the deposit.
 
-Booking pages for people who sell their time. Clients pick a slot and pay a deposit to keep it. English UI. $12/month. No commission.
+Booking pages for people who sell their time. Clients pick a slot and pay a deposit to keep it. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Processor fees are separate.
 
 ## Locked decisions
 

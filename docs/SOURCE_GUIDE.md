@@ -140,7 +140,7 @@ Dynamic segments use brackets: `/book/[slug]` means `slug` comes from the URL.
 | File | Purpose |
 |------|---------|
 | `about/page.tsx` | Company story and registration details. |
-| `pricing/page.tsx` | Starter and Growth plan pricing cards. |
+| `pricing/page.tsx` | Free and Pro plan pricing cards. |
 | `how-it-works/page.tsx` | Product explainer for prospects. |
 | `help/page.tsx` | Help and support content. |
 | `contact/page.tsx` | Contact information. |
@@ -283,7 +283,7 @@ Components are grouped by feature. Unless noted, assume **client components** if
 
 | File | Purpose |
 |------|---------|
-| `BillingPanel.tsx` | Plan selection, trial status, Paystack subscription UI. |
+| `BillingPanel.tsx` | Free/Pro plan selection and Paystack subscription UI. |
 | `BlockEditor.tsx` | Edit storefront content blocks. |
 | `BookingsBoard.tsx` | Table/board of upcoming and past bookings. |
 | `CategoryEditor.tsx` | Service category labels and ordering. |
@@ -342,7 +342,7 @@ Components are grouped by feature. Unless noted, assume **client components** if
 | `HeroStage.tsx` | Homepage hero section layout. |
 | `HomeFaq.tsx` | FAQ accordion on homepage. |
 | `LegalPage.tsx` | Shared layout wrapper for legal/marketing text pages. |
-| `PricingCards.tsx` | Starter vs Growth pricing comparison. |
+| `PricingCards.tsx` | Free vs Pro pricing comparison. |
 | `ProfessionsMarquee.tsx` | Scrolling list of supported professions. |
 | `SiteChrome.tsx` | Wraps marketing pages with header + footer. |
 | `SiteFooter.tsx` | Site footer with links and **SocialLinks**. |
@@ -457,7 +457,8 @@ Business logic and integrations. **No React UI** here (except types used by comp
 | `paystack-confirm.ts` | Verify Paystack transaction status. |
 | `checkout-paystack.ts` | Checkout session creation for client deposits. |
 | `payment-fulfill.ts` | Fulfill booking after successful client payment. |
-| `plan.ts` | **`planHasGrowth()`**, **`planHasMail()`**, tier checks. |
+| `plan.ts` | **`effectivePlanTier()`**, **`calculateHeldFeeCents()`**, **`planHasPro()`** / **`planHasGrowth()`**, **`planHasMail()`**, fee %. |
+| `held-fee.ts` | Sync Held platform fee % to Paystack subaccount `percentage_charge`. |
 | `plan-fulfill.ts` | Subscription fulfillment, review ask email. |
 | `stripe.ts` | Legacy Stripe helpers. |
 | `stripe-fulfill.ts` | Legacy Stripe subscription fulfillment. |
@@ -590,7 +591,7 @@ Marketing and marketplace assets: LinkedIn images, Zoom submission PNGs, Google 
 ```
 /dashboard/billing → Paystack checkout
   → /api/webhooks/paystack → plan-fulfill
-  → plan.ts gates features (Growth = reminders, portal, winbacks)
+  → plan.ts gates features (Pro = reminders, portal, winbacks, 0% Held fee; Free = 5% Held fee)
 ```
 
 ### D. Emails (all paths)
@@ -631,9 +632,9 @@ Edit `src/lib/notify.ts` (`notifyBooking`).
 
 Edit `src/lib/remind.ts` or `trialWarningMail` in `email.ts`.
 
-### Change pricing on marketing and trial email
+### Change pricing on marketing and billing
 
-Edit `PRICE` in `src/lib/constants.ts` and `PricingCards.tsx` if layout changes.
+Edit `PRICE` and `HELD_PLATFORM_FEE_PERCENT` in `src/lib/constants.ts` / `src/lib/plan.ts`. Fee enforcement is Paystack `percentage_charge` via `held-fee.ts`. Snapshot columns: `payments.held_fee_cents`, `payments.held_fee_percent`.
 
 ### Add a scheduling rule
 

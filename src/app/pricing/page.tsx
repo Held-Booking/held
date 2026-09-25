@@ -14,7 +14,7 @@ import { faqNode, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: "Booking software pricing",
-  description: `${heldFeeCopy().full}. Booking software with a deposit. No marketplace. No commission. Deposits go to your bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire.`,
+  description: `${heldFeeCopy().full} Booking software with a deposit. No marketplace. Deposits go to your bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire.`,
   path: "/pricing",
 });
 
@@ -26,13 +26,29 @@ export default async function PricingPage() {
     { q: t.home.faq4q, a: t.home.faq4a },
     { q: "What do I pay Held?", a: t.pricing.fees },
   ];
-  const starterPoints = [
+  const freePoints = [
+    t.pricing.featFeeFree,
     t.pricing.featUnlimited,
     t.pricing.featPay,
     t.pricing.featPage,
     t.pricing.featConfirm,
     t.pricing.featRemind,
+    t.pricing.featProcessor,
     t.pricing.noMarket,
+  ];
+  const proPoints = [
+    t.pricing.featFeePro,
+    t.pricing.featUnlimited,
+    t.pricing.featPay,
+    t.pricing.featPage,
+    t.pricing.featWa,
+    t.pricing.featRepeat,
+    t.pricing.featBusy,
+    t.pricing.growthMark,
+    t.pricing.featNotices,
+    t.pricing.featMeet,
+    t.pricing.featPortal,
+    t.pricing.featProcessor,
   ];
   return (
     <SiteChrome>
@@ -51,7 +67,11 @@ export default async function PricingPage() {
           </p>
         </Reveal>
 
-        <PricingCards copy={t.pricing} starterPoints={starterPoints} />
+        <PricingCards
+          copy={t.pricing}
+          freePoints={freePoints}
+          proPoints={proPoints}
+        />
 
         <Reveal delay={0.1} className="mt-8 text-start sm:mt-10">
           <p className="text-sm leading-relaxed text-dim">{t.pricing.fees}</p>

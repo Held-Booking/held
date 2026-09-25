@@ -16,7 +16,7 @@ const MARKETS =
 export const metadata: Metadata = pageMeta({
   title: "Booking Software for Professionals in Africa | Held",
   description:
-    "Held is booking software for professionals across Africa where Paystack payouts are available. Clients pick a service and time, pay a deposit via Paystack, and the date is held. No percentage of your job.",
+    "Held is booking software for professionals across Africa where Paystack payouts are available. Clients pick a service and time, pay a deposit via Paystack, and the date is held. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Processor fees are separate.",
   path: "/booking-software-africa",
   absoluteTitle: true,
 });
@@ -36,7 +36,7 @@ const FAQS = [
   },
   {
     q: "How much does Held cost?",
-    a: `Start free for 14 days. Then ${heldFeeCopy().full}, billed in USD. The deposit from your client is yours.`,
+    a: `${heldFeeCopy().full} The deposit from your client is yours.`,
   },
   {
     q: "Who uses Held?",
@@ -117,9 +117,8 @@ export default function BookingSoftwareAfricaPage() {
             </h2>
             <p className="mt-3">
               Clients pay the deposit through Paystack. The money goes to you in
-              markets where Paystack offers payouts. Held never takes a
-              percentage of the job. {heldFeeCopy().full}, billed in USD,
-              separate from the deposit.
+              markets where Paystack offers payouts. Held’s platform fee is
+              separate from Paystack’s processor fees. {heldFeeCopy().full}.
             </p>
           </section>
 

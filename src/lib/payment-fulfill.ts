@@ -224,17 +224,43 @@ export async function fulfillPayment(input: {
   }
 
   // Record payment before confirm so retries can finish confirm if a later update fails.
+  let heldFee = { feeCents: 0, feePercent: 0, netCents: input.amountCents };
+  try {
+    const { data: vendorPlan } = await admin
+      .from("profiles")
+      .select("plan_status, plan_expires_at, plan_tier")
+      .eq("id", booking.vendor_id)
+      .maybeSingle();
+    const { calculateHeldFeeCents } = await import("@/lib/held-fee");
+    heldFee = calculateHeldFeeCents(input.amountCents, vendorPlan);
+  } catch {
+    // Fee snapshot is best-effort; Paystack percentage_charge still enforces.
+  }
+
+  const paymentRow: Record<string, unknown> = {
+    booking_id: input.bookingId,
+    stripe_id: input.reference,
+    amount_cents: input.amountCents,
+    status: "paid",
+    provider: input.provider,
+    held_fee_cents: heldFee.feeCents,
+    held_fee_percent: heldFee.feePercent,
+  };
+
   const { error: payError } = await admin.from("payments").upsert(
-    {
-      booking_id: input.bookingId,
-      stripe_id: input.reference,
-      amount_cents: input.amountCents,
-      status: "paid",
-      provider: input.provider,
-    },
+    paymentRow,
     { onConflict: "stripe_id" },
   );
-  if (payError) return { ok: false as const, error: payError.message };
+  if (payError && /held_fee/i.test(payError.message)) {
+    delete paymentRow.held_fee_cents;
+    delete paymentRow.held_fee_percent;
+    const retry = await admin.from("payments").upsert(paymentRow, {
+      onConflict: "stripe_id",
+    });
+    if (retry.error) return { ok: false as const, error: retry.error.message };
+  } else if (payError) {
+    return { ok: false as const, error: payError.message };
+  }
 
   for (const id of ids) {
     const { data: updated, error } = await admin
@@ -343,7 +369,7 @@ export async function fulfillBalance(input: {
   const admin = createAdminSupabase();
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, status, balance_paid_at, deposit_cents, services(price_cents)")
+    .select("id, vendor_id, status, balance_paid_at, deposit_cents, services(price_cents)")
     .eq("id", input.bookingId)
     .maybeSingle();
 
@@ -402,17 +428,43 @@ export async function fulfillBalance(input: {
     if (error) return { ok: false as const, error: error.message };
   }
 
+  let heldFee = { feeCents: 0, feePercent: 0, netCents: input.amountCents };
+  try {
+    const { data: vendorPlan } = await admin
+      .from("profiles")
+      .select("plan_status, plan_expires_at, plan_tier")
+      .eq("id", booking.vendor_id)
+      .maybeSingle();
+    const { calculateHeldFeeCents } = await import("@/lib/held-fee");
+    heldFee = calculateHeldFeeCents(input.amountCents, vendorPlan);
+  } catch {
+    // Fee snapshot is best-effort.
+  }
+
+  const paymentRow: Record<string, unknown> = {
+    booking_id: input.bookingId,
+    stripe_id: input.reference,
+    amount_cents: input.amountCents,
+    status: "paid",
+    provider: input.provider,
+    held_fee_cents: heldFee.feeCents,
+    held_fee_percent: heldFee.feePercent,
+  };
+
   const { error: payError } = await admin.from("payments").upsert(
-    {
-      booking_id: input.bookingId,
-      stripe_id: input.reference,
-      amount_cents: input.amountCents,
-      status: "paid",
-      provider: input.provider,
-    },
+    paymentRow,
     { onConflict: "stripe_id" },
   );
-  if (payError) return { ok: false as const, error: payError.message };
+  if (payError && /held_fee/i.test(payError.message)) {
+    delete paymentRow.held_fee_cents;
+    delete paymentRow.held_fee_percent;
+    const retry = await admin.from("payments").upsert(paymentRow, {
+      onConflict: "stripe_id",
+    });
+    if (retry.error) return { ok: false as const, error: retry.error.message };
+  } else if (payError) {
+    return { ok: false as const, error: payError.message };
+  }
 
   try {
     const { notifyBalancePaid } = await import("@/lib/booking-mail");

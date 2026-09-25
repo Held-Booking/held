@@ -36,7 +36,7 @@ const FAQS = [
   },
   {
     q: "What does Held cost for photographers?",
-    a: `Start free for 14 days. Then ${heldFeeCopy().full}. The client deposit is yours.`,
+    a: `${heldFeeCopy().full} The client deposit is yours.`,
   },
 ];
 
@@ -111,8 +111,8 @@ export default function PhotographerBookingAfricaPage() {
               Packages with deposits
             </h2>
             <p className="mt-3">
-              List your shoot types with prices and deposit amounts. Held does
-              not take a percentage of the job. {heldFeeCopy().full}.
+              List your shoot types with prices and deposit amounts.{" "}
+              {heldFeeCopy().full} Processor fees are separate.
             </p>
           </section>
 

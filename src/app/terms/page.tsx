@@ -38,10 +38,10 @@ export default function TermsPage() {
 
       <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Bookings and deposits</h2>
       <p>
-        A booking is held when the deposit is paid through checkout, not when someone messages you. Card and transfer payments run on Paystack. Deposits pay out to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. When a payout bank is on file, client deposits are meant to land with you. Until that bank is saved, a deposit may land with Held’s Paystack account and need to be moved. Held does not take a percentage of the job.
+        A booking is held when the deposit is paid through checkout, not when someone messages you. Card and transfer payments run on Paystack. Deposits pay out to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. When a payout bank is on file, client deposits are meant to land with you. Until that bank is saved, a deposit may land with Held’s Paystack account and need to be moved. Held’s platform fee applies only to amounts successfully processed through Held, according to your plan. Payment processor fees are separate.
       </p>
       <p>
-        Held’s own fee: {heldFeeCopy().full}, billed in USD. That fee is separate from client deposits. Paying it may require an international card or USD on Paystack. If the trial or subscription lapses, you can still open your dashboard, see bookings, and edit your page. The public link stays visible. New deposits pause until billing is current. Existing confirmed bookings remain. Switching plans does not delete packs, series, or portal data. Growth features stay off until you are on Growth.
+        Held’s platform fee: {heldFeeCopy().full}, applied to successful payments in the booking currency. Pro subscription is billed in USD and may require an international card or USD on Paystack. Free stays open for deposits with the Free fee. If Pro lapses, you return to Free pricing on new payments; historical fees are not recalculated. You can still open your dashboard, see bookings, and edit your page. Existing confirmed bookings remain. Switching plans does not delete packs, series, or portal data. Pro features stay off until you are on Pro.
       </p>
       <p>
         Cancellation and reschedule rules on a booking follow what the professional set and what the manage link still allows. The deposit stays with the professional unless you both agree otherwise outside Held. Held does not hold job money as an escrow service.

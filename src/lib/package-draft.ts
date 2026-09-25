@@ -130,7 +130,7 @@ export async function draftPackages(input: {
           {
             role: "system",
             content:
-              "You write booking packages for Held, appointment software. Return JSON {packages:[{name,note,durationMin,price,depositPercent}]}. 2 or 3 packages. durationMin is minutes 15-480. depositPercent 20-50 unless they asked for full pay. price is a number in their currency, 0 if unknown. No marketplace, no commission, no payment-platform language. Short names. Notes under 80 characters.",
+              "You write booking packages for Held, appointment software. Return JSON {packages:[{name,note,durationMin,price,depositPercent}]}. 2 or 3 packages. durationMin is minutes 15-480. depositPercent 20-50 unless they asked for full pay. price is a number in their currency, 0 if unknown. No marketplace language. Short names. Notes under 80 characters.",
           },
           {
             role: "user",

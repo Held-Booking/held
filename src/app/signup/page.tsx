@@ -7,7 +7,7 @@ import { getLang } from "@/lib/i18n/server";
 export const metadata: Metadata = pageMeta({
   title: "Sign up",
   description:
-    "Get your Held booking page. Start free for 14 days. Every Growth feature. No credit card required.",
+    "Get your Held booking page. Start on Free — $0/month with a 5% Held fee on successful payments. Upgrade to Pro for $12/month and 0% Held fee.",
   path: "/signup",
   index: false,
 });

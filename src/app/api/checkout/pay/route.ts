@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { paystackCheckoutUrl, studioSubaccount } from "@/lib/checkout-paystack";
 import { resolveProvider } from "@/lib/gateways";
 import { holdIsLive } from "@/lib/hold";
-import { planIsLive } from "@/lib/plan";
 import { pendingHoldGroup } from "@/lib/series";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { clientCountryFromRequest, quoteClientCharge } from "@/lib/fx";
@@ -78,18 +77,12 @@ export async function POST(request: NextRequest) {
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("id, slug, country, currency, plan_expires_at")
+    .select("id, slug, country, currency, plan_expires_at, plan_status, plan_tier")
     .eq("id", booking.vendor_id)
     .maybeSingle();
 
   if (!profile?.slug) {
     return NextResponse.json({ error: "Page not found." }, { status: 404 });
-  }
-  if (!planIsLive((profile as { plan_expires_at?: string | null }).plan_expires_at)) {
-    return NextResponse.json(
-      { error: "This page is paused. The professional needs to renew Held." },
-      { status: 403 },
-    );
   }
 
   const country = ((profile.country as string) || "NG").toUpperCase();
@@ -99,6 +92,14 @@ export async function POST(request: NextRequest) {
       { error: "This page cannot take a deposit right now." },
       { status: 503 },
     );
+  }
+
+  // Keep Paystack percentage_charge aligned with Free (5%) / Pro (0%) before charge.
+  try {
+    const { applyHeldFeeToSubaccount } = await import("@/lib/held-fee");
+    await applyHeldFeeToSubaccount(profile.id as string);
+  } catch {
+    // Charge still proceeds; fee % was set at bank-save / last plan change.
   }
 
   const subaccount = await studioSubaccount(admin, profile.id as string);

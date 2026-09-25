@@ -3,36 +3,41 @@
 import { useState } from "react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PRICE } from "@/lib/constants";
+import { HELD_PLATFORM_FEE_PERCENT } from "@/lib/plan";
 import { fill, type Messages } from "@/lib/i18n";
 import { cn, formatMoney } from "@/lib/utils";
 
 export function PricingCards({
   copy,
-  starterPoints,
+  freePoints,
+  proPoints,
 }: {
   copy: Messages["pricing"];
-  starterPoints: string[];
+  freePoints: string[];
+  proPoints: string[];
 }) {
-  const [on, setOn] = useState<"free" | "starter" | "growth">("growth");
+  const [on, setOn] = useState<"free" | "pro">("pro");
 
   return (
-    <div className="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-3">
-      <PricingCard
-        active={on === "free"}
-        onPick={() => setOn("free")}
-      >
+    <div className="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-2 lg:gap-6">
+      <PricingCard active={on === "free"} onPick={() => setOn("free")}>
         <p className="text-[10px] uppercase tracking-[0.2em] text-signal">
           {copy.free}
         </p>
-        <p className="mt-3 font-display text-4xl tracking-tight sm:text-5xl">
-          {copy.freePrice}
+        <p className="mt-3 flex items-baseline gap-1.5 font-display leading-none">
+          <span className="text-4xl tracking-tight sm:text-5xl">
+            {formatMoney(0)}
+          </span>
+          <span className="text-lg text-dim">/mo</span>
         </p>
-        <p className="mt-2 text-sm text-dim">{copy.freeHint}</p>
-        <p className="mt-3 text-sm text-dim">{copy.freeAfter}</p>
+        <p className="mt-2 text-sm font-medium text-paper">
+          {fill(copy.feeLine, { percent: HELD_PLATFORM_FEE_PERCENT.free })}
+        </p>
+        <p className="mt-3 text-sm text-dim">{copy.freeHint}</p>
         <ul className="mt-6 flex-1 space-y-3 text-base text-paper">
-          <li>{copy.freeAll}</li>
-          <li>{copy.freeCard}</li>
-          <li>{copy.freeKeep}</li>
+          {freePoints.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
         </ul>
         <CardCta>
           <ButtonLink href="/signup" className="w-full">
@@ -41,62 +46,31 @@ export function PricingCards({
         </CardCta>
       </PricingCard>
       <PricingCard
-        active={on === "starter"}
-        onPick={() => setOn("starter")}
+        active={on === "pro"}
+        featured
+        onPick={() => setOn("pro")}
       >
+        <span className="pricing-card-badge">{copy.proBadge}</span>
         <p className="text-[10px] uppercase tracking-[0.2em] text-signal">
-          {copy.starter}
+          {copy.pro}
         </p>
         <p className="mt-3 flex items-baseline gap-1.5 font-display leading-none">
           <span className="text-4xl tracking-tight sm:text-5xl">
-            {formatMoney(PRICE.monthly)}
+            {formatMoney(PRICE.proMonthly)}
           </span>
           <span className="text-lg text-dim">/mo</span>
         </p>
         <p className="mt-2 text-sm text-dim">
-          {fill(copy.orYear, { price: formatMoney(PRICE.yearly) })}
+          {fill(copy.orYear, { price: formatMoney(PRICE.proYearly) })}
         </p>
-        <p className="mt-3 text-sm text-dim">{copy.starterHint}</p>
+        <p className="mt-2 text-sm font-medium text-paper">
+          {fill(copy.feeLine, { percent: HELD_PLATFORM_FEE_PERCENT.pro })}
+        </p>
+        <p className="mt-3 text-sm text-dim">{copy.proHint}</p>
         <ul className="mt-6 flex-1 space-y-3 text-base text-paper">
-          {starterPoints.map((point) => (
+          {proPoints.map((point) => (
             <li key={point}>{point}</li>
           ))}
-        </ul>
-        <CardCta>
-          <ButtonLink href="/signup" variant="ghost" className="w-full">
-            {copy.start}
-          </ButtonLink>
-        </CardCta>
-      </PricingCard>
-      <PricingCard
-        active={on === "growth"}
-        featured
-        onPick={() => setOn("growth")}
-      >
-        <span className="pricing-card-badge">Most popular</span>
-        <p className="text-[10px] uppercase tracking-[0.2em] text-signal">
-          {copy.growth}
-        </p>
-        <p className="mt-3 flex items-baseline gap-1.5 font-display leading-none">
-          <span className="text-4xl tracking-tight sm:text-5xl">
-            {formatMoney(PRICE.growthMonthly)}
-          </span>
-          <span className="text-lg text-dim">/mo</span>
-        </p>
-        <p className="mt-2 text-sm text-dim">
-          {fill(copy.orYear, { price: formatMoney(PRICE.growthYearly) })}
-        </p>
-        <p className="mt-3 text-sm text-dim">{copy.growthHint}</p>
-        <p className="mt-4 text-sm font-medium text-paper">{copy.growthPlus}</p>
-        <ul className="mt-3 flex-1 space-y-3 text-base text-paper">
-          <li>{copy.featWa}</li>
-          <li>{copy.featRepeat}</li>
-          <li>{copy.featBusy}</li>
-          <li>{copy.growthMark}</li>
-          <li>{copy.featNotices}</li>
-          <li>{copy.featMeet}</li>
-          <li>{copy.featPortal}</li>
-          <li>{copy.featSupport}</li>
         </ul>
         <CardCta>
           <ButtonLink href="/signup" className="w-full">

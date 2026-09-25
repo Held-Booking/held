@@ -243,13 +243,13 @@ export default async function DashboardHomePage({
       ) : (
         <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-void-2 px-4 py-4 sm:px-5">
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
-            Growth
+            Pro
           </p>
           <p className="mt-2 text-sm leading-relaxed text-dim">
             Performance charts, package tracking, reminders, and repeating visits
             are on{" "}
             <Link href="/dashboard/billing" className="text-signal hover:underline">
-              Growth
+              Pro
             </Link>
             . Your bookings and page stay as they are.
           </p>

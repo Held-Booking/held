@@ -28,7 +28,7 @@ import {
   parseIntakeAnswers,
   parseIntakeFields,
 } from "@/lib/intake";
-import { planHasGrowth, planIsLive } from "@/lib/plan";
+import { planHasGrowth } from "@/lib/plan";
 import {
   createBookingSeries,
   findSeriesOccurrences,
@@ -135,15 +135,8 @@ export async function POST(request: NextRequest) {
   }
 
   const expiresAt = (profile as { plan_expires_at?: string | null }).plan_expires_at;
-  if ("plan_expires_at" in (profile as object) && !planIsLive(expiresAt)) {
-    return NextResponse.json(
-      {
-        error:
-          "This page is paused. The professional needs to renew Held to take deposits.",
-      },
-      { status: 403 },
-    );
-  }
+  // Free and expired-Pro→Free keep taking deposits (with the matching Held fee %).
+  void expiresAt;
 
   const country = ((profile.country as string) || "NG").toUpperCase();
   const currency = ((profile.currency as string) || "NGN").toUpperCase();

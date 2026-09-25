@@ -153,18 +153,23 @@ export const loadDashRail = cache(async function loadDashRail({
 
   const live = planIsLive(profile.plan_expires_at);
   const daysLeft = planDaysLeft(profile.plan_expires_at);
+  const tier = profile.plan_tier === "pro" || profile.plan_tier === "growth" || profile.plan_tier === "starter"
+    ? "pro"
+    : "free";
   const paid =
     profile.plan_status === "active" || profile.plan_status === "canceled";
   let planBody: string | null = null;
-  if (!profile.plan_expires_at) planBody = null;
-  else if (!paid && live) {
-    planBody = `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on the trial.`;
-  } else if (!live) {
-    planBody = "The trial ended. Pay Held to keep taking deposits.";
+  if (tier === "pro" && paid && live) {
+    planBody = `You're on Pro. $12/month. 0% Held fee.${
+      profile.plan_status === "canceled"
+        ? ` After ${daysLeft} day${daysLeft === 1 ? "" : "s"}, Free (5% Held fee) applies to new payments.`
+        : ""
+    }`;
+  } else if (profile.plan_status === "past_due") {
+    planBody = "Pro payment failed. You're on Free: 5% Held fee on successful payments.";
   } else {
-    planBody = paid
-      ? `You are on ${profile.plan_tier === "growth" ? "Growth" : "Starter"}.`
-      : null;
+    planBody =
+      "You're on Free. 5% Held fee on successful payments. Upgrade to Pro for $12/month and 0% Held fee.";
   }
 
   return {
@@ -195,9 +200,7 @@ export const loadDashRail = cache(async function loadDashRail({
         }
       : null,
     planTitle: labels.billing,
-    planBody:
-      planBody ??
-      "Start free for 14 days. Then Starter is $12 a month or $99 a year. Growth is $29 a month or $239 a year. Held never takes a percentage of your bookings.",
-    planUrgent: Boolean(!paid && live && daysLeft <= 7),
+    planBody,
+    planUrgent: profile.plan_status === "past_due" || (tier === "pro" && profile.plan_status === "canceled" && live && daysLeft <= 7),
   };
 });

@@ -14,10 +14,17 @@ export const BRAND_ALIASES = [
 ] as const;
 
 export const PRICE = {
+  /** Pro subscription (USD). Free is $0 with a platform fee — see HELD_PLATFORM_FEE_PERCENT. */
+  proMonthly: 12,
+  proYearly: 99,
+  /** @deprecated Use proMonthly */
   monthly: 12,
+  /** @deprecated Use proYearly */
   yearly: 99,
-  growthMonthly: 29,
-  growthYearly: 239,
+  /** @deprecated Growth removed — mapped to Pro */
+  growthMonthly: 12,
+  /** @deprecated Growth removed — mapped to Pro */
+  growthYearly: 99,
 } as const;
 
 export const DEMO_SLUG = "kade";
