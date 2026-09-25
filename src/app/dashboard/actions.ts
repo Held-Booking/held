@@ -759,16 +759,29 @@ export async function saveHours(formData: FormData) {
     end_min: timeToMinutes(row.end),
   }));
 
-  const { error: clearError } = await supabase
-    .from("availability")
-    .delete()
-    .eq("vendor_id", user.id);
-
-  if (clearError) return { error: dbErrorMessage(clearError.message) };
-
-  if (inserts.length) {
+  // Replace without wiping first: write new rows, then delete stale ones.
+  // Empty schedule: delete all. Non-empty: insert first, then remove rows not in the new set.
+  if (inserts.length === 0) {
+    const { error: clearError } = await supabase
+      .from("availability")
+      .delete()
+      .eq("vendor_id", user.id);
+    if (clearError) return { error: dbErrorMessage(clearError.message) };
+  } else {
+    const { data: previous } = await supabase
+      .from("availability")
+      .select("id")
+      .eq("vendor_id", user.id);
     const { error } = await supabase.from("availability").insert(inserts);
     if (error) return { error: dbErrorMessage(error.message) };
+    const staleIds = (previous ?? []).map((row) => row.id as string).filter(Boolean);
+    if (staleIds.length) {
+      const { error: clearError } = await supabase
+        .from("availability")
+        .delete()
+        .in("id", staleIds);
+      if (clearError) return { error: dbErrorMessage(clearError.message) };
+    }
   }
 
   refresh(profile.slug);

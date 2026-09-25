@@ -19,6 +19,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { createPublicSupabase } from "@/lib/supabase/public";
+import { summarizeVisitRatings } from "@/lib/visit-reviews";
 
 export type VendorPagePackage = {
   id: string;
@@ -70,6 +71,8 @@ export type VendorPage = {
   growth: boolean;
   showHeldMark: boolean;
   storefront: Storefront;
+  /** Published client visit ratings (Fresha / Square style average). */
+  rating: { average: number; count: number } | null;
 };
 
 const DEMO_PACKAGES: VendorPagePackage[] = [
@@ -228,8 +231,20 @@ export function demoVendorPage(): VendorPage {
         },
       ],
       portfolio: [],
-      visitReviews: [],
+      visitReviews: [
+        {
+          rating: 5,
+          body: "Clear teaching. The deposit meant the seat was actually ours.",
+          attribution: "Amara",
+        },
+        {
+          rating: 5,
+          body: "On time every Saturday. My son finally opened his books.",
+          attribution: "Ibrahim",
+        },
+      ],
     },
+    rating: { average: 5, count: 2 },
   };
 }
 
@@ -310,7 +325,7 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
     ]);
 
   // New tables may not exist until migration 029 — never fail the page for them.
-  const [portfolioSettled, visitReviewSettled] = await Promise.allSettled([
+  const [portfolioSettled, visitReviewSettled, ratingSettled] = await Promise.allSettled([
     supabase
       .from("page_portfolio")
       .select("id, image_url, caption, sort_order")
@@ -323,6 +338,11 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
       .eq("publish", true)
       .order("created_at", { ascending: false })
       .limit(8),
+    supabase
+      .from("visit_reviews")
+      .select("rating")
+      .eq("vendor_id", profile.id)
+      .eq("publish", true),
   ]);
   const portfolioResult =
     portfolioSettled.status === "fulfilled"
@@ -331,6 +351,10 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
   const visitReviewResult =
     visitReviewSettled.status === "fulfilled"
       ? visitReviewSettled.value
+      : { data: null, error: { message: "unavailable" } };
+  const ratingResult =
+    ratingSettled.status === "fulfilled"
+      ? ratingSettled.value
       : { data: null, error: { message: "unavailable" } };
 
   const categories: VendorPageCategory[] = (categoryResult.data ?? []).map(
@@ -465,12 +489,13 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
         }))
         .filter((item) => item.body),
     }),
+    rating: summarizeVisitRatings(ratingResult.error ? [] : ratingResult.data ?? []),
   };
 }
 
 /** Request-deduped + 60s cross-request cache for public storefronts. */
 export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | null> => {
-  return unstable_cache(() => fetchVendorPage(slug), ["vendor-page-v2", slug], {
+  return unstable_cache(() => fetchVendorPage(slug), ["vendor-page-v3", slug], {
     revalidate: 60,
   })();
 });

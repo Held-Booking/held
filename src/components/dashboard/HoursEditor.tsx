@@ -44,12 +44,14 @@ export function HoursEditor({
   }, [initial]);
 
   const [days, setDays] = useState(seeded);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [hoursError, setHoursError] = useState<string | null>(null);
+  const [rulesError, setRulesError] = useState<string | null>(null);
+  const [hoursSaved, setHoursSaved] = useState(false);
+  const [rulesSaved, setRulesSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function patch(weekday: number, next: Partial<DayState>) {
-    setSaved(false);
+    setHoursSaved(false);
     setDays((prev) =>
       prev.map((day) => (day.weekday === weekday ? { ...day, ...next } : day)),
     );
@@ -59,32 +61,33 @@ export function HoursEditor({
     <div>
       {hideHeader ? null : (
         <DashPageHeader
-          title="Hours"
+          title="Availability"
           description="Open days and the hours you actually work. Night, morning, or a short window."
         />
       )}
 
-      {error ? (
+      {hoursError ? (
         <p className="mt-6 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
-          {error}
+          {hoursError}
         </p>
       ) : null}
-      {saved ? (
+      {hoursSaved ? (
         <p className="mt-6 rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">
-          Saved.
+          Availability saved.
         </p>
       ) : null}
 
       <form
         className={`${hideHeader ? "mt-0" : "mt-8"} space-y-2 overflow-hidden rounded-2xl border border-line bg-void p-4 text-start sm:p-5`}
         action={() => {
-          setError(null);
+          setHoursError(null);
+          setHoursSaved(false);
           startTransition(async () => {
             const fd = new FormData();
             fd.set("hours", JSON.stringify(days));
             const result = await saveHours(fd);
-            if (result?.error) setError(result.error);
-            else setSaved(true);
+            if (result?.error) setHoursError(result.error);
+            else setHoursSaved(true);
           });
         }}
       >
@@ -149,19 +152,30 @@ export function HoursEditor({
           disabled={pending}
           className="mt-4 min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
         >
-          {pending ? "Saving..." : "Save hours"}
+          {pending ? "Saving..." : "Save availability"}
         </button>
       </form>
 
+      {rulesError ? (
+        <p className="mt-10 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
+          {rulesError}
+        </p>
+      ) : null}
+      {rulesSaved ? (
+        <p className="mt-10 rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">
+          Booking rules saved.
+        </p>
+      ) : null}
+
       <form
-        className="mt-10 space-y-4 rounded-2xl border border-line bg-void-2 p-4 text-start"
+        className="mt-4 space-y-4 rounded-2xl border border-line bg-void-2 p-4 text-start"
         action={(formData) => {
-          setError(null);
-          setSaved(false);
+          setRulesError(null);
+          setRulesSaved(false);
           startTransition(async () => {
             const result = await saveRules(formData);
-            if (result?.error) setError(result.error);
-            else setSaved(true);
+            if (result?.error) setRulesError(result.error);
+            else setRulesSaved(true);
           });
         }}
       >

@@ -125,6 +125,9 @@ export function StorefrontBlocks({
               >
                 <p className="text-[0.8125rem] tracking-wide text-signal">
                   {"★".repeat(Math.max(1, Math.min(5, item.rating)))}
+                  <span className="ms-1.5 text-dim">
+                    {item.rating} out of 5
+                  </span>
                 </p>
                 <p className="mt-2 min-w-0 text-pretty break-words text-[0.9375rem] leading-relaxed">
                   “{item.body}”

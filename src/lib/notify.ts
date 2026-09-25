@@ -155,7 +155,7 @@ export async function notifyBooking(bookingId: string) {
 
   if (claimed.customer_email) {
     const clientMail = heldEmail({
-      subject: `Confirmed · ${studioName}`,
+      subject: `Booking confirmed: ${studioName}`,
       preview: `Your booking with ${studioName} is confirmed. The deposit holds the date.`,
       heading: "Booking confirmed",
       intro: `${clientName}, your deposit has been received. Your booking with ${studioName} is confirmed.`,
@@ -194,7 +194,7 @@ export async function notifyBooking(bookingId: string) {
       (item) => `${item.label}: ${item.value}`,
     );
     const vendorMail = heldEmail({
-      subject: `New booking · ${clientName}`,
+      subject: `New booking: ${clientName}`,
       preview: `${clientName} paid a deposit for ${packageName ?? "a booking"}.`,
       heading: "New booking",
       intro: `${clientName} paid a deposit. The date is held.`,

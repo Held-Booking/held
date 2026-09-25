@@ -45,7 +45,7 @@ export async function generateMetadata({
   }
   const index = page.isDemo || (page.planLive && page.packages.length > 0);
   return pageMeta({
-    title: page.isDemo ? `Demo · ${page.name}` : `Book ${page.name}`,
+    title: page.isDemo ? `Demo: ${page.name}` : `Book ${page.name}`,
     description: bookDescription(page.name, page.isDemo, page.packages),
     path: `/book/${slug}`,
     index,
@@ -94,6 +94,7 @@ export default async function BookPage({
             name: item.name,
             price: item.price,
           })),
+          rating: page.rating,
         })}
       />
       {page.storefront.faqs.length > 0 ? (

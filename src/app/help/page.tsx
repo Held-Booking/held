@@ -7,9 +7,9 @@ import { heldFeeCopy } from "@/lib/plan";
 import { faqNode, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Held booking help",
+  title: "Help",
   description:
-    "Answers for Held booking pages: deposits, Held platform fees, Free and Pro plans, rescheduling, cancellations, Google Calendar, and Zoom. For professionals and clients.",
+    "Held help: deposits, Free and Pro fees, cancellations, calendars, Zoom, reviews, and account access.",
   path: "/help",
 });
 
@@ -35,8 +35,8 @@ const HELP_FAQS = [
     a: "Yes, from the manage link in their confirmation email, while that is still allowed. The deposit stays with the professional unless you both agree otherwise outside Held.",
   },
   {
-    q: "What happens if a client doesn’t show?",
-    a: "The deposit already landed with you. Mark the visit as did not show in your dashboard. Held does not refund that deposit.",
+    q: "How do client reviews work?",
+    a: "After you mark a visit complete, Held can email the client a private link to leave a 1 to 5 star rating and a short comment. Published reviews show on your public booking page with an average rating.",
   },
   {
     q: "How do I connect Google Calendar?",
@@ -53,110 +53,139 @@ export default function HelpPage() {
     <LegalPage kicker="held" title="Help" path="/help">
       <JsonLd data={faqNode(HELP_FAQS)} />
       <p>
-        Short answers. If you booked someone, write to them. Held is not a party to the job.
+        Practical answers for professionals and clients. If you booked someone, write to
+        them about the job. Held is not a party to that work.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What is Held?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        What is Held?
+      </h2>
       <p>
-        Held is booking software by {CONTACT.legalName}. Professionals get one page. Clients choose a service, pick a time, and pay a deposit. Held is not a marketplace and not a payment company.
+        Held is booking software by {CONTACT.legalName}. Professionals get one public page.
+        Clients choose a service, pick a time, and pay a deposit. Held is not a
+        marketplace and not a payment company.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Is a reply in chat a booking?</h2>
-      <p>No. A reply in chat is not a booking. The date is held when the deposit is paid through checkout.</p>
-
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Can I try Held without paying?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Is a chat reply a booking?
+      </h2>
       <p>
-        Start on Free with no monthly charge. Upgrade to Pro for 0% Held fee. Open the{" "}
+        No. The date is held when the deposit is paid through checkout.
+      </p>
+
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Can I try Held without a subscription?
+      </h2>
+      <p>
+        Yes. Free has no monthly charge and a 5% Held fee on successful payments.{" "}
+        {heldFeeCopy().pro}. Open the{" "}
         <Link href="/book/kade" className="text-signal">
           live example
         </Link>
         . It cannot take a real deposit. Your own page can, after a bank is on file.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Does Held take a commission?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Does Held take a commission?
+      </h2>
       <p>
-        Held’s platform fee is 5% on Free and 0% on Pro. {heldFeeCopy().full} The deposit is yours. Card and transfer fees belong to Paystack.
+        Held’s platform fee is 5% on Free and 0% on Pro. {heldFeeCopy().full} The deposit
+        is yours. Card and transfer fees belong to Paystack.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Where does my client’s deposit go?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Where does the deposit go?
+      </h2>
       <p>
-        Clients pay their deposit through Paystack. The payment goes to you, to a bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire. Held does not hold job money as escrow.
+        Clients pay through Paystack. Funds go to your bank in Nigeria, Ghana, Kenya,
+        South Africa, or Côte d’Ivoire. Held does not hold job money as escrow.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Why hasn’t my deposit arrived?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Why hasn’t a deposit arrived?
+      </h2>
       <p>
-        Stay on the success page and refresh once. Paystack sometimes confirms a few seconds after the bank says paid. If it still is not locked, write to {CONTACT.email} from the email you used at checkout, with the payment reference. Do not send a second payment until we reply.
+        Stay on the success page and refresh once. If it still is not locked, write to{" "}
+        {CONTACT.email} from the checkout email with the payment reference. Do not send a
+        second payment until we reply.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">The page will not take a deposit</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        The page will not take a deposit
+      </h2>
       <p>
-        The professional needs a payout bank in Nigeria, Ghana, Kenya, South Africa, or Côte d’Ivoire, and at least one package and open hours. The demo never charges. Free takes a 5% Held fee on successful payments; Pro takes 0%.
+        You need a payout bank in a supported country, at least one package, and open
+        availability. The demo never charges.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I reschedule a booking?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Reschedule or cancel
+      </h2>
       <p>
-        Clients can use the manage link in the confirmation email, while moving the date is still allowed. The deposit stays with the professional.
+        Clients use the manage link in confirmation mail while that is still allowed. The
+        deposit stays with the professional unless you both agree otherwise outside Held.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Can my client cancel?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Client did not show
+      </h2>
       <p>
-        Yes, from the manage link in their confirmation email, while that is still allowed. The deposit stays with the professional unless you both agree otherwise outside Held. Held does not hold job money as escrow.
+        The deposit already settled to you. Mark the visit as did not show in your
+        dashboard. Held does not refund that deposit.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">What happens if a client doesn’t show?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Client reviews and ratings
+      </h2>
       <p>
-        The deposit already landed with you through Paystack. Mark the visit as did not show in your dashboard. Held does not refund that deposit.
+        After you mark a visit complete, Held may email the client a private link to leave
+        a 1 to 5 star rating and a short comment. Verified reviews can appear on your
+        public page with an average rating (for example 4.9 from 24 reviews). One review
+        per completed booking.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I see all my bookings?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        See all my bookings (clients)
+      </h2>
       <p>
         Open{" "}
         <Link href="/me" rel="nofollow" className="text-signal">
           Your bookings
-        </Link>
-        {" "}and enter the email you used at checkout. We email a link. No password. The same link is in the mail after you pay.
+        </Link>{" "}
+        and enter the email used at checkout. We email a link. No password. The same link
+        is in the mail after you pay.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Will I get a reminder?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Reminders
+      </h2>
       <p>
-        Yes. Held emails before the date. If a rest is still due, we email again. Email reminders are on Free and Pro. WhatsApp reminders and book-again notes are on Pro. You can also open{" "}
-        <Link href="/me" rel="nofollow" className="text-signal">
-          Your bookings
-        </Link>
-        .
+        Held emails before the date. If a balance is still due, we email again. Email
+        reminders are on Free and Pro. WhatsApp reminders and book again notes are on Pro.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I connect Google Calendar?</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Google Calendar
+      </h2>
       <p>
-        Open Settings after you have a page. Connect Google there. Paid bookings and dates you add by hand can land on that calendar. On Pro, timed events already on that calendar stay off your Held page so a client cannot book over them. If you connect after a booking, Held writes upcoming confirmed dates that were missing. Open the Google Calendar app with the same Google account you connected. If connect fails, use the same Google account you added as a test user while Google is in Testing.
+        Settings → Calendars → Connect Google. Paid bookings and hand added dates can land
+        on that calendar. On Pro, timed events already on that calendar stay off your Held
+        page so clients cannot double book.
       </p>
 
-      <h2 id="zoom" className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do I connect Zoom?</h2>
+      <h2 id="zoom" className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Zoom
+      </h2>
       <p>
-        Held is not Zoom. Zoom runs the call. Held only asks Zoom for a join link after a deposit is paid.
-      </p>
-      <p>
-        Sign in to Held, open Settings, then Calendars, then Connect Zoom. Sign in to Zoom and tap Allow. You return to Held. Join links are on Pro.
-      </p>
-      <p>
-        In Packages, mark a package as a video call and pick Zoom. When a client pays the deposit, Held creates a Zoom meeting. The join link is in the confirmation mail and in reminders.
-      </p>
-      <p>
-        Remove from Held: Settings, Calendars, disconnect Zoom. Held stops creating meetings. Meetings already in Zoom stay there until you delete them in Zoom.
-      </p>
-      <p>
-        Remove from Zoom: Zoom App Marketplace, Manage, Added Apps, Held, Remove. Then disconnect Zoom in Held Settings too, so the page does not still say connected.
-      </p>
-      <p>
-        If Connect Zoom fails, open Held on https://www.bookheld.app, not a preview URL. Write to {CONTACT.email} from the email on the Held account. Support hours: {CONTACT.hours}. First reply is usually the same working day.
+        Held is not Zoom. Held asks Zoom for a join link after a deposit is paid. Connect
+        in Settings → Calendars. Mark a package as a video call and pick Zoom. Join links
+        are on Pro. Disconnect in Held Settings and, if needed, remove Held in the Zoom App
+        Marketplace.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">How do video calls work?</h2>
-      <p>
-        Mark a package as a video call and pick Google Meet or Zoom. Connect that account in Settings. On Pro, a paid booking can get a join link in the mail and on the calendar. Free still takes in-person bookings with a deposit. Held is not Zoom and not Google. Those tools run their own calls.
-      </p>
-
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">I forgot my password</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Forgot password
+      </h2>
       <p>
         Use{" "}
         <Link href="/forgot-password" className="text-signal">
@@ -165,31 +194,29 @@ export default function HelpPage() {
         . We email a link to the address on the account.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Bank not verifying</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Bank not verifying
+      </h2>
       <p>
-        Use the same name on the Held page as on the bank account. Nigeria accounts need a matching NUBAN. If Paystack rejects the bank, wait for the error on Settings, fix the number, and save again. Write to {CONTACT.email} if it still fails after one correct save.
+        Use the same name on the Held page as on the bank account. Nigeria accounts need a
+        matching NUBAN. If Paystack rejects the bank, fix the number and save again. Write
+        to {CONTACT.email} if it still fails after one correct save.
       </p>
 
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Who is Held?</h2>
-      <p>
-        {CONTACT.legalName} makes the software. Read{" "}
-        <Link href="/about" className="text-signal">
-          About Held
-        </Link>
-        . If you booked a professional, write to them, not to us.
-      </p>
-
-      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">Still stuck</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-paper sm:text-2xl">
+        Still stuck
+      </h2>
       <p>
         Open{" "}
         <Link href="/contact" className="text-signal">
           Contact
-        </Link>
-        {" "}or write to{" "}
+        </Link>{" "}
+        or write to{" "}
         <a href={`mailto:${CONTACT.email}`} className="text-signal">
           {CONTACT.email}
         </a>
-        . {CONTACT.legalName}, RC {CONTACT.rcNumber}, {CONTACT.addressShort}. Support: {CONTACT.hours}. Use the email on your Held account if you run a page.
+        . {CONTACT.legalName}, RC {CONTACT.rcNumber}, {CONTACT.addressShort}. Support:{" "}
+        {CONTACT.hours}.
       </p>
     </LegalPage>
   );

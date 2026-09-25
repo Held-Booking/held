@@ -274,6 +274,7 @@ export function professionalServiceNode(input: {
   country: string;
   currency: string;
   packages: Array<{ name: string; price: number }>;
+  rating?: { average: number; count: number } | null;
 }) {
   const url = absUrl(`/book/${input.slug}`);
   return {
@@ -286,6 +287,17 @@ export function professionalServiceNode(input: {
     image: input.image || undefined,
     areaServed: input.country,
     parentOrganization: { "@id": `${absUrl()}/#org` },
+    ...(input.rating && input.rating.count > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: String(Math.round(input.rating.average * 10) / 10),
+            reviewCount: String(input.rating.count),
+            bestRating: "5",
+            worstRating: "1",
+          },
+        }
+      : {}),
     ...(input.packages.length > 0
       ? {
           hasOfferCatalog: {

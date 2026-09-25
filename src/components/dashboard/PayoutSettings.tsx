@@ -17,6 +17,23 @@ import type { Messages } from "@/lib/i18n";
 
 type Bank = { name: string; code: string };
 
+function SectionStatus({
+  error,
+  saved,
+  okLabel,
+}: {
+  error?: string | null;
+  saved?: boolean;
+  okLabel: string;
+}) {
+  if (!error && !saved) return null;
+  return error ? (
+    <p className="rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">{error}</p>
+  ) : (
+    <p className="rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">{okLabel}</p>
+  );
+}
+
 export function PayoutSettings({
   email,
   displayName,
@@ -94,9 +111,22 @@ export function PayoutSettings({
   const countryChoices = COUNTRIES.some((item) => item.id === country)
     ? COUNTRIES
     : [countryMeta(country), ...COUNTRIES];
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [sectionError, setSectionError] = useState<Record<string, string | null>>({});
+  const [sectionSaved, setSectionSaved] = useState<Record<string, boolean>>({});
   const [pending, startTransition] = useTransition();
+
+  function markError(section: string, message: string | null) {
+    setSectionError((prev) => ({ ...prev, [section]: message }));
+    if (message) setSectionSaved((prev) => ({ ...prev, [section]: false }));
+  }
+  function markSaved(section: string) {
+    setSectionError((prev) => ({ ...prev, [section]: null }));
+    setSectionSaved((prev) => ({ ...prev, [section]: true }));
+  }
+  function clearSection(section: string) {
+    setSectionError((prev) => ({ ...prev, [section]: null }));
+    setSectionSaved((prev) => ({ ...prev, [section]: false }));
+  }
   const [banks, setBanks] = useState<Bank[]>([]);
   const [banksLoading, setBanksLoading] = useState(paystackCountry);
   const [banksError, setBanksError] = useState<string | null>(null);
@@ -243,12 +273,11 @@ export function PayoutSettings({
         id="account"
         className={`${hideChrome ? "" : "mt-8"} scroll-mt-6 ${card}`}
         action={(formData) => {
-          setError(null);
-          setSaved(false);
+          clearSection("name");
           startTransition(async () => {
             const result = await saveDisplayName(formData);
-            if (result?.error) setError(result.error);
-            else setSaved(true);
+            if (result?.error) markError("name", result.error);
+            else markSaved("name");
           });
         }}
       >
@@ -295,28 +324,18 @@ export function PayoutSettings({
         </button>
       </form>
 
-      {error ? (
-        <p className="mt-4 rounded-xl border border-line bg-void-2 px-4 py-3 text-sm">
-          {error}
-        </p>
-      ) : null}
-      {saved ? (
-        <p className="mt-4 rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">
-          Settings saved.
-        </p>
-      ) : null}
+      <SectionStatus error={sectionError["name"]} saved={sectionSaved["name"]} okLabel="Page name saved." />
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
       <form
         className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
         action={(formData) => {
-          setError(null);
-          setSaved(false);
+          clearSection("country");
           startTransition(async () => {
             const result = await savePayout(formData);
-            if (result?.error) setError(result.error);
-            else setSaved(true);
+            if (result?.error) markError("country", result.error);
+            else markSaved("country");
           });
         }}
       >
@@ -345,18 +364,18 @@ export function PayoutSettings({
           {pending ? "Saving..." : "Save country"}
         </button>
       </form>
+      <div className="mt-4"><SectionStatus error={sectionError["country"]} saved={sectionSaved["country"]} okLabel="Country saved." /></div>
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
       <form
         className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
         action={(formData) => {
-          setError(null);
-          setSaved(false);
+          clearSection("bio");
           startTransition(async () => {
             const result = await saveBio(formData);
-            if (result?.error) setError(result.error);
-            else setSaved(true);
+            if (result?.error) markError("bio", result.error);
+            else markSaved("bio");
           });
         }}
       >
@@ -383,25 +402,25 @@ export function PayoutSettings({
           {pending ? "Saving..." : "Save intro"}
         </button>
       </form>
+      <div className="mt-4"><SectionStatus error={sectionError["bio"]} saved={sectionSaved["bio"]} okLabel="Intro saved." /></div>
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
       <form
         className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
         action={() => {
-          setError(null);
-          setSaved(false);
+          clearSection("photo");
           if (!photoReady) {
-            setError("Pick a photo to save.");
+            markError("photo", "Pick a photo to save.");
             return;
           }
           const formData = new FormData();
           formData.set("photo", photoReady);
           startTransition(async () => {
             const result = await savePhoto(formData);
-            if (result?.error) setError(result.error);
+            if (result?.error) markError("photo", result.error);
             else {
-              setSaved(true);
+              markSaved("photo");
               setPhotoUrl(URL.createObjectURL(photoReady));
               setPhotoReady(null);
             }
@@ -424,8 +443,7 @@ export function PayoutSettings({
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (!file) return;
-              setError(null);
-              setSaved(false);
+              clearSection("photo");
               startTransition(async () => {
                 try {
                   const ready = await squarePagePhoto(file);
@@ -434,7 +452,7 @@ export function PayoutSettings({
                 } catch (err) {
                   setPhotoReady(null);
                   event.target.value = "";
-                  setError(err instanceof Error ? err.message : "Could not prepare that photo.");
+                  markError("photo", err instanceof Error ? err.message : "Could not prepare that photo.");
                 }
               });
             }}
@@ -457,15 +475,14 @@ export function PayoutSettings({
               disabled={pending}
               className="min-h-12 w-full rounded-full border border-line text-sm text-paper disabled:opacity-40"
               onClick={() => {
-                setError(null);
-                setSaved(false);
+                clearSection("photo");
                 startTransition(async () => {
                   const result = await removePhoto();
-                  if (result?.error) setError(result.error);
+                  if (result?.error) markError("photo", result.error);
                   else {
                     setPhotoUrl("");
                     setPhotoReady(null);
-                    setSaved(true);
+                    markSaved("photo");
                   }
                 });
               }}
@@ -475,18 +492,18 @@ export function PayoutSettings({
           ) : null}
         </div>
       </form>
+      <div className="mt-4"><SectionStatus error={sectionError["photo"]} saved={sectionSaved["photo"]} okLabel="Photo updated." /></div>
 
       {hideChrome ? null : <div className="mt-10 h-px w-full bg-line" />}
 
       <form
         className={`${hideChrome ? "mt-4" : "mt-8"} ${card}`}
         action={(formData) => {
-          setError(null);
-          setSaved(false);
+          clearSection("whatsapp");
           startTransition(async () => {
             const result = await saveWhatsapp(formData);
-            if (result?.error) setError(result.error);
-            else setSaved(true);
+            if (result?.error) markError("whatsapp", result.error);
+            else markSaved("whatsapp");
           });
         }}
       >
@@ -513,6 +530,7 @@ export function PayoutSettings({
           {pending ? "Saving..." : "Save WhatsApp"}
         </button>
       </form>
+      <div className="mt-4"><SectionStatus error={sectionError["whatsapp"]} saved={sectionSaved["whatsapp"]} okLabel="WhatsApp saved." /></div>
       </>
       ) : null}
 
@@ -526,16 +544,16 @@ export function PayoutSettings({
       {show("bank") ? (
       <div id="bank" className="scroll-mt-6">
       {paystackCountry ? (
+        <>
         <form
           className={`${hideChrome ? "" : "mt-8"} ${card}`}
           action={(formData) => {
-            setError(null);
-            setSaved(false);
+            clearSection("bank");
             startTransition(async () => {
               const result = await saveBank(formData);
-              if (result?.error) setError(result.error);
+              if (result?.error) markError("bank", result.error);
               else {
-                setSaved(true);
+                markSaved("bank");
                 if (result.name) setVerifiedName(result.name);
               }
             });
@@ -597,12 +615,12 @@ export function PayoutSettings({
                 const form = event.currentTarget.form;
                 if (!form) return;
                 const formData = new FormData(form);
-                setError(null);
+                clearSection("bank");
                 startTransition(async () => {
                   const result = await resolveBank(formData);
                   if (result?.error) {
                     setVerifiedName("");
-                    setError(result.error);
+                    markError("bank", result.error);
                   } else {
                     setVerifiedName(result.name ?? "");
                   }
@@ -620,6 +638,8 @@ export function PayoutSettings({
             </button>
           </div>
         </form>
+        <div className="mt-4"><SectionStatus error={sectionError["bank"]} saved={sectionSaved["bank"]} okLabel="Payout bank saved." /></div>
+        </>
       ) : (
         <div className="mt-8">
           <h2 className="font-display text-xl lg:text-2xl">Payout bank</h2>
@@ -664,12 +684,12 @@ export function PayoutSettings({
               ) : null}
               <form
                 action={() => {
-                  setError(null);
+                  clearSection("google");
                   startTransition(async () => {
                     const result = await pushLastBookingToGoogle();
-                    if (result?.error) setError(result.error);
+                    if (result?.error) markError("google", result.error);
                     else if (result?.url) window.location.assign(result.url);
-                    else setSaved(true);
+                    else markSaved("google");
                   });
                 }}
               >
@@ -683,11 +703,11 @@ export function PayoutSettings({
               </form>
               <form
                 action={() => {
-                  setError(null);
+                  clearSection("google");
                   startTransition(async () => {
                     const result = await disconnectGoogle();
-                    if (result?.error) setError(result.error);
-                    else setSaved(true);
+                    if (result?.error) markError("google", result.error);
+                    else markSaved("google");
                   });
                 }}
               >
@@ -711,6 +731,7 @@ export function PayoutSettings({
         ) : (
           <p className="mt-3 text-sm text-dim">Calendar connect is not on yet.</p>
         )}
+        <div className="mt-4"><SectionStatus error={sectionError["google"]} saved={sectionSaved["google"]} okLabel="Calendar settings saved." /></div>
       </div>
 
       <div className="mt-10 h-px w-full bg-line" />
@@ -729,11 +750,11 @@ export function PayoutSettings({
             <form
               className="mt-4"
               action={() => {
-                setError(null);
+                clearSection("zoom");
                 startTransition(async () => {
                   const result = await disconnectZoom();
-                  if (result?.error) setError(result.error);
-                  else setSaved(true);
+                  if (result?.error) markError("zoom", result.error);
+                  else markSaved("zoom");
                 });
               }}
             >
@@ -758,6 +779,7 @@ export function PayoutSettings({
             Zoom connect is not on yet. Add ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET on Vercel. In the Zoom app, Redirect URL for OAuth must be exactly: {zoomRedirectUri}
           </p>
         )}
+        <div className="mt-4"><SectionStatus error={sectionError["zoom"]} saved={sectionSaved["zoom"]} okLabel="Zoom settings saved." /></div>
       </div>
       </div>
       ) : null}

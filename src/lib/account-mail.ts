@@ -8,7 +8,7 @@ function copy(kind: AccountChangeKind, detail?: string) {
   const settings = `${publicAppUrl()}/dashboard/settings?panel=login`;
   if (kind === "password") {
     return heldEmail({
-      subject: "Password changed · Held",
+      subject: "Password changed on Held",
       preview: "Your Held account password was changed. If this was not you, reset it now.",
       heading: "Password changed",
       intro: "The password on this Held account was updated successfully.",
@@ -18,7 +18,7 @@ function copy(kind: AccountChangeKind, detail?: string) {
   }
   if (kind === "bank") {
     return heldEmail({
-      subject: "Payout bank updated · Held",
+      subject: "Payout bank updated on Held",
       preview: "Client deposits will be sent to the bank account now on file.",
       heading: "Payout bank updated",
       intro: "The bank account that receives client deposits for this Held page was updated.",
@@ -31,7 +31,7 @@ function copy(kind: AccountChangeKind, detail?: string) {
     });
   }
   return heldEmail({
-    subject: "WhatsApp number updated · Held",
+    subject: "WhatsApp number updated on Held",
     preview: "Clients will see the WhatsApp number now on file.",
     heading: "WhatsApp number updated",
     intro: "The WhatsApp number on this Held page was updated.",
