@@ -127,16 +127,31 @@ export function DashRightRail({
             rail.planUrgent && "dash-trial-alert",
           )}
         >
-          <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-            <CreditCard
-              size={16}
-              weight="regular"
-              className={cn("shrink-0", rail.planUrgent ? "text-[var(--danger)]" : "text-signal")}
-            />
-            <span className={cn("min-w-0 truncate", rail.planUrgent && "dash-trial-title")}>
-              {rail.planTitle}
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+              <CreditCard
+                size={16}
+                weight="regular"
+                className={cn(
+                  "shrink-0",
+                  rail.planUrgent ? "text-[var(--danger)]" : "text-signal",
+                )}
+              />
+              <span className={cn("min-w-0 truncate", rail.planUrgent && "dash-trial-title")}>
+                {rail.planTitle}
+              </span>
+            </p>
+            <span
+              className={cn(
+                "shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
+                rail.planName === "Pro"
+                  ? "bg-signal/15 text-signal"
+                  : "bg-mist text-dim",
+              )}
+            >
+              {rail.planName}
             </span>
-          </p>
+          </div>
           <p
             className={cn(
               "mt-2 text-sm leading-relaxed break-words",
@@ -155,7 +170,7 @@ export function DashRightRail({
                 : "border border-line hover:bg-void",
             )}
           >
-            {rail.upgradeLabel}
+            {rail.planCtaLabel}
           </Link>
         </section>
       ) : null}

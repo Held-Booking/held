@@ -12,6 +12,7 @@ import { NOINDEX } from "@/lib/seo";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isMissingSchema } from "@/lib/supabase/errors";
 import { loadVendor, requireVendor } from "@/lib/supabase/vendor";
+import { effectivePlanTier } from "@/lib/plan";
 import { shouldAskHeldReview } from "@/lib/reviews";
 import { getDashTheme } from "@/lib/theme-server";
 import { redirect } from "next/navigation";
@@ -95,6 +96,15 @@ export default async function DashboardLayout({
     billing: t.dash.billing,
   };
 
+  const planName =
+    effectivePlanTier({
+      plan_status: vendor.profile.plan_status,
+      plan_expires_at: vendor.profile.plan_expires_at,
+      plan_tier: vendor.profile.plan_tier,
+    }) === "pro"
+      ? ("Pro" as const)
+      : ("Free" as const);
+
   return (
     <DashboardShell
       lang={lang}
@@ -103,6 +113,7 @@ export default async function DashboardLayout({
       photoUrl={vendor.profile.logo_url}
       pageHref={`/book/${vendor.profile.slug}`}
       theme={theme}
+      planName={planName}
       railSlot={
         <Suspense fallback={<RailFallback />}>
           <DashRailSlot
