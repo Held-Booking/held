@@ -1,5 +1,5 @@
 import { writeFileSync, mkdirSync } from "node:fs";
-import { heldEmail, welcomeMail } from "../src/lib/email.ts";
+import { heldEmail, welcomeMail } from "../src/lib/email";
 
 mkdirSync("/opt/cursor/artifacts/email-previews", { recursive: true });
 
