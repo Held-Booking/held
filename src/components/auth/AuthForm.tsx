@@ -27,13 +27,15 @@ export function AuthForm({
   copy?: Messages["auth"];
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [googleFail, setGoogleFail] = useState(false);
+  const [authNotice, setAuthNotice] = useState<
+    "google" | "confirm" | "link" | null
+  >(null);
   const [confirm, setConfirm] = useState(false);
   const [pending, startTransition] = useTransition();
   const ready = isSupabaseConfigured();
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("auth");
-    setGoogleFail(q === "google");
+    if (q === "google" || q === "confirm" || q === "link") setAuthNotice(q);
   }, []);
   const title =
     mode === "signup"
@@ -77,10 +79,24 @@ export function AuthForm({
             </p>
           ) : null}
 
-          {googleFail ? (
+          {authNotice === "google" ? (
             <p className="mt-6 rounded-xl border border-line bg-void px-4 py-3 text-sm text-paper">
               {copy?.googleFail ??
                 "Google did not finish. Use email and a password, or try Google again."}
+            </p>
+          ) : null}
+
+          {authNotice === "confirm" ? (
+            <p className="mt-6 rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm text-paper">
+              {copy?.confirmLinkFail ??
+                "Your email is ready. That confirmation link already finished or expired. Log in with the email and password you used to sign up."}
+            </p>
+          ) : null}
+
+          {authNotice === "link" ? (
+            <p className="mt-6 rounded-xl border border-line bg-void px-4 py-3 text-sm text-paper">
+              {copy?.authLinkFail ??
+                "That sign-in link did not finish. Log in with your email and password."}
             </p>
           ) : null}
 

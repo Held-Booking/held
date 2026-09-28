@@ -362,8 +362,12 @@ const en = {
     newHere: "New here? Get your booking page",
     google: "Continue with Google",
     or: "or",
-    googleFail:
+        googleFail:
       "Google did not finish. Use email and a password, or try Google again.",
+    confirmLinkFail:
+      "Your email is ready. That confirmation link already finished or expired. Log in with the email and password you used to sign up.",
+    authLinkFail:
+      "That sign-in link did not finish. Log in with your email and password.",
     holdOn: "Hold on...",
     agree: "By creating a page you agree to",
     terms: "Terms",
@@ -833,8 +837,12 @@ const fr: typeof en = {
     newHere: "Nouveau ? Créer votre page",
     google: "Continuer avec Google",
     or: "ou",
-    googleFail:
-      "Google n’a pas abouti. Utilisez l’e-mail et un mot de passe, ou réessayez Google.",
+        googleFail:
+      "Google n’a pas terminé. Utilisez l’e-mail et un mot de passe, ou réessayez Google.",
+    confirmLinkFail:
+      "Votre e-mail est prêt. Ce lien de confirmation est déjà utilisé ou a expiré. Connectez-vous avec l’e-mail et le mot de passe de l’inscription.",
+    authLinkFail:
+      "Ce lien de connexion n’a pas abouti. Connectez-vous avec votre e-mail et votre mot de passe.",
     holdOn: "Un instant...",
     agree: "En créant une page, vous acceptez les",
     terms: "Conditions",
@@ -1302,8 +1310,12 @@ const es: typeof en = {
     newHere: "¿Nuevo? Crea tu página de reservas",
     google: "Continuar con Google",
     or: "o",
-    googleFail:
-      "Google no terminó. Usa el correo y una contraseña, o vuelve a intentar con Google.",
+        googleFail:
+      "Google no terminó. Usa el correo y una contraseña, o prueba Google otra vez.",
+    confirmLinkFail:
+      "Tu correo ya está listo. Ese enlace de confirmación ya se usó o caducó. Inicia sesión con el correo y la contraseña del registro.",
+    authLinkFail:
+      "Ese enlace de acceso no terminó. Inicia sesión con tu correo y contraseña.",
     holdOn: "Un momento...",
     agree: "Al crear una página aceptas los",
     terms: "Términos",
@@ -1771,8 +1783,12 @@ const pt: typeof en = {
     newHere: "Novo por aqui? Crie a sua página de reservas",
     google: "Continuar com o Google",
     or: "ou",
-    googleFail:
-      "O Google não concluiu. Use o e-mail e uma palavra-passe, ou tente o Google outra vez.",
+        googleFail:
+      "O Google não terminou. Use o e-mail e uma palavra-passe, ou tente o Google outra vez.",
+    confirmLinkFail:
+      "O seu e-mail está pronto. Esse link de confirmação já foi usado ou expirou. Entre com o e-mail e a palavra-passe do registo.",
+    authLinkFail:
+      "Esse link de entrada não terminou. Entre com o seu e-mail e palavra-passe.",
     holdOn: "Um momento...",
     agree: "Ao criar uma página aceita os",
     terms: "Termos",
@@ -2240,8 +2256,12 @@ const de: typeof en = {
     newHere: "Neu hier? Buchungsseite erstellen",
     google: "Mit Google fortfahren",
     or: "oder",
-    googleFail:
+        googleFail:
       "Google ist nicht durchgelaufen. Nutzen Sie E-Mail und Passwort, oder versuchen Sie Google erneut.",
+    confirmLinkFail:
+      "Ihre E-Mail ist bereit. Dieser Bestätigungslink wurde schon genutzt oder ist abgelaufen. Melden Sie sich mit E-Mail und Passwort der Anmeldung an.",
+    authLinkFail:
+      "Dieser Anmeldelink ist nicht durchgelaufen. Melden Sie sich mit E-Mail und Passwort an.",
     holdOn: "Einen Moment...",
     agree: "Mit dem Anlegen akzeptieren Sie die",
     terms: "Bedingungen",
@@ -2709,8 +2729,12 @@ const ar: typeof en = {
     newHere: "جديد هنا؟ احصل على صفحة الحجز",
     google: "المتابعة عبر غوغل",
     or: "أو",
-    googleFail:
-      "لم يكتمل غوغل. استخدم البريد وكلمة المرور، أو أعد المحاولة بغوغل.",
+        googleFail:
+      "لم يكتمل Google. استخدم البريد وكلمة المرور، أو أعد محاولة Google.",
+    confirmLinkFail:
+      "بريدك جاهز. رابط التأكيد هذا استُخدم أو انتهت صلاحيته. سجّل الدخول بالبريد وكلمة المرور اللذين استخدمتهما عند التسجيل.",
+    authLinkFail:
+      "رابط الدخول لم يكتمل. سجّل الدخول ببريدك وكلمة المرور.",
     holdOn: "لحظة...",
     agree: "بإنشاء صفحة توافق على",
     terms: "الشروط",
@@ -3176,8 +3200,12 @@ const zh: typeof en = {
     newHere: "新来的？获取你的预约页",
     google: "使用 Google 继续",
     or: "或",
-    googleFail:
+        googleFail:
       "Google 未完成。请用邮箱和密码，或再试一次 Google。",
+    confirmLinkFail:
+      "你的邮箱已就绪。该确认链接已用过或已过期。请用注册时的邮箱和密码登录。",
+    authLinkFail:
+      "该登录链接未完成。请用邮箱和密码登录。",
     holdOn: "请稍候...",
     agree: "创建页面即表示同意",
     terms: "条款",
