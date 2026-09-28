@@ -2,7 +2,7 @@ import { cache } from "react";
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import { pagePathLabel } from "@/lib/page-url";
 import { publicAppUrl } from "@/lib/origin";
-import { planDaysLeft, planIsLive } from "@/lib/plan";
+import { effectivePlanTier, planDaysLeft, planIsLive } from "@/lib/plan";
 import { requireVendor, type VendorProfile } from "@/lib/supabase/vendor";
 import { verifiedTotpFactor } from "@/lib/mfa";
 import { formatWhen } from "@/lib/when";
@@ -36,8 +36,10 @@ export type DashRailModel = {
   steps: DashRailStep[];
   next: { name: string; detail: string } | null;
   planTitle: string;
+  planName: "Free" | "Pro";
   planBody: string | null;
   planUrgent: boolean;
+  planCtaLabel: string;
 };
 
 type Db = Awaited<ReturnType<typeof requireVendor>>["supabase"];
@@ -153,23 +155,27 @@ export const loadDashRail = cache(async function loadDashRail({
 
   const live = planIsLive(profile.plan_expires_at);
   const daysLeft = planDaysLeft(profile.plan_expires_at);
-  const tier = profile.plan_tier === "pro" || profile.plan_tier === "growth" || profile.plan_tier === "starter"
-    ? "pro"
-    : "free";
-  const paid =
-    profile.plan_status === "active" || profile.plan_status === "canceled";
+  const commercial = effectivePlanTier({
+    plan_status: profile.plan_status,
+    plan_expires_at: profile.plan_expires_at,
+    plan_tier: profile.plan_tier,
+  });
+  const planName: "Free" | "Pro" = commercial === "pro" ? "Pro" : "Free";
   let planBody: string | null = null;
-  if (tier === "pro" && paid && live) {
-    planBody = `You're on Pro. $12/month. 0% Held fee.${
+  if (planName === "Pro") {
+    const interval =
+      profile.plan_interval === "yearly" ? "$99/year" : "$12/month";
+    planBody = `You are on Pro (${interval}). 0% Held fee on successful payments.${
       profile.plan_status === "canceled"
         ? ` After ${daysLeft} day${daysLeft === 1 ? "" : "s"}, Free (5% Held fee) applies to new payments.`
         : ""
     }`;
   } else if (profile.plan_status === "past_due") {
-    planBody = "Pro payment failed. You're on Free: 5% Held fee on successful payments.";
+    planBody =
+      "Pro payment failed. You are on Free: 5% Held fee on successful payments.";
   } else {
     planBody =
-      "You're on Free. 5% Held fee on successful payments. Upgrade to Pro for $12/month and 0% Held fee.";
+      "You are on Free. 5% Held fee on successful payments. Upgrade to Pro for $12/month and 0% Held fee.";
   }
 
   return {
@@ -199,8 +205,15 @@ export const loadDashRail = cache(async function loadDashRail({
           detail: `${nextName ?? "Package"} · ${formatWhen(nextBooking.starts_at as string, timezone)}`,
         }
       : null,
-    planTitle: labels.billing,
+    planTitle: `Plan: ${planName}`,
+    planName,
     planBody,
-    planUrgent: profile.plan_status === "past_due" || (tier === "pro" && profile.plan_status === "canceled" && live && daysLeft <= 7),
+    planUrgent:
+      profile.plan_status === "past_due" ||
+      (planName === "Pro" &&
+        profile.plan_status === "canceled" &&
+        live &&
+        daysLeft <= 7),
+    planCtaLabel: planName === "Pro" ? "Manage plan" : labels.upgrade,
   };
 });

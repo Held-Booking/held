@@ -56,6 +56,7 @@ export function DashboardShell({
   photoUrl,
   pageHref,
   theme,
+  planName = null,
   railSlot = null,
   children,
 }: {
@@ -65,6 +66,8 @@ export function DashboardShell({
   photoUrl?: string | null;
   pageHref: string;
   theme: DashTheme;
+  /** Current commercial plan shown next to the account name. */
+  planName?: "Free" | "Pro" | null;
   /** Server-streamed right rail (Suspense-friendly). */
   railSlot?: React.ReactNode;
   children: React.ReactNode;
@@ -143,6 +146,22 @@ export function DashboardShell({
     </nav>
   );
 
+  const planBadge = planName ? (
+    <Link
+      href="/dashboard/billing"
+      onClick={closeMenu}
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
+        planName === "Pro"
+          ? "bg-signal/15 text-signal hover:bg-signal/25"
+          : "bg-mist text-dim hover:bg-line/60",
+      )}
+      title="View plan and billing"
+    >
+      {planName}
+    </Link>
+  ) : null;
+
   const account = (
     <div className="space-y-2">
       <a
@@ -156,7 +175,10 @@ export function DashboardShell({
       </a>
       <div className="flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1.5">
         <DashAvatar name={displayName} photoUrl={photoUrl} />
-        <p className="min-w-0 flex-1 truncate text-sm font-medium leading-5">{displayName}</p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium leading-5">{displayName}</p>
+          {planBadge ? <div className="mt-1">{planBadge}</div> : null}
+        </div>
       </div>
       <SignOutButton
         label={labels.logout}
@@ -177,16 +199,19 @@ export function DashboardShell({
         <Link href="/dashboard" className="inline-flex min-w-0 items-center">
           <BrandWordmark className="text-[1.25rem] sm:text-[1.35rem]" />
         </Link>
-        <button
-          type="button"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-paper hover:bg-void"
-          aria-expanded={open}
-          aria-controls={panelId}
-          aria-label={open ? labels.close : labels.menu}
-          onClick={() => setOpen(true)}
-        >
-          <List size={20} weight="regular" />
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {planBadge}
+          <button
+            type="button"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-paper hover:bg-void"
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-label={open ? labels.close : labels.menu}
+            onClick={() => setOpen(true)}
+          >
+            <List size={20} weight="regular" />
+          </button>
+        </div>
       </header>
 
       {open ? (
