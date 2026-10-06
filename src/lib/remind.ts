@@ -127,8 +127,10 @@ async function pingClient(input: {
 
 export async function sendUpcomingReminders() {
   const admin = createAdminSupabase();
-  const from = new Date(Date.now() + 18 * HOUR).toISOString();
-  const to = new Date(Date.now() + 42 * HOUR).toISOString();
+  // Daily cron (Vercel Hobby allows once/day). Wide window so each booking
+  // is eligible on at least one run; reminder_sent_at prevents duplicates.
+  const from = new Date(Date.now() + 12 * HOUR).toISOString();
+  const to = new Date(Date.now() + 60 * HOUR).toISOString();
 
   const { data, error } = await admin
     .from("bookings")
