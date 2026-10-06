@@ -2,7 +2,7 @@ export const BRAND = {
   name: "Held",
   tagline: "Hold the date.",
   description:
-    "Booking software for professionals. Clients choose a service, pick a time, and pay a deposit so the date is actually booked. Free is $0/month with a 5% Held fee on successful payments. Pro is $12/month or $99/year with a 0% Held fee. Payment processor fees are separate.",
+    "Booking software for professionals. Clients choose a package, pick a date, and pay a deposit. Free is $0/month with a 5% Held fee. Pro is $12/month or $99/year with a 0% Held fee. Processor fees are separate.",
 } as const;
 
 export const BRAND_ALIASES = [

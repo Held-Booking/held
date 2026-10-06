@@ -11,6 +11,7 @@ import { IntakeFieldsEditor } from "@/components/dashboard/IntakeFieldsEditor";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
 import { CURRENCIES } from "@/lib/gateways";
 import type { IntakeField } from "@/lib/intake";
+import type { ListingKind } from "@/lib/listing-kind";
 import type { MeetingKind } from "@/lib/meeting-kind";
 import { meetingPlace } from "@/lib/meeting-kind";
 import {
@@ -42,6 +43,7 @@ export type PackageRow = {
   location: string;
   sessionCount: number;
   categoryId: string | null;
+  listingKind: ListingKind;
   intake: IntakeField[];
   meetingKind: MeetingKind | null;
   repeatKind: RepeatKind | null;
@@ -83,6 +85,7 @@ export function PackageEditor({
   const [currencyCode, setCurrencyCode] = useState(currency);
   const [virtual, setVirtual] = useState(false);
   const [repeating, setRepeating] = useState(false);
+  const [listingKind, setListingKind] = useState<ListingKind>("appointment");
   const draft = editing ?? seed;
 
   useEffect(() => {
@@ -96,6 +99,7 @@ export function PackageEditor({
     setSeed(null);
     setVirtual(false);
     setRepeating(false);
+    setListingKind("appointment");
   }
 
   function pickTemplate(id: PackageTemplateId) {
@@ -107,6 +111,7 @@ export function PackageEditor({
     setDurationMin(next.durationMin);
     setVirtual(next.virtual);
     setRepeating(next.repeating);
+    setListingKind(next.listingKind);
     setFormKey((n) => n + 1);
     document.getElementById("new-package")?.scrollIntoView({ behavior: "smooth" });
   }
@@ -115,7 +120,7 @@ export function PackageEditor({
     <div>
       <DashPageHeader
         title={terms.packages}
-        description={`Name it how you sell it. Any price, any length, any deposit share.`}
+        description="Name it how you sell it. Mark each as an appointment (timed slot) or a service (deliverable with a booked date). Clients see those lists on your page."
         actions={
           <>
             <Link
@@ -168,6 +173,7 @@ export function PackageEditor({
                       setSeed(null);
                       setEditing(item);
                       setDurationMin(item.durationMin);
+                      setListingKind(item.listingKind);
                       setVirtual(Boolean(item.meetingKind));
                       setRepeating(
                         isRepeating(item.repeatKind, item.repeatCount),
@@ -198,6 +204,8 @@ export function PackageEditor({
                 </div>
               </div>
               <p className="mt-1 text-sm leading-5 text-dim">
+                {item.listingKind === "service" ? "Service" : "Appointment"}
+                <span className="px-1.5 text-dim/50">·</span>
                 {(() => {
                   const cat = categories.find((c) => c.id === item.categoryId);
                   if (!cat) return null;
@@ -297,6 +305,56 @@ export function PackageEditor({
           {editing ? `Edit ${terms.package.toLowerCase()}` : terms.create}
         </p>
         {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
+        <fieldset className="space-y-2">
+          <legend className="text-sm text-dim">Listing type</legend>
+          <p className="text-xs text-dim">
+            Appointments are timed slots. Services are deliverables or jobs with
+            a booked date. Same deposit flow either way.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                {
+                  id: "appointment" as const,
+                  title: "Appointment",
+                  hint: "Lessons, consults, cuts: a timed slot.",
+                },
+                {
+                  id: "service" as const,
+                  title: "Service",
+                  hint: "Shoots, builds, fittings: a date for the work.",
+                },
+              ] as const
+            ).map((option) => {
+              const on = listingKind === option.id;
+              return (
+                <label
+                  key={option.id}
+                  className={`cursor-pointer rounded-xl border px-3 py-3 ${
+                    on
+                      ? "border-signal/50 bg-signal/10"
+                      : "border-line bg-void"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="listingKind"
+                    value={option.id}
+                    checked={on}
+                    onChange={() => setListingKind(option.id)}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-medium text-paper">
+                    {option.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-dim">
+                    {option.hint}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
         <label className="block text-sm text-dim">
           Name
           <input
@@ -538,7 +596,7 @@ export function PackageEditor({
               step={1}
               inputMode="numeric"
               defaultValue={editing?.depositShortLeadPercent ?? ""}
-              placeholder="—"
+              placeholder="-"
               className={`${field} px-2 text-center`}
             />
           </label>
@@ -566,7 +624,7 @@ export function PackageEditor({
               step={1}
               inputMode="numeric"
               defaultValue={editing?.depositReturningPercent ?? ""}
-              placeholder="—"
+              placeholder="-"
               className={`${field} px-2 text-center`}
             />
           </label>
@@ -580,7 +638,7 @@ export function PackageEditor({
               step={1}
               inputMode="numeric"
               defaultValue={editing?.depositPeakPercent ?? ""}
-              placeholder="—"
+              placeholder="-"
               className={`${field} px-2 text-center`}
             />
           </label>

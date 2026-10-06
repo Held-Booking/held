@@ -29,7 +29,7 @@ export default async function BillingPage() {
         day: "numeric",
         year: "numeric",
       })
-    : "—";
+    : "-";
 
   let freeFeesThisMonthCents: number | null = null;
   let feeCurrency: string | null = null;

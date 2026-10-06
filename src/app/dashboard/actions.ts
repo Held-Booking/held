@@ -46,6 +46,7 @@ import {
   QUOTE_MAX,
 } from "@/lib/storefront";
 import { intakeFieldsFromForm } from "@/lib/intake";
+import { parseListingKind } from "@/lib/listing-kind";
 import { parseMeetingKind } from "@/lib/meeting-kind";
 import { timeToMinutes } from "@/lib/schedule";
 import {
@@ -125,6 +126,7 @@ function packageFields(formData: FormData) {
   const repeatCount = repeating ? parseRepeatCount(formData.get("repeatCount")) : 1;
   const sessionCount = repeating ? 1 : Number(formData.get("sessionCount") ?? 1);
   const categoryId = String(formData.get("categoryId") ?? "").trim();
+  const listingKind = parseListingKind(formData.get("listingKind"));
   const currency = String(formData.get("currency") ?? "").trim().toUpperCase();
   const intake = intakeFieldsFromForm(
     String(formData.get("intakeFields") ?? ""),
@@ -189,6 +191,7 @@ function packageFields(formData: FormData) {
       repeat_count: isRepeating(repeatKind, repeatCount) ? repeatCount : 1,
       session_count: sessionCount,
       category_id: categoryId || null,
+      listing_kind: listingKind,
       intake_fields: intake.fields,
       active: true,
     },
@@ -244,6 +247,11 @@ async function writeService(
     if (!result.error) return { error: null as string | null };
     last = result.error.message;
     const lower = last.toLowerCase();
+    // listing_kind must not be dropped silently: vendors would lose appointment
+    // vs service labels. Surface the migration hint instead.
+    if (lower.includes("listing_kind")) {
+      return { error: dbErrorMessage(last) };
+    }
     const next =
       droppable.find((key) => key in payload && lower.includes(key)) ??
       droppable.find((key) => key in payload);

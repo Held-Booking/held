@@ -238,7 +238,7 @@ export async function verifyMfaRecovery(formData: FormData): Promise<Ok> {
     );
     return {
       error:
-        "Could not turn off the authenticator app. Try again. If you stay locked out, contact support — that recovery code was used.",
+        "Could not turn off the authenticator app. Try again. If you stay locked out, contact support. That recovery code was used.",
     };
   }
   await clearRecoveryCodes(user.id);

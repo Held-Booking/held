@@ -55,20 +55,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "This hold is no longer open." }, { status: 409 });
   }
   if (!holdIsLive(booking.hold_until as string | null, booking.created_at as string)) {
-    const token = booking.hold_token as string | null;
-    if (token) {
-      await admin
-        .from("bookings")
-        .update({ status: "cancelled" })
-        .eq("hold_token", token)
-        .eq("status", "pending");
-    } else {
-      await admin
-        .from("bookings")
-        .update({ status: "cancelled" })
-        .eq("id", bookingId)
-        .eq("status", "pending");
-    }
+    // Do not cancel here. An in-flight Paystack charge (especially bank
+    // transfer) can still settle after the on-page hold ends; fulfillment
+    // confirms when the slot is free. Expired pending holds already stop
+    // blocking new bookings via holdIsLive checks.
     return NextResponse.json(
       { error: "This hold ended. Pick the time again." },
       { status: 410 },

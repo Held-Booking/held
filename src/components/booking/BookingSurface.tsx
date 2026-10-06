@@ -17,6 +17,7 @@ import type { TimeSlot } from "@/lib/slots";
 import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import type { Locale, Messages } from "@/lib/i18n";
 import { fill } from "@/lib/i18n";
+import type { ListingKind } from "@/lib/listing-kind";
 import { meetingPlace } from "@/lib/meeting-kind";
 import { moneyLabel, type ClientQuote } from "@/lib/fx";
 import { isRepeating, type RepeatKind } from "@/lib/series-kind";
@@ -59,6 +60,7 @@ export function BookingSurface({
 }) {
   const storefront = normalizeStorefront(page.storefront);
   const [pkg, setPkg] = useState(initialPkg || page.packages[0]?.id || "");
+  const [mode, setMode] = useState<"all" | ListingKind>("all");
   const [cat, setCat] = useState("all");
   const [day, setDay] = useState(initialDate || page.days[0]?.id || "");
   const [slot, setSlot] = useState("");
@@ -116,40 +118,75 @@ export function BookingSurface({
     () => page.packages.find((item) => item.id === pkg) ?? page.packages[0],
     [pkg, page.packages],
   );
+  const hasModes = useMemo(() => {
+    let appointments = 0;
+    let services = 0;
+    for (const item of page.packages) {
+      if (item.listingKind === "service") services += 1;
+      else appointments += 1;
+    }
+    return appointments > 0 && services > 0;
+  }, [page.packages]);
+  const listingTabs = useMemo(() => {
+    if (!hasModes) return [];
+    return [
+      { id: "all" as const, label: copy.allPackages },
+      { id: "appointment" as const, label: copy.appointments },
+      { id: "service" as const, label: copy.services },
+    ];
+  }, [copy.allPackages, copy.appointments, copy.services, hasModes]);
+  const modePackages = useMemo(() => {
+    if (!hasModes || mode === "all") return page.packages;
+    return page.packages.filter((item) => item.listingKind === mode);
+  }, [hasModes, mode, page.packages]);
   const hasCats = page.categories.length > 0;
   const uncategorized = useMemo(
-    () => page.packages.filter((item) => !item.categoryId),
-    [page.packages],
+    () => modePackages.filter((item) => !item.categoryId),
+    [modePackages],
   );
   const categoryTabs = useMemo(() => {
     if (!hasCats) return [];
+    const used = new Set(
+      modePackages
+        .map((item) => item.categoryId)
+        .filter((id): id is string => Boolean(id)),
+    );
     const items = [
       { id: "all", label: copy.allPackages },
-      ...page.categories.map((item) => ({
-        id: item.id,
-        label: `${item.icon ? `${item.icon} ` : ""}${item.name}`,
-      })),
+      ...page.categories
+        .filter((item) => used.has(item.id))
+        .map((item) => ({
+          id: item.id,
+          label: `${item.icon ? `${item.icon} ` : ""}${item.name}`,
+        })),
     ];
     if (uncategorized.length) {
       items.push({ id: "other", label: copy.otherPackages });
     }
-    return items;
-  }, [copy.allPackages, copy.otherPackages, hasCats, page.categories, uncategorized.length]);
+    return items.length > 1 ? items : [];
+  }, [
+    copy.allPackages,
+    copy.otherPackages,
+    hasCats,
+    modePackages,
+    page.categories,
+    uncategorized.length,
+  ]);
   const packageGroups = useMemo(() => {
-    if (!hasCats || cat !== "all") {
+    if (!hasCats || cat !== "all" || categoryTabs.length === 0) {
       const items =
-        !hasCats || cat === "all"
-          ? page.packages
+        !hasCats || cat === "all" || categoryTabs.length === 0
+          ? modePackages
           : cat === "other"
             ? uncategorized
-            : page.packages.filter((item) => item.categoryId === cat);
+            : modePackages.filter((item) => item.categoryId === cat);
       return [{ id: "flat", title: null as string | null, items }];
     }
     const blocks = page.categories
       .map((item) => ({
         id: item.id,
         title: `${item.icon ? `${item.icon} ` : ""}${item.name}`,
-        items: page.packages.filter((pack) => pack.categoryId === item.id),
+        items: modePackages.filter((pack) => pack.categoryId === item.id),
       }))
       .filter((block) => block.items.length > 0);
     if (uncategorized.length) {
@@ -160,7 +197,15 @@ export function BookingSurface({
       });
     }
     return blocks;
-  }, [cat, copy.otherPackages, hasCats, page.categories, page.packages, uncategorized]);
+  }, [
+    cat,
+    categoryTabs.length,
+    copy.otherPackages,
+    hasCats,
+    modePackages,
+    page.categories,
+    uncategorized,
+  ]);
 
   useEffect(() => {
     const ids = packageGroups.flatMap((block) => block.items.map((item) => item.id));
@@ -632,6 +677,30 @@ export function BookingSurface({
                     <p className={emptyPanel}>{copy.noPackages}</p>
                   ) : (
                     <>
+                      {listingTabs.length > 0 ? (
+                        <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                          {listingTabs.map((item) => {
+                            const on = item.id === mode;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  if (hold) return;
+                                  setMode(item.id);
+                                  setCat("all");
+                                }}
+                                className={cn(
+                                  "min-h-10 shrink-0 rounded-full px-3.5 text-sm font-medium",
+                                  on ? choiceOn : choiceIdle,
+                                )}
+                              >
+                                {item.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
                       {categoryTabs.length > 0 ? (
                         <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                           {categoryTabs.map((item) => {

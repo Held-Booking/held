@@ -18,7 +18,7 @@ export default function GlobalError({
           <BrandWordmark className="text-3xl sm:text-4xl" />
           <h1 className="mt-6 font-display text-2xl sm:text-3xl">Something went wrong</h1>
           <p className="mt-3 text-sm leading-relaxed text-dim sm:text-base">
-            This page hit a snag. Your booking page may still be open — try refreshing once.
+            This page hit a snag. Your booking page may still be open. Try refreshing once.
           </p>
           {error.digest ? (
             <p className="mt-2 text-xs text-dim/70">Ref {error.digest}</p>

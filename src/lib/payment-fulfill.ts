@@ -148,7 +148,9 @@ export async function fulfillPayment(input: {
     if (existing) return { ok: true as const };
   }
 
-  if (booking.status !== "pending") {
+  // Pending is normal. Cancelled can still be recovered when Paystack settles
+  // after the on-page hold ended (bank transfer / late webhook).
+  if (booking.status !== "pending" && booking.status !== "cancelled") {
     securityLog(
       "fulfill_reject_status",
       { bookingId: input.bookingId, status: booking.status },
@@ -162,7 +164,7 @@ export async function fulfillPayment(input: {
 
   if (!holdIsLive(booking.hold_until, booking.created_at)) {
     // Paystack may settle after the on-page hold ends (bank transfer). Money
-    // already cleared — keep the pending row and confirm if the slot is free.
+    // already cleared. Keep the row and confirm if the slot is free.
     securityLog(
       "fulfill_expired_hold_after_pay",
       { bookingId: input.bookingId },
@@ -267,12 +269,12 @@ export async function fulfillPayment(input: {
       .from("bookings")
       .update({ status: "confirmed" })
       .eq("id", id)
-      .eq("status", "pending")
+      .in("status", ["pending", "cancelled"])
       .select("id")
       .maybeSingle();
     if (error) return { ok: false as const, error: error.message };
     if (!updated) {
-      // Already confirmed in a prior attempt — continue.
+      // Already confirmed in a prior attempt. Continue.
       const { data: already } = await admin
         .from("bookings")
         .select("id, status")

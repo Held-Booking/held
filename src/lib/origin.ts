@@ -78,9 +78,18 @@ export async function appOrigin() {
 
 function isTrustedAppHost(hostname: string) {
   if (hostname === "localhost" || hostname.startsWith("127.")) return true;
-  if (hostname === "bookheld.app" || hostname === "www.bookheld.app") return true;
+  if (hostname === "bookheld.app" || hostname.endsWith(".bookheld.app")) {
+    return true;
+  }
+  if (hostname === "held.app" || hostname.endsWith(".held.app")) return true;
   if (hostname.endsWith(".vercel.app") && process.env.VERCEL_ENV === "preview") {
     return true;
+  }
+  try {
+    const configured = process.env.NEXT_PUBLIC_APP_URL;
+    if (configured && new URL(configured).hostname === hostname) return true;
+  } catch {
+    // ignore
   }
   return false;
 }

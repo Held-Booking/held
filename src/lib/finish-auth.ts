@@ -15,6 +15,14 @@ const OTP_TYPES = new Set<string>([
   "email_change",
 ]);
 
+const EMAIL_TYPES = new Set<string>([
+  "signup",
+  "invite",
+  "magiclink",
+  "email",
+  "email_change",
+]);
+
 function safeNext(value: string | null, fallback: string) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return fallback;
   return value;
@@ -23,6 +31,19 @@ function safeNext(value: string | null, fallback: string) {
 function nextForType(type: string | null, requested: string | null, fallback: string) {
   if (type === "recovery") return "/auth/update-password";
   return safeNext(requested, fallback);
+}
+
+function looksLikeEmailAuthError(error: string, errorCode: string | null) {
+  const blob = `${error} ${errorCode ?? ""}`.toLowerCase();
+  return (
+    blob.includes("otp") ||
+    blob.includes("email") ||
+    blob.includes("confirm") ||
+    blob.includes("signup") ||
+    blob.includes("token") ||
+    blob.includes("expired") ||
+    blob.includes("flow_state")
+  );
 }
 
 export async function finishAuthCallback(
@@ -56,10 +77,13 @@ export async function finishAuthCallback(
     return applyCookies(NextResponse.redirect(`${origin}${path}`));
   }
 
-  function googleFailPath() {
+  /** GoogleSignup alone sets held_auth_from before OAuth. */
+  const googleIntent = Boolean(cookieStore.get("held_auth_from")?.value);
+
+  function authPage(kind: "google" | "confirm" | "link") {
     const from = cookieStore.get("held_auth_from")?.value ?? "";
     const page = from === "/signup" || from === "signup" ? "/signup" : "/login";
-    return `${page}?auth=google`;
+    return `${page}?auth=${kind}`;
   }
 
   if (!isSupabaseConfigured()) {
@@ -89,11 +113,16 @@ export async function finishAuthCallback(
     },
   );
 
-  const oauthError =
-    url.searchParams.get("error") ?? url.searchParams.get("error_code");
-  if (oauthError) {
-    console.error("Google sign-in returned", oauthError);
-    return fail(googleFailPath());
+  const oauthError = url.searchParams.get("error");
+  const errorCode = url.searchParams.get("error_code");
+  if (oauthError || errorCode) {
+    const detail = `${oauthError ?? ""} ${errorCode ?? ""}`.trim();
+    if (googleIntent && !looksLikeEmailAuthError(oauthError ?? "", errorCode)) {
+      console.error("Google sign-in returned", detail);
+      return fail(authPage("google"));
+    }
+    console.error("Email auth link returned", detail);
+    return fail(authPage("confirm"));
   }
 
   const code = url.searchParams.get("code");
@@ -109,13 +138,17 @@ export async function finishAuthCallback(
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       console.error("Auth code exchange failed", error.message);
-      const dest =
-        type === "recovery" || next === "/auth/update-password"
-          ? "/forgot-password"
-          : type
-            ? "/login"
-            : googleFailPath();
-      return fail(dest);
+      if (type === "recovery" || next === "/auth/update-password") {
+        return fail("/forgot-password");
+      }
+      if (type && EMAIL_TYPES.has(type)) {
+        return fail(authPage("confirm"));
+      }
+      if (googleIntent) {
+        return fail(authPage("google"));
+      }
+      // Email confirm PKCE often has code without type.
+      return fail(authPage("confirm"));
     }
   } else if (tokenHash && type && OTP_TYPES.has(type)) {
     const { error } = await supabase.auth.verifyOtp({
@@ -123,11 +156,13 @@ export async function finishAuthCallback(
       token_hash: tokenHash,
     });
     if (error) {
-      const dest = type === "recovery" ? "/forgot-password" : "/login";
+      const dest =
+        type === "recovery" ? "/forgot-password" : authPage("confirm");
       return fail(dest);
     }
   } else {
-    return fail(type === "recovery" ? "/forgot-password" : googleFailPath());
+    if (type === "recovery") return fail("/forgot-password");
+    return fail(googleIntent ? authPage("google") : authPage("link"));
   }
 
   if (type === "recovery" || next === "/auth/update-password") {
@@ -138,7 +173,7 @@ export async function finishAuthCallback(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return fail(googleFailPath());
+    return fail(googleIntent ? authPage("google") : authPage("confirm"));
   }
 
   try {

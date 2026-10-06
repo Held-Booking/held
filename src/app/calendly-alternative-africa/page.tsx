@@ -16,7 +16,7 @@ const MARKETS =
 export const metadata: Metadata = pageMeta({
   title: "Calendly Alternative in Africa with Deposits | Held",
   description:
-    "Looking for a Calendly alternative in Africa? Held adds a booking deposit via Paystack so the date is actually held — not just scheduled. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Processor fees are separate.",
+    "Looking for a Calendly alternative in Africa? Held adds a booking deposit via Paystack so the date is actually held, not just scheduled. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Processor fees are separate.",
   path: "/calendly-alternative-africa",
   absoluteTitle: true,
 });
@@ -82,7 +82,7 @@ export default function CalendlyAlternativeAfricaPage() {
             alternative
           </p>
           <h1 className="mt-3 font-display text-3xl sm:text-6xl">
-            Calendly alternative in Africa — with a deposit
+            Calendly alternative in Africa with a deposit
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-dim sm:text-lg">
             Scheduling alone is not enough when clients say yes in chat and never

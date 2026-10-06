@@ -24,7 +24,7 @@ export const metadata: Metadata = pageMeta({
 const FAQS = [
   {
     q: "Where is Held available in Africa?",
-    a: `Held is for professionals in ${MARKETS} — countries where Paystack can pay out to your bank. Clients can book from anywhere.`,
+    a: `Held is for professionals in ${MARKETS}: countries where Paystack can pay out to your bank. Clients can book from anywhere.`,
   },
   {
     q: "Does Held work with Paystack?",
@@ -90,7 +90,7 @@ export default function BookingSoftwareAfricaPage() {
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-dim sm:text-lg">
             Held gives you one link where clients choose a service, pick a time,
-            and pay a deposit through Paystack so the date is actually booked —
+            and pay a deposit through Paystack so the date is actually booked,
             not stuck in WhatsApp maybes. Built for pros in {MARKETS}.
           </p>
         </Reveal>
