@@ -233,7 +233,6 @@ async function writeService(
     "meeting_kind",
     "intake_fields",
     "category_id",
-    "listing_kind",
     "session_count",
   ];
   let last: string | null = null;
@@ -248,6 +247,11 @@ async function writeService(
     if (!result.error) return { error: null as string | null };
     last = result.error.message;
     const lower = last.toLowerCase();
+    // listing_kind must not be dropped silently: vendors would lose appointment
+    // vs service labels. Surface the migration hint instead.
+    if (lower.includes("listing_kind")) {
+      return { error: dbErrorMessage(last) };
+    }
     const next =
       droppable.find((key) => key in payload && lower.includes(key)) ??
       droppable.find((key) => key in payload);

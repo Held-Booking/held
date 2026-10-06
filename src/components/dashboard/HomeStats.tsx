@@ -62,7 +62,7 @@ export function HomeStats({
   const router = useRouter();
   const rate =
     summary.noShowRate == null
-      ? "—"
+      ? "-"
       : `${Math.round(summary.noShowRate * 100)}%`;
 
   return (
@@ -191,7 +191,7 @@ export function HomeStats({
               : "None in this range"
           }
         />
-        <Card label="Most booked" value={summary.topPackage ?? "—"} />
+        <Card label="Most booked" value={summary.topPackage ?? "-"} />
       </ul>
 
       <TrendChart points={summary.trend} currency={currency} />

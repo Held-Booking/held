@@ -317,12 +317,12 @@ export function PackageEditor({
                 {
                   id: "appointment" as const,
                   title: "Appointment",
-                  hint: "Lessons, consults, cuts — a clock slot.",
+                  hint: "Lessons, consults, cuts: a timed slot.",
                 },
                 {
                   id: "service" as const,
                   title: "Service",
-                  hint: "Shoots, builds, fittings — a date for the work.",
+                  hint: "Shoots, builds, fittings: a date for the work.",
                 },
               ] as const
             ).map((option) => {
@@ -596,7 +596,7 @@ export function PackageEditor({
               step={1}
               inputMode="numeric"
               defaultValue={editing?.depositShortLeadPercent ?? ""}
-              placeholder="—"
+              placeholder="-"
               className={`${field} px-2 text-center`}
             />
           </label>
@@ -624,7 +624,7 @@ export function PackageEditor({
               step={1}
               inputMode="numeric"
               defaultValue={editing?.depositReturningPercent ?? ""}
-              placeholder="—"
+              placeholder="-"
               className={`${field} px-2 text-center`}
             />
           </label>
@@ -638,7 +638,7 @@ export function PackageEditor({
               step={1}
               inputMode="numeric"
               defaultValue={editing?.depositPeakPercent ?? ""}
-              placeholder="—"
+              placeholder="-"
               className={`${field} px-2 text-center`}
             />
           </label>

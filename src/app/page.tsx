@@ -21,7 +21,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = pageMeta({
   title: "Booking Software for Professionals | Held",
   description:
-    "Held is booking software for professionals across Africa where Paystack payouts are available. One page where clients choose a service, pick a time, and pay a deposit via Paystack. Free: $0/month + 5% Held fee. Pro: $12/month + 0% Held fee. Processor fees are separate.",
+    "Held is booking software for professionals across Africa. Clients choose a package, pick a date, and pay a deposit via Paystack. Free: $0/month with a 5% Held fee. Pro: $12/month with 0% Held fee. Processor fees are separate.",
   path: "/",
   absoluteTitle: true,
 });
