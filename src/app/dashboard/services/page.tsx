@@ -3,6 +3,7 @@ import { CategoryEditor } from "@/components/dashboard/CategoryEditor";
 import { PackageDraft } from "@/components/dashboard/PackageDraft";
 import { PackageEditor } from "@/components/dashboard/PackageEditor";
 import { parseIntakeFields } from "@/lib/intake";
+import { parseListingKind } from "@/lib/listing-kind";
 import { parseMeetingKind } from "@/lib/meeting-kind";
 import { planHasGrowth } from "@/lib/plan";
 import { proTerms } from "@/lib/terms";
@@ -19,6 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function ServicesPage() {
   const { supabase, user, profile } = await requireVendor();
   const selects = [
+    "id, name, duration_min, price_cents, deposit_percent, deposit_short_lead_percent, short_lead_days, deposit_returning_percent, deposit_peak_percent, note, location, session_count, category_id, listing_kind, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, deposit_short_lead_percent, short_lead_days, deposit_returning_percent, deposit_peak_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind",
@@ -79,6 +81,7 @@ export default async function ServicesPage() {
       Number((row.session_count as number | null | undefined) ?? 1) || 1,
     ),
     categoryId: (row.category_id as string | null | undefined) ?? null,
+    listingKind: parseListingKind(row.listing_kind),
     intake: parseIntakeFields(row.intake_fields),
     meetingKind: parseMeetingKind(row.meeting_kind),
     repeatKind: parseRepeatKind(row.repeat_kind),

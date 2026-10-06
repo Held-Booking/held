@@ -66,6 +66,9 @@ export function dbErrorMessage(message?: string | null) {
   ) {
     return "Package categories need supabase/migrations/014_categories.sql in the Supabase SQL Editor.";
   }
+  if ((message ?? "").toLowerCase().includes("listing_kind")) {
+    return "Appointment vs service listings need supabase/migrations/032_listing_kind.sql in the Supabase SQL Editor.";
+  }
   if (
     (message ?? "").toLowerCase().includes("hero_line") ||
     (message ?? "").toLowerCase().includes("about_body") ||

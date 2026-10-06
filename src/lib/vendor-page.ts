@@ -3,6 +3,7 @@ import { cache } from "react";
 import { DEMO_NAME, DEMO_SLUG, DEMO_TIMEZONE } from "@/lib/constants";
 import { PAYSTACK_COUNTRIES, paymentsReady } from "@/lib/gateways";
 import { parseIntakeFields, type IntakeField } from "@/lib/intake";
+import { parseListingKind, type ListingKind } from "@/lib/listing-kind";
 import { parseMeetingKind, type MeetingKind } from "@/lib/meeting-kind";
 import {
   isRepeating,
@@ -36,6 +37,7 @@ export type VendorPagePackage = {
   location: string;
   sessionCount: number;
   categoryId: string | null;
+  listingKind: ListingKind;
   intake: IntakeField[];
   meetingKind: MeetingKind | null;
   repeatKind: RepeatKind | null;
@@ -91,6 +93,7 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     location: "",
     sessionCount: 1,
     categoryId: null,
+    listingKind: "appointment",
     intake: [
       {
         id: "cover",
@@ -119,6 +122,7 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     location: "",
     sessionCount: 1,
     categoryId: null,
+    listingKind: "appointment",
     intake: [],
     meetingKind: "meet",
     repeatKind: null,
@@ -139,6 +143,7 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     location: "",
     sessionCount: 1,
     categoryId: null,
+    listingKind: "appointment",
     intake: [],
     meetingKind: null,
     repeatKind: "weekly",
@@ -146,7 +151,7 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
   },
   {
     id: "film",
-    name: "Visit",
+    name: "House visit",
     detail: "4 hours",
     durationMin: 240,
     price: 25000,
@@ -155,10 +160,11 @@ const DEMO_PACKAGES: VendorPagePackage[] = [
     shortLeadDays: null,
     depositReturningPercent: null,
     depositPeakPercent: null,
-    note: "",
+    note: "On-site work with a held date",
     location: "Your address",
     sessionCount: 1,
     categoryId: null,
+    listingKind: "service",
     intake: [
       {
         id: "addr",
@@ -281,6 +287,7 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
   }
 
   const selects = [
+    "id, name, duration_min, price_cents, deposit_percent, deposit_short_lead_percent, short_lead_days, deposit_returning_percent, deposit_peak_percent, note, location, session_count, category_id, listing_kind, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, deposit_short_lead_percent, short_lead_days, deposit_returning_percent, deposit_peak_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind, repeat_kind, repeat_count",
     "id, name, duration_min, price_cents, deposit_percent, note, location, session_count, category_id, intake_fields, meeting_kind",
@@ -393,6 +400,7 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
       Number((row.session_count as number | null | undefined) ?? 1) || 1,
     ),
     categoryId: (row.category_id as string | null | undefined) ?? null,
+    listingKind: parseListingKind(row.listing_kind),
     intake: parseIntakeFields(row.intake_fields),
     meetingKind: parseMeetingKind(row.meeting_kind),
     repeatKind: parseRepeatKind(row.repeat_kind),

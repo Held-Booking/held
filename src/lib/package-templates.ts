@@ -1,4 +1,5 @@
 import type { IntakeField } from "@/lib/intake";
+import type { ListingKind } from "@/lib/listing-kind";
 import type { RepeatKind } from "@/lib/series-kind";
 
 export type PackageTemplateId =
@@ -16,6 +17,7 @@ export type PackageTemplateSeed = {
   note: string;
   location: string;
   sessionCount: number;
+  listingKind: ListingKind;
   repeating: boolean;
   repeatKind: RepeatKind | null;
   repeatCount: number;
@@ -31,29 +33,29 @@ export const PACKAGE_TEMPLATES: Array<{
 }> = [
   {
     id: "single",
-    title: "Single booking",
-    hint: "One time, one price.",
+    title: "Single appointment",
+    hint: "Timed slot, one price.",
   },
   {
     id: "discovery",
     title: "Discovery call",
-    hint: "Short intro call.",
+    hint: "Short intro appointment.",
   },
   {
     id: "callout",
-    title: "Call-out job",
-    hint: "On-site work with travel.",
+    title: "Service / call-out",
+    hint: "Deliverable or on-site job with a held date.",
   },
   {
     id: "pack",
     title: "Multi-visit pack",
-    hint: "Prepaid sessions.",
+    hint: "Prepaid appointment sessions.",
     growth: true,
   },
   {
     id: "repeat",
     title: "Repeating visits",
-    hint: "Weekly or monthly series.",
+    hint: "Weekly or monthly appointment series.",
     growth: true,
   },
 ];
@@ -86,6 +88,7 @@ export function packageTemplateSeed(
       note: "A short call to see if you are a fit.",
       location: "",
       sessionCount: 1,
+      listingKind: "appointment",
       repeating: false,
       repeatKind: null,
       repeatCount: 1,
@@ -104,6 +107,7 @@ export function packageTemplateSeed(
       note: "Travel and the first hour on site.",
       location: "At your address",
       sessionCount: 1,
+      listingKind: "service",
       repeating: false,
       repeatKind: null,
       repeatCount: 1,
@@ -123,6 +127,7 @@ export function packageTemplateSeed(
       note: "Five visits at this rate.",
       location: "",
       sessionCount: 5,
+      listingKind: "appointment",
       repeating: false,
       repeatKind: null,
       repeatCount: 1,
@@ -139,6 +144,7 @@ export function packageTemplateSeed(
       note: "Same time each week.",
       location: "",
       sessionCount: 1,
+      listingKind: "appointment",
       repeating: true,
       repeatKind: "weekly",
       repeatCount: 4,
@@ -154,6 +160,7 @@ export function packageTemplateSeed(
     note: "",
     location: "",
     sessionCount: 1,
+    listingKind: "appointment",
     repeating: false,
     repeatKind: null,
     repeatCount: 1,
