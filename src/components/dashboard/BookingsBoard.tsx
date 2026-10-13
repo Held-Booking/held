@@ -1,6 +1,6 @@
 "use client";
 
-import { VideoCamera } from "@phosphor-icons/react";
+import { VideoCamera } from "@/components/brand/icons";
 import { useState, useTransition } from "react";
 import { cancelSeriesRemaining } from "@/app/dashboard/actions";
 import { ProBookingActions } from "@/components/dashboard/ProBookingActions";

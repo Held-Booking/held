@@ -1,6 +1,6 @@
 "use client";
 
-import { Star } from "@phosphor-icons/react";
+import { Star } from "@/components/brand/icons";
 import { useState, useTransition } from "react";
 import { hideReviewPrompt, saveHeldReview } from "@/app/dashboard/actions";
 import {

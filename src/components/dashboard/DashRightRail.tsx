@@ -7,7 +7,7 @@ import {
   Circle,
   CreditCard,
   Question,
-} from "@phosphor-icons/react";
+} from "@/components/brand/icons";
 import Link from "next/link";
 import { MailMark, WhatsAppMark } from "@/components/brand/ToolMarks";
 import { CopyLink } from "@/components/dashboard/CopyLink";

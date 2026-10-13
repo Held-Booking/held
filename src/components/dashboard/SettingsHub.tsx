@@ -7,7 +7,7 @@ import {
   LockKey,
   Palette,
   UserCircle,
-} from "@phosphor-icons/react";
+} from "@/components/brand/icons";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
