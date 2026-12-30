@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BookBar } from "@/components/booking/BookBar";
 import { StorefrontBlocks } from "@/components/booking/StorefrontBlocks";
@@ -24,6 +24,7 @@ import { isRepeating, type RepeatKind } from "@/lib/series-kind";
 import type { VendorPage } from "@/lib/vendor-page";
 import { normalizeStorefront } from "@/lib/storefront";
 import { cn, formatMoney } from "@/lib/utils";
+import { whatsappUrl } from "@/lib/whatsapp";
 
 type SeriesDate = { date: string; start: string; when: string };
 
@@ -50,6 +51,8 @@ export function BookingSurface({
   nav,
   initialPkg,
   initialDate,
+  initialStart,
+  initialQuote,
 }: {
   page: VendorPage;
   lang: Locale;
@@ -57,6 +60,8 @@ export function BookingSurface({
   nav?: Messages["nav"];
   initialPkg?: string;
   initialDate?: string;
+  initialStart?: string;
+  initialQuote?: ClientQuote | null;
 }) {
   const storefront = normalizeStorefront(page.storefront);
   const [pkg, setPkg] = useState(initialPkg || page.packages[0]?.id || "");
@@ -68,6 +73,8 @@ export function BookingSurface({
   const [slotsLoading, setSlotsLoading] = useState(
     Boolean((initialPkg || page.packages[0]) && (initialDate || page.days[0])),
   );
+  const [slotsError, setSlotsError] = useState(false);
+  const appliedStart = useRef(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -89,7 +96,10 @@ export function BookingSurface({
   } | null>(null);
   const [seriesLoading, setSeriesLoading] = useState(false);
   const [seriesError, setSeriesError] = useState<string | null>(null);
-  const [quote, setQuote] = useState<ClientQuote | null>(null);
+  const [quote, setQuote] = useState<ClientQuote | null>(initialQuote ?? null);
+  const [returningFor, setReturningFor] = useState<string | null>(null);
+  const emailKey = email.trim().toLowerCase();
+  const isReturning = Boolean(returningFor && returningFor === emailKey);
   const [step, setStep] = useState(() => {
     if (initialPkg && initialDate) return 3;
     if (initialPkg) return 2;
@@ -105,14 +115,29 @@ export function BookingSurface({
         if (live && data) setQuote(data as ClientQuote);
       })
       .catch(() => {
-        if (live) setQuote(null);
+        // Keep the server quote so prices stay in the studio currency.
       });
     return () => {
       live = false;
     };
   }, [page.currency]);
 
-  const priceLabel = (amount: number) => moneyLabel(amount, quote, formatMoney);
+  const priceLabel = (amount: number) =>
+    moneyLabel(amount, quote, formatMoney, page.currency);
+  const studioLabel = (amount: number) => formatMoney(amount, page.currency);
+  const depositsClosed = !page.paymentsOn;
+  const closedCopy = page.isDemo
+    ? copy.demoOnly
+    : !page.planLive
+      ? copy.pausedPlan
+      : page.bankReady
+        ? copy.notOpen
+        : copy.needBank;
+  const contactUrl = whatsappUrl(
+    page.whatsapp,
+    `Hi ${page.name}, I want to book on your Held page.`,
+    page.country,
+  );
 
   const selected = useMemo(
     () => page.packages.find((item) => item.id === pkg) ?? page.packages[0],
@@ -237,7 +262,7 @@ export function BookingSurface({
         depositReturningPercent: selected.depositReturningPercent,
         depositPeakPercent: selected.depositPeakPercent,
         hoursUntilStart,
-        isReturning: false,
+        isReturning,
         isPeak: isPeakSlot(startsAt, page.timezone),
       });
       return {
@@ -386,16 +411,35 @@ export function BookingSurface({
 
     let cancelled = false;
     setSlotsLoading(true);
+    setSlotsError(false);
 
     fetch(
       `/api/availability?slug=${encodeURIComponent(page.slug)}&date=${day}&duration=${selected.durationMin}`,
     )
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = (await res.json()) as { slots?: TimeSlot[]; error?: string };
+        if (!res.ok) throw new Error(data.error || "slots");
+        return data;
+      })
       .then((data: { slots?: TimeSlot[] }) => {
-        if (!cancelled) setSlots(data.slots ?? []);
+        if (cancelled) return;
+        const next = data.slots ?? [];
+        setSlots(next);
+        if (
+          !appliedStart.current &&
+          initialStart &&
+          next.some((item) => item.start === initialStart)
+        ) {
+          appliedStart.current = true;
+          setSlot(initialStart);
+          setStep(4);
+        }
       })
       .catch(() => {
-        if (!cancelled) setSlots([]);
+        if (!cancelled) {
+          setSlots([]);
+          setSlotsError(true);
+        }
       })
       .finally(() => {
         if (!cancelled) setSlotsLoading(false);
@@ -404,7 +448,49 @@ export function BookingSurface({
     return () => {
       cancelled = true;
     };
-  }, [page.slug, day, selected, slotsEpoch]);
+  }, [page.slug, day, selected, slotsEpoch, initialStart]);
+
+  useEffect(() => {
+    if (
+      !selected?.depositReturningPercent ||
+      !day ||
+      !slot ||
+      !emailKey.includes("@")
+    ) {
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({
+        slug: page.slug,
+        email: emailKey,
+        serviceId: selected.id,
+        date: day,
+        start: slot,
+      });
+      fetch(`/api/deposit-preview?${params.toString()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { isReturning?: boolean } | null) => {
+          if (!cancelled) {
+            setReturningFor(data?.isReturning ? emailKey : null);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setReturningFor(null);
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    day,
+    emailKey,
+    page.slug,
+    selected?.depositReturningPercent,
+    selected?.id,
+    slot,
+  ]);
 
   useEffect(() => {
     if (hold) return;
@@ -481,7 +567,9 @@ export function BookingSurface({
         ? copy.pickDay
         : step === 3
           ? copy.pickTime
-          : copy.payReserve;
+          : depositsClosed
+            ? copy.closedTitle
+            : copy.payReserve;
 
   const canContinue =
     step === 1
@@ -671,6 +759,22 @@ export function BookingSurface({
             ) : null}
 
             <div className="mt-6">
+              {depositsClosed ? (
+                <div className="mb-5 rounded-2xl bg-mist/80 px-4 py-3 text-sm leading-relaxed text-dim">
+                  <p className="font-medium text-paper">{copy.depositsClosedBanner}</p>
+                  <p className="mt-1">{closedCopy}</p>
+                  {contactUrl ? (
+                    <a
+                      href={contactUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-flex text-signal hover:underline"
+                    >
+                      {copy.messagePro}
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
               {step === 1 ? (
                 <div>
                   {page.packages.length === 0 ? (
@@ -824,6 +928,17 @@ export function BookingSurface({
                   </p>
                   {slotsLoading ? (
                     <p className={emptyPanel}>{copy.loading}</p>
+                  ) : slotsError ? (
+                    <p className={emptyPanel}>
+                      {copy.timesFailed}
+                      <button
+                        type="button"
+                        onClick={() => setSlotsEpoch((n) => n + 1)}
+                        className="mt-2 block w-full text-paper/80 underline-offset-2 hover:underline"
+                      >
+                        {copy.timesRetry}
+                      </button>
+                    </p>
                   ) : slots.length === 0 ? (
                     <p className={emptyPanel}>
                       {copy.noTimes}
@@ -881,7 +996,19 @@ export function BookingSurface({
                         {quote && quote.display !== quote.studio && quote.rates ? (
                           <p className="mt-2 text-xs text-dim">
                             {fill(copy.currencyNote, { currency: quote.display })}
+                            {" · "}
+                            {fill(copy.studioPrice, {
+                              amount: studioLabel(deposit),
+                            })}
                           </p>
+                        ) : null}
+                        {quote && quote.charge !== quote.display ? (
+                          <p className="mt-1 text-xs text-dim">
+                            {fill(copy.chargeIn, { currency: quote.charge })}
+                          </p>
+                        ) : null}
+                        {isReturning && selected.depositReturningPercent != null ? (
+                          <p className="mt-2 text-xs text-dim">{copy.returningNote}</p>
                         ) : null}
                         <p className="mt-3 text-sm text-dim">
                           {repeating
@@ -1094,6 +1221,10 @@ export function BookingSurface({
                       ) : null}
                       {storefront.cancelPolicy ? (
                         <div className="space-y-3 rounded-2xl bg-mist/70 p-4">
+                          <p className="text-sm font-medium text-paper">{copy.policy}</p>
+                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-dim">
+                            {storefront.cancelPolicy}
+                          </p>
                           <label className="flex items-start gap-3 text-sm text-paper">
                             <input
                               type="checkbox"

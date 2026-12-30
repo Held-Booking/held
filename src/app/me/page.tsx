@@ -4,6 +4,7 @@ import { PortalSurface } from "@/components/portal/PortalSurface";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { loadPortalBookings, loadPortalPacks, portalEmailFromCookie } from "@/lib/portal";
+import { nowMs } from "@/lib/now";
 import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = { title: "Your bookings", robots: NOINDEX };
@@ -36,7 +37,7 @@ export default async function MePage({
       copy={t.portal}
       bookings={bookings}
       packs={packs}
-      nowMs={Date.now()}
+      nowMs={nowMs()}
     />
   );
 }

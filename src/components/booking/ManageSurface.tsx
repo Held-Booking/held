@@ -92,7 +92,8 @@ export function ManageSurface({
     };
   }, [currency]);
 
-  const priceLabel = (amount: number) => moneyLabel(amount, quote, formatMoney);
+  const priceLabel = (amount: number) =>
+    moneyLabel(amount, quote, formatMoney, currency);
 
   useEffect(() => {
     setSlot("");

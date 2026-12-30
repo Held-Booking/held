@@ -9,6 +9,7 @@ const GLOBAL_SECURITY = Object.entries(SECURITY_HEADERS).map(([key, value]) => (
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     return [
       { source: "/:path*", headers: GLOBAL_SECURITY },

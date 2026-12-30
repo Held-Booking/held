@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { BookingSurface } from "@/components/booking/BookingSurface";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { clientCountryFromHeaders, quoteForStudio } from "@/lib/fx";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { absUrl, breadcrumbNode, pageMeta, professionalServiceNode } from "@/lib/seo";
 import { loadVendorPage } from "@/lib/vendor-page";
 
-// Public storefront can refresh periodically; slots still fetch live on the client.
-export const revalidate = 60;
+// Quote depends on the visitor country, so this page renders per request.
+export const dynamic = "force-dynamic";
 
 function bookDescription(
   name: string,
@@ -43,7 +45,8 @@ export async function generateMetadata({
       index: false,
     });
   }
-  const index = page.isDemo || (page.planLive && page.packages.length > 0);
+  const index =
+    page.isDemo || (page.paymentsOn && page.packages.length > 0);
   return pageMeta({
     title: page.isDemo ? `Demo: ${page.name}` : `Book ${page.name}`,
     description: bookDescription(page.name, page.isDemo, page.packages),
@@ -74,6 +77,15 @@ export default async function BookPage({
     typeof deep.date === "string" && page.days.some((d) => d.id === deep.date)
       ? deep.date
       : undefined;
+  const initialStart =
+    typeof deep.start === "string" && /^\d{2}:\d{2}$/.test(deep.start)
+      ? deep.start
+      : undefined;
+  const requestHeaders = await headers();
+  const initialQuote = await quoteForStudio({
+    studioCurrency: page.currency,
+    clientCountry: clientCountryFromHeaders(requestHeaders),
+  });
   return (
     <>
       <JsonLd
@@ -121,6 +133,8 @@ export default async function BookPage({
         nav={page.isDemo ? t.nav : undefined}
         initialPkg={initialPkg}
         initialDate={initialDate}
+        initialStart={initialStart}
+        initialQuote={initialQuote}
       />
     </>
   );

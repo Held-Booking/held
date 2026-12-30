@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { submitClientVisitReview } from "@/app/book/[slug]/review/actions";
+import { fill, type Messages } from "@/lib/i18n";
 import {
   VISIT_REVIEW_BODY_MAX,
   VISIT_REVIEW_BODY_MIN,
@@ -12,11 +13,13 @@ export function VisitReviewForm({
   token,
   studioName,
   defaultName,
+  copy,
 }: {
   slug: string;
   token: string;
   studioName: string;
   defaultName: string;
+  copy: Messages["review"];
 }) {
   const [rating, setRating] = useState(5);
   const [error, setError] = useState<string | null>(null);
@@ -26,15 +29,15 @@ export function VisitReviewForm({
   if (done) {
     return (
       <div className="rounded-2xl border border-signal/40 bg-signal/10 px-5 py-6 text-center">
-        <p className="text-lg font-medium text-paper">Thank you</p>
+        <p className="text-lg font-medium text-paper">{copy.thanks}</p>
         <p className="mt-2 text-sm leading-relaxed text-dim">
-          Your review for {studioName} is published on their booking page.
+          {fill(copy.published, { name: studioName })}
         </p>
         <a
           href={`/book/${slug}`}
           className="mt-5 inline-flex min-h-12 items-center justify-center rounded-full bg-paper px-5 text-sm font-medium text-void"
         >
-          View booking page
+          {copy.view}
         </a>
       </div>
     );
@@ -57,9 +60,9 @@ export function VisitReviewForm({
       <input type="hidden" name="token" value={token} />
 
       <div>
-        <p className="text-sm font-medium text-paper">Rating</p>
-        <p className="mt-1 text-sm text-dim">Tap a star from 1 (poor) to 5 (excellent).</p>
-        <div className="mt-3 flex justify-center gap-1.5 sm:justify-start" role="radiogroup" aria-label="Star rating">
+        <p className="text-sm font-medium text-paper">{copy.rating}</p>
+        <p className="mt-1 text-sm text-dim">{copy.ratingHint}</p>
+        <div className="mt-3 flex justify-center gap-1.5 sm:justify-start" role="radiogroup" aria-label={copy.rating}>
           {[1, 2, 3, 4, 5].map((value) => {
             const on = value <= rating;
             return (
@@ -68,7 +71,7 @@ export function VisitReviewForm({
                 type="button"
                 role="radio"
                 aria-checked={rating === value}
-                aria-label={`${value} star${value === 1 ? "" : "s"}`}
+                aria-label={fill(value === 1 ? copy.star : copy.stars, { count: value })}
                 onClick={() => setRating(value)}
                 className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl transition-colors ${
                   on ? "bg-signal/15 text-signal" : "bg-mist text-dim"
@@ -82,7 +85,7 @@ export function VisitReviewForm({
       </div>
 
       <label className="block text-sm text-dim">
-        Your name on the review
+        {copy.yourName}
         <input
           name="displayName"
           required
@@ -93,18 +96,21 @@ export function VisitReviewForm({
       </label>
 
       <label className="block text-sm text-dim">
-        Your review
+        {copy.yourReview}
         <textarea
           name="body"
           required
           minLength={VISIT_REVIEW_BODY_MIN}
           maxLength={VISIT_REVIEW_BODY_MAX}
           rows={5}
-          placeholder={`What stood out about your visit with ${studioName}?`}
+          placeholder={fill(copy.placeholder, { name: studioName })}
           className="mt-2 w-full rounded-xl border border-line bg-void px-4 py-3 text-base text-paper placeholder:text-dim/60"
         />
         <span className="mt-1 block text-xs">
-          {VISIT_REVIEW_BODY_MIN} to {VISIT_REVIEW_BODY_MAX} characters.
+          {fill(copy.chars, {
+            min: VISIT_REVIEW_BODY_MIN,
+            max: VISIT_REVIEW_BODY_MAX,
+          })}
         </span>
       </label>
 
@@ -117,7 +123,7 @@ export function VisitReviewForm({
         disabled={pending}
         className="min-h-12 w-full rounded-full bg-paper text-sm font-medium text-void disabled:opacity-40"
       >
-        {pending ? "Sending..." : "Publish review"}
+        {pending ? copy.sending : copy.publish}
       </button>
     </form>
   );

@@ -9,6 +9,7 @@ import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
+import { nowMs } from "@/lib/now";
 import { loadVendorPage } from "@/lib/vendor-page";
 import { formatWhen } from "@/lib/when";
 
@@ -114,7 +115,7 @@ export default async function ManageBookingPage({
       .select("id, status, starts_at")
       .eq("series_id", seriesId);
     seriesCount = members?.length ?? 0;
-    const now = Date.now();
+    const now = nowMs();
     seriesLeft = (members ?? []).filter(
       (row) =>
         (row.status === "confirmed" || row.status === "pending") &&

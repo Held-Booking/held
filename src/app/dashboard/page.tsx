@@ -25,7 +25,7 @@ import {
   summarizeDash,
   type DashBooking,
 } from "@/lib/dashboard-stats";
-import { PAYSTACK_COUNTRIES } from "@/lib/gateways";
+import { countryMeta, PAYSTACK_COUNTRIES } from "@/lib/gateways";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { publicAppUrl } from "@/lib/origin";
@@ -142,19 +142,60 @@ export default async function DashboardHomePage({
   const hasHours = (hourCount ?? 0) > 0;
   const ready = hasPackages && hasHours && !needsBank;
   const pageUrl = `${publicAppUrl()}/book/${profile.slug}`;
+  const sinceNoShow = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const [unpaidRows, noShowResult] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select("id, deposit_cents, balance_paid_at, services(price_cents)")
+      .eq("vendor_id", user.id)
+      .eq("status", "confirmed")
+      .gte("starts_at", now.toISOString())
+      .is("balance_paid_at", null)
+      .limit(200),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("vendor_id", user.id)
+      .eq("status", "no_show")
+      .gte("starts_at", sinceNoShow),
+  ]);
+  let unpaidCount = 0;
+  let unpaidCents = 0;
+  if (!unpaidRows.error) {
+    for (const row of unpaidRows.data ?? []) {
+      const service = row.services as
+        | { price_cents?: number }
+        | { price_cents?: number }[]
+        | null;
+      const pack = Array.isArray(service) ? service[0] : service;
+      const rest = Math.max(
+        0,
+        Number(pack?.price_cents ?? 0) - Number(row.deposit_cents ?? 0),
+      );
+      if (rest <= 0) continue;
+      unpaidCount += 1;
+      unpaidCents += rest;
+    }
+  }
+  const unpaidLabel = formatMoney(unpaidCents / 100, currency);
+  const noShowCount = noShowResult.error ? 0 : (noShowResult.count ?? 0);
 
   const todayAgenda = toAgenda(todayRows.data ?? []);
   const nextAgenda = toAgenda(nextRows.data ?? [])[0] ?? null;
   const setupSteps = [
+    { done: !needsBank, href: "/dashboard/settings?panel=bank", label: "Add your bank" },
     { done: hasPackages, href: "/dashboard/services", label: "Add a package" },
     { done: hasHours, href: "/dashboard/settings?panel=hours", label: "Set your hours" },
-    { done: !needsBank, href: "/dashboard/settings?panel=bank", label: "Add your bank" },
   ];
-  const description = ready
-    ? (todayCount ?? 0) > 0
-      ? `${todayCount} confirmed today · page is live`
-      : "Page is live · waiting for the next booking"
-    : t.dash.finishSetup;
+  const expectedCurrency = countryMeta(country).currency;
+  const currencyMismatch = expectedCurrency !== currency.toUpperCase();
+  const description = needsBank
+    ? "Your page can be opened, but deposits stay closed until a bank is on file."
+    : ready
+      ? (todayCount ?? 0) > 0
+        ? `${todayCount} confirmed today · page is live`
+        : "Page is live · waiting for the next booking"
+      : t.dash.finishSetup;
 
   return (
     <div>
@@ -179,6 +220,23 @@ export default async function DashboardHomePage({
           </>
         }
       />
+
+      {currencyMismatch ? (
+        <section className="mt-8 rounded-2xl border border-signal/25 bg-signal/[0.06] px-4 py-4 sm:px-5">
+          <p className="text-sm font-medium text-paper">Currency does not match your country</p>
+          <p className="mt-1 text-sm leading-relaxed text-dim">
+            This page charges in {currency}. {countryMeta(country).label} usually
+            uses {expectedCurrency}. Clients see the studio currency first, then a
+            converted price for their location.
+          </p>
+          <Link
+            href="/dashboard/settings?panel=account"
+            className="mt-3 inline-flex text-sm text-signal hover:underline"
+          >
+            Review payout country and currency
+          </Link>
+        </section>
+      ) : null}
 
       {!ready ? (
         <section className="mt-8 overflow-hidden rounded-2xl border border-signal/25 bg-signal/[0.06]">
@@ -223,6 +281,12 @@ export default async function DashboardHomePage({
         todayCount={todayCount ?? 0}
       />
 
+      <HomeFollowup
+        unpaidCount={unpaidCount}
+        unpaidLabel={unpaidLabel}
+        noShowCount={noShowCount}
+      />
+
       {range && summary ? (
         <HomeStats
           rangeId={range.id}
@@ -252,6 +316,12 @@ export default async function DashboardHomePage({
         </section>
       )}
 
+      {!ready ? (
+        <p className="mt-8 text-sm leading-relaxed text-dim">
+          You can share the link now. Clients will see that deposits are closed
+          until setup is finished.
+        </p>
+      ) : null}
       <CopyDraft
         name={(profile.display_name as string) || "Held"}
         pageUrl={pageUrl}
@@ -274,6 +344,48 @@ export default async function DashboardHomePage({
   );
 }
 
+
+function HomeFollowup({
+  unpaidCount,
+  unpaidLabel,
+  noShowCount,
+}: {
+  unpaidCount: number;
+  unpaidLabel: string;
+  noShowCount: number;
+}) {
+  if (unpaidCount === 0 && noShowCount === 0) return null;
+  return (
+    <section className="mt-6 grid gap-3 sm:grid-cols-2">
+      {unpaidCount > 0 ? (
+        <Link
+          href="/dashboard/bookings"
+          className="rounded-2xl border border-line bg-void-2 px-4 py-4 hover:bg-void"
+        >
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
+            Rest still due
+          </p>
+          <p className="mt-2 text-sm text-paper">
+            {unpaidCount} upcoming {unpaidCount === 1 ? "visit" : "visits"} · {unpaidLabel}
+          </p>
+        </Link>
+      ) : null}
+      {noShowCount > 0 ? (
+        <Link
+          href="/dashboard/bookings"
+          className="rounded-2xl border border-line bg-void-2 px-4 py-4 hover:bg-void"
+        >
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
+            No-shows
+          </p>
+          <p className="mt-2 text-sm text-paper">
+            {noShowCount} in the last 30 days
+          </p>
+        </Link>
+      ) : null}
+    </section>
+  );
+}
 
 function toAgenda(rows: Array<Record<string, unknown>>): HomeAgendaItem[] {
   return rows.map((row) => {
