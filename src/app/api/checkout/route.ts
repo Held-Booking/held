@@ -325,6 +325,17 @@ export async function POST(request: NextRequest) {
     .insert(rows)
     .select("id, hold_until, hold_token, starts_at");
 
+  if (bookingError && seriesId) {
+    await admin.from("booking_series").delete().eq("id", seriesId);
+    return NextResponse.json(
+      {
+        error:
+          "Repeating visits need the series columns in Supabase. The date was not held.",
+      },
+      { status: 500 },
+    );
+  }
+
   if (bookingError) {
     const withoutSeries = rows.map((row) => {
       const next = { ...row } as Record<string, unknown>;
@@ -334,7 +345,7 @@ export async function POST(request: NextRequest) {
     });
     const retry = await admin
       .from("bookings")
-      .insert(seriesId ? withoutSeries.slice(0, 1) : withoutSeries)
+      .insert(withoutSeries)
       .select("id, hold_until, hold_token, starts_at");
     inserted = retry.data as typeof inserted;
     bookingError = retry.error;

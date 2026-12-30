@@ -8,6 +8,7 @@ import { planHasGrowth } from "@/lib/plan";
 import { repeatPhrase, parseRepeatKind } from "@/lib/series-kind";
 import { proTerms } from "@/lib/terms";
 import { upcomingOpenDays } from "@/lib/schedule";
+import { nowMs } from "@/lib/now";
 import { requireVendor } from "@/lib/supabase/vendor";
 import { formatMoney } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
@@ -68,6 +69,38 @@ export default async function BookingsPage() {
   }
 
   const [data, packs] = await Promise.all([loadBookings(), loadPacks()]);
+  const feeByBooking = new Map<string, { fee: number; net: number }>();
+  const bookingIds = (data ?? [])
+    .map((row) => row.id as string)
+    .filter(Boolean);
+  if (bookingIds.length > 0) {
+    const paid = await supabase
+      .from("payments")
+      .select("booking_id, amount_cents, held_fee_cents, status")
+      .in("booking_id", bookingIds)
+      .eq("status", "paid");
+    const payRows = paid.error
+      ? (
+          await supabase
+            .from("payments")
+            .select("booking_id, amount_cents, status")
+            .in("booking_id", bookingIds)
+            .eq("status", "paid")
+        ).data
+      : paid.data;
+    for (const row of payRows ?? []) {
+      const bookingId = row.booking_id as string;
+      const amount = Number(row.amount_cents ?? 0);
+      const fee = Number(
+        (row as { held_fee_cents?: number | null }).held_fee_cents ?? 0,
+      );
+      const prev = feeByBooking.get(bookingId) ?? { fee: 0, net: 0 };
+      feeByBooking.set(bookingId, {
+        fee: prev.fee + Math.max(0, fee),
+        net: prev.net + Math.max(0, amount - Math.max(0, fee)),
+      });
+    }
+  }
 
   const reserved = new Map<string, number>();
   for (const row of data ?? []) {
@@ -92,7 +125,7 @@ export default async function BookingsPage() {
     totalByPack.set(pack.id as string, pack.total_sessions as number);
   }
 
-  const now = Date.now();
+  const now = nowMs();
   const upcoming: BookingRow[] = [];
   const pending: BookingRow[] = [];
   const past: BookingRow[] = [];
@@ -121,6 +154,11 @@ export default async function BookingsPage() {
         (row.deposit_cents as number) / 100,
         currency,
       ),
+      feeNote: (() => {
+        const fee = feeByBooking.get(row.id as string);
+        if (!fee || fee.fee <= 0) return null;
+        return `Held fee ${formatMoney(fee.fee / 100, currency)} · you receive ${formatMoney(fee.net / 100, currency)}`;
+      })(),
       status: row.status as string,
       durationMin,
       chatUrl: whatsappUrl(

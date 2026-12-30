@@ -6,6 +6,7 @@ import {
   chatToBookCopy,
   firstReplyCopy,
   igBioCopy,
+  packageDeepLinkCopy,
   statusCopy,
 } from "@/lib/copy-draft";
 
@@ -14,6 +15,7 @@ type Draft = { id: string; label: string; hint: string; text: string };
 export function CopyDraft({
   name,
   pageUrl,
+  packages = [],
 }: {
   name: string;
   pageUrl: string;
@@ -56,6 +58,17 @@ export function CopyDraft({
       hint: "Short line for Status",
       text: statusCopy({ name, pageUrl }),
     },
+    ...packages.slice(0, 4).map((item) => ({
+      id: `pkg-${item.id}`,
+      label: item.name,
+      hint: "Opens this package on your page",
+      text: packageDeepLinkCopy({
+        name,
+        pageUrl,
+        packageName: item.name,
+        packageId: item.id,
+      }),
+    })),
   ];
 
   async function copyText(id: string, text: string) {

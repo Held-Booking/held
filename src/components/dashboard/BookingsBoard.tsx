@@ -21,6 +21,7 @@ export type BookingRow = {
   startsAt: string;
   packageName: string;
   deposit: string;
+  feeNote?: string | null;
   status: string;
   durationMin: number;
   chatUrl: string | null;
@@ -161,6 +162,9 @@ function List({
               <p className="mt-3 text-lg font-semibold tabular-nums tracking-tight">
                 {row.deposit}
               </p>
+              {row.feeNote ? (
+                <p className="mt-1 text-xs text-dim">{row.feeNote}</p>
+              ) : null}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {row.chatUrl ? (
                   <a

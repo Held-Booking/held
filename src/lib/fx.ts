@@ -143,14 +143,34 @@ export function moneyLabel(
   amount: number,
   quote: ClientQuote | null | undefined,
   format: (amount: number, currency: string) => string,
+  studioCurrency?: string,
 ) {
-  const studio = quote?.studio;
-  if (!quote || !studio || quote.display === studio || !quote.rates) {
-    return format(amount, studio || "USD");
+  const studio = (quote?.studio || studioCurrency || "").toUpperCase();
+  if (!studio) return format(amount, "USD");
+  if (!quote || quote.display === studio || !quote.rates) {
+    return format(amount, studio);
   }
   const converted = convertMajorUp(amount, studio, quote.display, quote.rates);
   if (converted == null) return format(amount, studio);
   return format(converted, quote.display);
+}
+
+export async function quoteForStudio(input: {
+  studioCurrency: string;
+  clientCountry?: string | null;
+}): Promise<ClientQuote> {
+  const studio = input.studioCurrency.toUpperCase();
+  const display = displayCurrencyForClient({
+    studioCurrency: studio,
+    clientCountry: input.clientCountry,
+  });
+  const charge = chargeCurrencyForClient({
+    studioCurrency: studio,
+    clientCountry: input.clientCountry,
+  });
+  const rates =
+    display !== studio || charge !== studio ? await fxRates(studio) : null;
+  return { studio, display, charge, rates };
 }
 
 export async function quoteClientCharge(input: {

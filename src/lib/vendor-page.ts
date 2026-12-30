@@ -66,6 +66,7 @@ export type VendorPage = {
   timezone: string;
   currency: string;
   country: string;
+  whatsapp: string | null;
   isDemo: boolean;
   paymentsOn: boolean;
   bankReady: boolean;
@@ -200,6 +201,7 @@ export function demoVendorPage(): VendorPage {
     timezone: DEMO_TIMEZONE,
     currency: "NGN",
     country: "NG",
+    whatsapp: null,
     isDemo: true,
     paymentsOn: false,
     bankReady: false,
@@ -264,6 +266,7 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
   // Cookie-free so storefront data can be cached across requests.
   const supabase = createPublicSupabase();
   const profileSelects = [
+    "id, display_name, slug, timezone, country, currency, bio, logo_url, whatsapp, plan_expires_at, plan_status, plan_tier, hero_line, about_body, cancel_policy, expect_body, booking_window_days",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body, cancel_policy, expect_body, booking_window_days",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body, cancel_policy, expect_body",
     "id, display_name, slug, timezone, country, currency, bio, logo_url, plan_expires_at, plan_status, plan_tier, hero_line, about_body, booking_window_days",
@@ -461,6 +464,7 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
     timezone,
     currency,
     country,
+    whatsapp: ((profile.whatsapp as string) || "").trim() || null,
     isDemo: false,
     paymentsOn:
       isServiceRoleConfigured() && paymentsReady(country) && bankReady && planLive,
@@ -503,7 +507,7 @@ async function fetchVendorPage(slug: string): Promise<VendorPage | null> {
 
 /** Request-deduped + 60s cross-request cache for public storefronts. */
 export const loadVendorPage = cache(async (slug: string): Promise<VendorPage | null> => {
-  return unstable_cache(() => fetchVendorPage(slug), ["vendor-page-v3", slug], {
+  return unstable_cache(() => fetchVendorPage(slug), ["vendor-page-v4", slug], {
     revalidate: 60,
   })();
 });

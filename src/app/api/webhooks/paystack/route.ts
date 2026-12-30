@@ -31,6 +31,20 @@ type PaystackEvent = {
   };
 };
 
+const PERMANENT_FULFILL_ERRORS = [
+  "This hold is no longer open for payment.",
+  "Paid amount does not cover the deposit.",
+  "Paid amount does not cover the rest.",
+  "That time was taken.",
+  "This booking cannot take the rest.",
+  "That was a booking deposit, not Held.",
+  "That payment is not a Held plan.",
+];
+
+function fulfillAck(error: string) {
+  return PERMANENT_FULFILL_ERRORS.some((item) => error.startsWith(item));
+}
+
 export async function POST(request: NextRequest) {
   if (!isPaystackConfigured()) {
     return NextResponse.json({ error: "Paystack is not configured." }, { status: 503 });
@@ -74,7 +88,15 @@ export async function POST(request: NextRequest) {
               expectedCents: expected,
             });
       if (!result.ok) {
-        return NextResponse.json({ error: result.error }, { status: 400 });
+        securityLog(
+          "paystack_webhook_fulfill_failed",
+          { bookingId, error: result.error },
+          "warn",
+        );
+        if (fulfillAck(result.error)) {
+          return NextResponse.json({ ok: false, error: result.error });
+        }
+        return NextResponse.json({ error: result.error }, { status: 500 });
       }
     } else if (meta.kind === "held_plan") {
       const result = await fulfillHeldPlan({
@@ -86,7 +108,15 @@ export async function POST(request: NextRequest) {
         nextPaymentDate: data.next_payment_date,
       });
       if (!result.ok) {
-        return NextResponse.json({ error: result.error }, { status: 400 });
+        securityLog(
+          "paystack_webhook_plan_failed",
+          { error: result.error },
+          "warn",
+        );
+        if (fulfillAck(result.error)) {
+          return NextResponse.json({ ok: false, error: result.error });
+        }
+        return NextResponse.json({ error: result.error }, { status: 500 });
       }
     }
   }

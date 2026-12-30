@@ -1,33 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  chargeCurrencyForClient,
-  clientCountryFromRequest,
-  displayCurrencyForClient,
-  fxRates,
-} from "@/lib/fx";
+import { clientCountryFromRequest, quoteForStudio } from "@/lib/fx";
 
 export async function GET(request: NextRequest) {
   const studioCurrency = (
     request.nextUrl.searchParams.get("currency") ?? "NGN"
   ).toUpperCase();
-  const clientCountry = clientCountryFromRequest(request);
-  const display = displayCurrencyForClient({
+  const quote = await quoteForStudio({
     studioCurrency,
-    clientCountry,
+    clientCountry: clientCountryFromRequest(request),
   });
-  const charge = chargeCurrencyForClient({
-    studioCurrency,
-    clientCountry,
-  });
-  const rates =
-    display !== studioCurrency || charge !== studioCurrency
-      ? await fxRates(studioCurrency)
-      : null;
-
-  return NextResponse.json({
-    studio: studioCurrency,
-    display,
-    charge,
-    rates,
-  });
+  return NextResponse.json(quote);
 }

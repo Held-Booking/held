@@ -8,8 +8,8 @@ Booking pages for people who sell their time. Clients pick a slot and pay a depo
 
 - **Name:** Held
 - **Who it is for:** any professional who takes bookings
-- **UI language:** English only (v1)
-- **Second language:** skipped for now
+- **UI language:** English, French, Arabic, Spanish, Portuguese, German, and Chinese
+- **Payouts:** Paystack for Nigeria, Ghana, Kenya, South Africa, and Côte d’Ivoire
 
 ## Run
 
@@ -22,7 +22,7 @@ Open [http://localhost:3000](http://localhost:3000). Demo public page: `/book/ka
 
 ## Stack
 
-Next.js (App Router) · TypeScript · Tailwind CSS · Supabase · Paystack · Stripe (US later) · Resend · Vercel
+Next.js (App Router) · TypeScript · Tailwind CSS · Supabase · Paystack · Resend · Vercel
 
 ## Turn accounts on
 
