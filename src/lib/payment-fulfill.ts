@@ -107,7 +107,7 @@ export async function fulfillPayment(input: {
         .eq("status", "pending");
     }
     if (booking?.google_event_id && booking.status === "confirmed") {
-      const secrets = await loadProfileSecrets(booking.vendor_id, admin);
+      const secrets = await loadProfileSecrets(booking.vendor_id);
       const { data: profile } = await admin
         .from("profiles")
         .select("google_calendar_id")

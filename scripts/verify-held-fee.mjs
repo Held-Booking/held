@@ -6,6 +6,7 @@ import {
   calculateHeldFeeCents,
   effectivePlanTier,
   HELD_PLATFORM_FEE_PERCENT,
+  planFromAmount,
 } from "../src/lib/plan.ts";
 
 function assert(cond, msg) {
@@ -109,5 +110,12 @@ const trialing = {
 
 assert(HELD_PLATFORM_FEE_PERCENT.free === 5, "const free");
 assert(HELD_PLATFORM_FEE_PERCENT.pro === 0, "const pro");
+
+assert(planFromAmount(1200)?.interval === "monthly", "pro monthly amount");
+assert(planFromAmount(9900)?.interval === "yearly", "pro yearly amount");
+assert(planFromAmount(2900)?.interval === "monthly", "legacy monthly amount");
+assert(planFromAmount(23900)?.interval === "yearly", "legacy yearly amount");
+assert(planFromAmount(500) === null, "under-price amount is rejected");
+assert(planFromAmount(0) === null, "zero amount is rejected");
 
 console.log("verify-held-fee: all scenarios passed");

@@ -119,7 +119,7 @@ export const requireVendor = cache(async () => {
     redirect("/login/verify");
   }
 
-  const secrets = await loadProfileSecrets(user.id, supabase);
+  const secrets = await loadProfileSecrets(user.id);
 
   const vendor: VendorProfile = {
     id: text(profile, "id", user.id),

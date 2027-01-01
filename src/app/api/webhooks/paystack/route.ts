@@ -39,6 +39,7 @@ const PERMANENT_FULFILL_ERRORS = [
   "This booking cannot take the rest.",
   "That was a booking deposit, not Held.",
   "That payment is not a Held plan.",
+  "That payment does not match a Held plan.",
 ];
 
 function fulfillAck(error: string) {

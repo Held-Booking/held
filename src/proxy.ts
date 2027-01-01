@@ -48,10 +48,13 @@ async function apiRateLimit(request: NextRequest) {
   }
 
   const ip = clientIp(request);
+  const manage =
+    path === "/api/booking/manage" || path === "/api/booking/next";
+  const bucket = manage ? LIMITS.manage : LIMITS.apiPublic;
   const result = await checkRateLimitAsync(
-    `api:${ip}:${path}`,
-    LIMITS.apiPublic.limit,
-    LIMITS.apiPublic.windowMs,
+    manage ? `manage:${ip}` : `api:${ip}:${path}`,
+    bucket.limit,
+    bucket.windowMs,
   );
   if (result.ok) return null;
   securityLog("api_rate_limited", { path, ip }, "warn");
@@ -103,32 +106,32 @@ async function refreshSupabaseSession(
 
 export async function proxy(request: NextRequest) {
   const forcedHttps = httpsRedirect(request);
-  if (forcedHttps) return applySecurityHeaders(forcedHttps);
+  const path = request.nextUrl.pathname;
+
+  if (forcedHttps) return applySecurityHeaders(forcedHttps, path);
 
   const limited = await apiRateLimit(request);
-  if (limited) return applySecurityHeaders(limited);
-
-  const path = request.nextUrl.pathname;
+  if (limited) return applySecurityHeaders(limited, path);
 
   if (request.method !== "GET" || request.headers.has("next-action")) {
     const pass = NextResponse.next();
-    return applySecurityHeaders(await refreshSupabaseSession(request, pass));
+    return applySecurityHeaders(await refreshSupabaseSession(request, pass), path);
   }
 
   const gated = path.startsWith("/dashboard") || path === "/onboarding";
   if (gated && !hasAuthCookie(request)) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", path);
-    return applySecurityHeaders(NextResponse.redirect(login));
+    return applySecurityHeaders(NextResponse.redirect(login), path);
   }
 
   // Session refresh only on gated routes. Public pages stay fast even when
   // a vendor cookie is present (previewing /book, marketing, etc.).
   const pass = NextResponse.next();
   if (!gated || !hasAuthCookie(request)) {
-    return applySecurityHeaders(pass);
+    return applySecurityHeaders(pass, path);
   }
-  return applySecurityHeaders(await refreshSupabaseSession(request, pass));
+  return applySecurityHeaders(await refreshSupabaseSession(request, pass), path);
 }
 
 export const config = {

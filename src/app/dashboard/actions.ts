@@ -1011,7 +1011,7 @@ export async function startPlan(formData: FormData) {
 }
 
 export async function cancelPlan() {
-  const { supabase, user, profile } = await requireVendor();
+  const { user, profile } = await requireVendor();
   if (!profile.paystack_subscription_code || !profile.paystack_email_token) {
     return { error: "No Paystack plan to cancel." };
   }
@@ -1027,7 +1027,8 @@ export async function cancelPlan() {
     };
   }
 
-  const { error } = await supabase
+  const { createAdminSupabase } = await import("@/lib/supabase/admin");
+  const { error } = await createAdminSupabase()
     .from("profiles")
     .update({
       plan_status: "canceled",
@@ -1268,12 +1269,10 @@ export async function rescheduleBookingByPro(formData: FormData) {
 }
 
 export async function disconnectGoogle() {
-  const { supabase, user, profile } = await requireVendor();
-  const { error } = await patchProfileSecrets(
-    user.id,
-    { google_refresh_token: null },
-    supabase,
-  );
+  const { user, profile } = await requireVendor();
+  const { error } = await patchProfileSecrets(user.id, {
+    google_refresh_token: null,
+  });
   if (error) return { error: dbErrorMessage(error) };
   refresh(profile.slug);
   revalidatePath("/dashboard/settings");
@@ -1322,12 +1321,10 @@ export async function pushLastBookingToGoogle() {
 }
 
 export async function disconnectZoom() {
-  const { supabase, user, profile } = await requireVendor();
-  const { error } = await patchProfileSecrets(
-    user.id,
-    { zoom_refresh_token: null },
-    supabase,
-  );
+  const { user, profile } = await requireVendor();
+  const { error } = await patchProfileSecrets(user.id, {
+    zoom_refresh_token: null,
+  });
   if (error) return { error: dbErrorMessage(error) };
   refresh(profile.slug);
   revalidatePath("/dashboard/settings");

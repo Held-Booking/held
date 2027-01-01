@@ -35,7 +35,7 @@ async function googleBusyForDay(vendorId: string, fromIso: string, toIso: string
       .select("google_calendar_id, plan_status, plan_expires_at, plan_tier")
       .eq("id", vendorId)
       .maybeSingle();
-    const secrets = await loadProfileSecrets(vendorId, admin);
+    const secrets = await loadProfileSecrets(vendorId);
     const token = secrets.google_refresh_token?.trim();
     if (!data || !token || !planHasGrowth(data)) {
       googleBusyCache.set(key, { at: Date.now(), windows: [] });

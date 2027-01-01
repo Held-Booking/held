@@ -1,15 +1,14 @@
 import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { NextRequest, NextResponse } from "next/server";
-import { cookieDomainForApp, originFromRequest } from "@/lib/origin";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { isServiceRoleConfigured } from "@/lib/supabase/config";
+import { cookieDomainForApp, trustedAppOrigin } from "@/lib/origin";
+import { sessionNeedsMfa } from "@/lib/mfa";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { exchangeZoomCode } from "@/lib/zoom";
 
 const COOKIE = "held_zoom_connect";
 
 export async function GET(request: NextRequest) {
-  const origin = originFromRequest(request);
+  const origin = trustedAppOrigin(request);
   const denied = request.nextUrl.searchParams.get("error");
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
@@ -46,6 +45,10 @@ export async function GET(request: NextRequest) {
   const userIdFromState = stateOk && state ? state.split(".")[0] : "";
   const userId = user?.id || userIdFromState;
 
+  if (user && (await sessionNeedsMfa(supabase))) {
+    return NextResponse.redirect(new URL("/login/verify", origin));
+  }
+
   if (!userId || !stateOk || (user?.id && user.id !== userIdFromState)) {
     if (!user?.id) {
       const login = new URL("/login", origin);
@@ -58,12 +61,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const refresh = await exchangeZoomCode(code, origin);
-    const db = isServiceRoleConfigured() ? createAdminSupabase() : supabase;
-    const secretWrite = await patchProfileSecrets(
-      userId,
-      { zoom_refresh_token: refresh },
-      db,
-    );
+    const secretWrite = await patchProfileSecrets(userId, {
+      zoom_refresh_token: refresh,
+    });
     if (secretWrite.error) throw new Error(secretWrite.error);
   } catch (err) {
     settings.searchParams.set("zoom", "token");

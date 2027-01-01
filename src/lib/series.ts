@@ -248,7 +248,7 @@ export async function cancelRemainingSeries(
       }
     | undefined;
   if (vendorId) {
-    const secrets = await loadProfileSecrets(vendorId, admin);
+    const secrets = await loadProfileSecrets(vendorId);
     const { data: profile } = await admin
       .from("profiles")
       .select("google_calendar_id")

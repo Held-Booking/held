@@ -32,22 +32,24 @@ function intervalFromCharge(input: {
   interval?: string;
   amountCents: number;
 }): PlanInterval {
-  const fromAmount = planFromAmount(input.amountCents).interval;
-  if (isPlanInterval(input.interval ?? "") && input.interval === fromAmount) {
+  const matched = planFromAmount(input.amountCents);
+  if (!matched) return "monthly";
+  if (isPlanInterval(input.interval ?? "") && input.interval === matched.interval) {
     return input.interval as PlanInterval;
   }
-  return fromAmount;
+  return matched.interval;
 }
 
 function tierFromCharge(input: {
   tier?: string;
   amountCents: number;
 }): PlanTier {
-  const fromAmount = planFromAmount(input.amountCents).tier;
-  if (isPlanTier(input.tier ?? "") && input.tier === fromAmount) {
+  const matched = planFromAmount(input.amountCents);
+  if (!matched) return "free";
+  if (isPlanTier(input.tier ?? "") && input.tier === matched.tier) {
     return input.tier as PlanTier;
   }
-  return fromAmount;
+  return matched.tier;
 }
 
 export async function fulfillHeldPlan(input: {
@@ -69,13 +71,17 @@ export async function fulfillHeldPlan(input: {
 
   if (!vendorId) return { ok: true as const };
 
+  if (!planFromAmount(input.amountCents)) {
+    return { ok: false as const, error: "That payment does not match a Held plan." };
+  }
+
   const interval = intervalFromCharge(input);
   const tier = tierFromCharge(input);
   const expiresAt = input.nextPaymentDate
     ? new Date(input.nextPaymentDate)
     : planPeriodEnd(interval);
 
-  const current = await loadProfileSecrets(vendorId, admin);
+  const current = await loadProfileSecrets(vendorId);
 
   const sub = input.customerCode
     ? await findPaystackSubscription(input.customerCode).catch(() => null)
@@ -109,7 +115,7 @@ export async function fulfillHeldPlan(input: {
   }
   if (sub?.email_token) secretPatch.paystack_email_token = sub.email_token;
   if (Object.keys(secretPatch).length > 0) {
-    await patchProfileSecrets(vendorId, secretPatch, admin);
+    await patchProfileSecrets(vendorId, secretPatch);
   }
 
   const oldCode = current.paystack_subscription_code;

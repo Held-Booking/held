@@ -97,9 +97,8 @@ export function BookingSurface({
   const [seriesLoading, setSeriesLoading] = useState(false);
   const [seriesError, setSeriesError] = useState<string | null>(null);
   const [quote, setQuote] = useState<ClientQuote | null>(initialQuote ?? null);
-  const [returningFor, setReturningFor] = useState<string | null>(null);
-  const emailKey = email.trim().toLowerCase();
-  const isReturning = Boolean(returningFor && returningFor === emailKey);
+  // Returning-client pricing is applied at checkout, not from a public email lookup.
+  const isReturning = false;
   const [step, setStep] = useState(() => {
     if (initialPkg && initialDate) return 3;
     if (initialPkg) return 2;
@@ -449,48 +448,6 @@ export function BookingSurface({
       cancelled = true;
     };
   }, [page.slug, day, selected, slotsEpoch, initialStart]);
-
-  useEffect(() => {
-    if (
-      !selected?.depositReturningPercent ||
-      !day ||
-      !slot ||
-      !emailKey.includes("@")
-    ) {
-      return;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      const params = new URLSearchParams({
-        slug: page.slug,
-        email: emailKey,
-        serviceId: selected.id,
-        date: day,
-        start: slot,
-      });
-      fetch(`/api/deposit-preview?${params.toString()}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { isReturning?: boolean } | null) => {
-          if (!cancelled) {
-            setReturningFor(data?.isReturning ? emailKey : null);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setReturningFor(null);
-        });
-    }, 350);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [
-    day,
-    emailKey,
-    page.slug,
-    selected?.depositReturningPercent,
-    selected?.id,
-    slot,
-  ]);
 
   useEffect(() => {
     if (hold) return;

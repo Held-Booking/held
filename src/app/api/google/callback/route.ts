@@ -1,15 +1,16 @@
 import { patchProfileSecrets } from "@/lib/profile-secrets";
 import { NextRequest, NextResponse } from "next/server";
 import { exchangeGoogleCode } from "@/lib/google-calendar";
-import { cookieDomainForApp, originFromRequest } from "@/lib/origin";
+import { cookieDomainForApp, trustedAppOrigin } from "@/lib/origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
+import { sessionNeedsMfa } from "@/lib/mfa";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const COOKIE = "held_google_connect";
 
 export async function GET(request: NextRequest) {
-  const origin = originFromRequest(request);
+  const origin = trustedAppOrigin(request);
   const denied = request.nextUrl.searchParams.get("error");
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
@@ -46,6 +47,10 @@ export async function GET(request: NextRequest) {
   const userIdFromState = stateOk && state ? state.split(".")[0] : "";
   const userId = user?.id || userIdFromState;
 
+  if (user && (await sessionNeedsMfa(supabase))) {
+    return NextResponse.redirect(new URL("/login/verify", origin));
+  }
+
   if (!userId || !stateOk || (user?.id && user.id !== userIdFromState)) {
     if (!user?.id) {
       const login = new URL("/login", origin);
@@ -61,11 +66,9 @@ export async function GET(request: NextRequest) {
     const db = isServiceRoleConfigured()
       ? createAdminSupabase()
       : supabase;
-    const secretWrite = await patchProfileSecrets(
-      userId,
-      { google_refresh_token: refresh },
-      db,
-    );
+    const secretWrite = await patchProfileSecrets(userId, {
+      google_refresh_token: refresh,
+    });
     if (secretWrite.error) throw new Error(secretWrite.error);
     const { error } = await db
       .from("profiles")

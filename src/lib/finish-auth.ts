@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { supabaseCookieOptions } from "@/lib/auth-origin";
-import { originFromHeaders } from "@/lib/origin";
+import { trustedAppOrigin } from "@/lib/origin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 const OTP_TYPES = new Set<string>([
@@ -51,7 +51,10 @@ export async function finishAuthCallback(
   fallbackNext = "/onboarding",
 ) {
   const url = new URL(request.url);
-  const origin = originFromHeaders(request.headers, url.origin);
+  const origin = trustedAppOrigin({
+    headers: request.headers,
+    nextUrl: { origin: url.origin },
+  });
   const host = (
     request.headers.get("x-forwarded-host") ||
     request.headers.get("host") ||

@@ -73,7 +73,7 @@ export function cookieDomainForApp() {
 }
 
 export async function appOrigin() {
-  return originFromHeaders(await headers());
+  return trustedAppOrigin({ headers: await headers() });
 }
 
 function isTrustedAppHost(hostname: string) {

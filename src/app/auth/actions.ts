@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { heldEmail, welcomeMail } from "@/lib/email";
 import { sendMail } from "@/lib/mail";
-import { originFromHeaders, publicAppUrl } from "@/lib/origin";
+import { publicAppUrl, trustedAppOrigin } from "@/lib/origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   isResendConfigured,
@@ -26,7 +26,7 @@ type AuthResult = { error: string | null; confirm?: boolean };
 function authErrorMessage(message: string) {
   const text = message.toLowerCase();
   if (text.includes("already registered")) {
-    return "That email already has a page. Log in instead.";
+    return "If that email can open a page, check the inbox. If you already have a page, log in.";
   }
   if (text.includes("invalid login")) {
     return "Email or password is wrong.";
@@ -56,7 +56,7 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
   }
 
   const supabase = await createServerSupabase();
-  const origin = originFromHeaders(await headers());
+  const origin = trustedAppOrigin({ headers: await headers() });
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -124,7 +124,7 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
     return { error: "Enter the email on your page." };
   }
 
-  const origin = originFromHeaders(await headers());
+  const origin = trustedAppOrigin({ headers: await headers() });
   const redirectTo = `${origin}/auth/reset`;
   let sent = false;
 
@@ -269,14 +269,26 @@ export async function completeOnboarding(formData: FormData) {
     country: detected.id,
     currency: detected.currency,
     timezone: detected.timezone,
-    plan_status: "active",
-    plan_tier: "free",
-    plan_expires_at: new Date("2099-12-31T00:00:00.000Z").toISOString(),
     onboarded_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   });
 
   if (error) return { error: dbErrorMessage(error.message) };
+
+  // Plan columns are locked to the service role. New free pages stay active.
+  if (isServiceRoleConfigured()) {
+    await createAdminSupabase()
+      .from("profiles")
+      .update({
+        plan_status: "active",
+        plan_tier: "free",
+        plan_expires_at: new Date("2099-12-31T00:00:00.000Z").toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", user.id)
+      .eq("plan_tier", "free")
+      .eq("plan_status", "trialing");
+  }
 
   const seed = String(formData.get("seedStarter") ?? "") === "1";
   if (seed) {
