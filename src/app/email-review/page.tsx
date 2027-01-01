@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { EMAIL_SAMPLES } from "./samples";
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ const LABELS: Record<keyof typeof EMAIL_SAMPLES, string> = {
 };
 
 export default function EmailReviewPage() {
+  if (process.env.VERCEL_ENV === "production") notFound();
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <h1 className="text-2xl font-medium tracking-tight">Email review</h1>

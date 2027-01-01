@@ -75,7 +75,8 @@ export async function checkRateLimitAsync(
           kind: "held.security",
           event: "rate_limit_memory_fallback",
           at: new Date().toISOString(),
-          message: "UPSTASH_REDIS_REST_URL/TOKEN missing; limits are per-instance only.",
+          message:
+            "UPSTASH_REDIS_REST_URL/TOKEN missing in production; limits are per-instance only. Set both Upstash vars on Vercel.",
         }),
       );
     }
@@ -118,4 +119,5 @@ export const LIMITS = {
   mfaVerify: { limit: 10, windowMs: 15 * 60_000 },
   holdExtend: { limit: 8, windowMs: 60 * 60_000 },
   checkout: { limit: 20, windowMs: 15 * 60_000 },
+  manage: { limit: 20, windowMs: 15 * 60_000 },
 } as const;

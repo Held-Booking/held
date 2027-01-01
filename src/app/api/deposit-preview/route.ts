@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { DEMO_SLUG } from "@/lib/constants";
 import { isPeakSlot, resolveDeposit } from "@/lib/deposit-rules";
 import { checkRateLimitAsync, clientIp, LIMITS } from "@/lib/security/rate-limit";
-import { escapeIlike } from "@/lib/security/sanitize";
 import {
   isServiceRoleConfigured,
   isSupabaseConfigured,
@@ -13,7 +12,6 @@ import { timeToMinutes } from "@/lib/schedule";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,47}$/i;
 
 export async function GET(request: NextRequest) {
@@ -34,9 +32,6 @@ export async function GET(request: NextRequest) {
   }
 
   const slug = String(request.nextUrl.searchParams.get("slug") ?? "").trim();
-  const email = String(request.nextUrl.searchParams.get("email") ?? "")
-    .trim()
-    .toLowerCase();
   const serviceId = String(
     request.nextUrl.searchParams.get("serviceId") ?? "",
   ).trim();
@@ -52,12 +47,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Missing booking details." }, { status: 400 });
   }
 
-  if (slug === DEMO_SLUG || !EMAIL_RE.test(email)) {
-    return NextResponse.json({ isReturning: false });
+  if (slug === DEMO_SLUG) {
+    return NextResponse.json({ percent: null, cents: null, reason: null });
   }
 
   if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
-    return NextResponse.json({ isReturning: false });
+    return NextResponse.json({ percent: null, cents: null, reason: null });
   }
 
   const admin = createAdminSupabase();
@@ -92,16 +87,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "That time is not valid." }, { status: 400 });
   }
 
-  const prior = await admin
-    .from("bookings")
-    .select("id")
-    .eq("vendor_id", profile.id)
-    .ilike("customer_email", escapeIlike(email))
-    .in("status", ["confirmed", "completed"])
-    .limit(1)
-    .maybeSingle();
-  const isReturning = Boolean(!prior.error && prior.data);
-
   const startsAt = instantFromZoned(dateId, timeToMinutes(start), timezone);
   const resolved = resolveDeposit({
     priceCents: service.price_cents as number,
@@ -109,17 +94,15 @@ export async function GET(request: NextRequest) {
     depositShortLeadPercent:
       (service.deposit_short_lead_percent as number | null | undefined) ?? null,
     shortLeadDays: (service.short_lead_days as number | null | undefined) ?? null,
-    depositReturningPercent:
-      (service.deposit_returning_percent as number | null | undefined) ?? null,
+    depositReturningPercent: null,
     depositPeakPercent:
       (service.deposit_peak_percent as number | null | undefined) ?? null,
     hoursUntilStart,
-    isReturning,
+    isReturning: false,
     isPeak: isPeakSlot(startsAt, timezone),
   });
 
   return NextResponse.json({
-    isReturning,
     percent: resolved.percent,
     cents: resolved.cents,
     reason: resolved.reason,

@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 import { SECURITY_HEADERS } from "./src/lib/security/headers";
 
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+const NO_REFERRER = [
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+];
 const GLOBAL_SECURITY = Object.entries(SECURITY_HEADERS).map(([key, value]) => ({
   key,
   value,
@@ -17,14 +21,14 @@ const nextConfig: NextConfig = {
       { source: "/signup", headers: NOINDEX },
       { source: "/forgot-password", headers: NOINDEX },
       { source: "/onboarding", headers: NOINDEX },
-      { source: "/me", headers: NOINDEX },
-      { source: "/me/:path*", headers: NOINDEX },
+      { source: "/me", headers: NO_REFERRER },
+      { source: "/me/:path*", headers: NO_REFERRER },
       { source: "/dashboard", headers: NOINDEX },
       { source: "/dashboard/:path*", headers: NOINDEX },
       { source: "/auth/:path*", headers: NOINDEX },
-      { source: "/book/:slug/success", headers: NOINDEX },
-      { source: "/book/:slug/manage/:token", headers: NOINDEX },
-      { source: "/book/:slug/review/:token", headers: NOINDEX },
+      { source: "/book/:slug/success", headers: NO_REFERRER },
+      { source: "/book/:slug/manage/:token", headers: NO_REFERRER },
+      { source: "/book/:slug/review/:token", headers: NO_REFERRER },
       {
         source: "/oauth-demo.mp4",
         headers: [

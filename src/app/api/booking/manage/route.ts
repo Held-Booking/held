@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "This booking cannot be changed." }, { status: 400 });
   }
 
-  const secrets = await loadProfileSecrets(booking.vendor_id as string, admin);
+  const secrets = await loadProfileSecrets(booking.vendor_id as string);
   const { data: profile } = await admin
     .from("profiles")
     .select(`timezone, google_calendar_id, display_name, ${PROFILE_SCHEDULING_SELECT}`)

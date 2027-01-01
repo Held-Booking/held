@@ -10,7 +10,7 @@ import { SettingsHub } from "@/components/dashboard/SettingsHub";
 import { dict } from "@/lib/i18n";
 import { googleRedirectUri } from "@/lib/google-calendar";
 import { getLang } from "@/lib/i18n/server";
-import { originFromHeaders } from "@/lib/origin";
+import { trustedAppOrigin } from "@/lib/origin";
 import { headers } from "next/headers";
 import { isGoogleConfigured, isServiceRoleConfigured, isZoomConfigured } from "@/lib/supabase/config";
 import { requireVendor } from "@/lib/supabase/vendor";
@@ -29,7 +29,7 @@ export default async function SettingsPage() {
     getDashTheme(),
   ]);
   const t = dict(lang);
-  const origin = originFromHeaders(headerList);
+  const origin = trustedAppOrigin({ headers: headerList });
   const googleOn = Boolean(profile.google_refresh_token);
   // Optimistic: token present ⇒ connected. Probe/clear dead tokens after paint.
   const googleLive: boolean | null = googleOn ? true : false;

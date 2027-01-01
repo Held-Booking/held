@@ -32,7 +32,7 @@ export async function cancelVendorBooking(
     return { ok: false as const, error: "Only confirmed bookings can be cancelled." };
   }
 
-  const secrets = await loadProfileSecrets(vendorId, admin);
+  const secrets = await loadProfileSecrets(vendorId);
   const { data: profile } = await admin
     .from("profiles")
     .select("google_calendar_id")

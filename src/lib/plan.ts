@@ -42,7 +42,7 @@ export function planAmountCents(
 export function planFromAmount(amountCents: number): {
   tier: PlanTier;
   interval: PlanInterval;
-} {
+} | null {
   const proYear = PRICE.proYearly * 100;
   const legacyGrowthYear = 239 * 100;
   const proMonth = PRICE.proMonthly * 100;
@@ -53,8 +53,7 @@ export function planFromAmount(amountCents: number): {
   if (amountCents >= legacyGrowthMonth - 50 || amountCents >= proMonth - 50) {
     return { tier: "pro", interval: "monthly" };
   }
-  if (amountCents <= 0) return { tier: "free", interval: "monthly" };
-  return { tier: "pro", interval: "monthly" };
+  return null;
 }
 
 export function planIsLive(expiresAt?: string | null) {

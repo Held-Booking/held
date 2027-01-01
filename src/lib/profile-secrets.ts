@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
 
@@ -45,20 +44,17 @@ function asSecrets(row: Record<string, unknown> | null | undefined): ProfileSecr
   };
 }
 
-function db(client?: SupabaseClient) {
-  if (client) return client;
-  if (!isServiceRoleConfigured()) {
-    throw new Error("Service role is required for profile secrets.");
-  }
+function db() {
+  if (!isServiceRoleConfigured()) return null;
   return createAdminSupabase();
 }
 
-/** Load secrets for one vendor. Prefer the caller's client when it is the owner. */
+/** Load secrets for one vendor. Always uses the service role. */
 export async function loadProfileSecrets(
   vendorId: string,
-  client?: SupabaseClient,
 ): Promise<ProfileSecrets> {
-  const supabase = db(client);
+  const supabase = db();
+  if (!supabase) return { ...EMPTY };
   const { data, error } = await supabase
     .from("profile_secrets")
     .select(
@@ -85,9 +81,9 @@ export async function loadProfileSecrets(
 export async function patchProfileSecrets(
   vendorId: string,
   patch: Partial<ProfileSecrets>,
-  client?: SupabaseClient,
 ) {
-  const supabase = db(client);
+  const supabase = db();
+  if (!supabase) return { error: "Service role is required for profile secrets." };
   const row = {
     vendor_id: vendorId,
     ...patch,

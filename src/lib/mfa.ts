@@ -47,11 +47,16 @@ export function generateRecoveryCodes() {
 export async function sessionNeedsMfa(supabase: SupabaseClient) {
   try {
     const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error || !data) return false;
-    return data.nextLevel === "aal2" && data.currentLevel !== "aal2";
+    if (!error && data) {
+      return data.nextLevel === "aal2" && data.currentLevel !== "aal2";
+    }
   } catch {
-    return false;
+    // Fall through and decide from the enrolled factors.
   }
+
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error) return true;
+  return totpList(data).some((item) => item.status === "verified");
 }
 
 export async function verifiedTotpFactor(supabase: SupabaseClient) {
@@ -94,17 +99,13 @@ export async function takeRecoveryCode(userId: string, raw: string) {
   const hash = hashRecoveryCode(userId, raw);
   const { data } = await admin
     .from("mfa_recovery_codes")
-    .select("id")
+    .update({ used_at: new Date().toISOString() })
     .eq("user_id", userId)
     .eq("code_hash", hash)
     .is("used_at", null)
+    .select("id")
     .maybeSingle();
-  if (!data?.id) return false;
-  await admin
-    .from("mfa_recovery_codes")
-    .update({ used_at: new Date().toISOString() })
-    .eq("id", data.id);
-  return true;
+  return Boolean(data?.id);
 }
 
 export async function clearRecoveryCodes(userId: string) {

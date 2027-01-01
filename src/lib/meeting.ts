@@ -28,7 +28,7 @@ async function persistZoomRefresh(
   next?: string,
 ) {
   if (!next || next === previous) return;
-  await patchProfileSecrets(vendorId, { zoom_refresh_token: next }, admin);
+  await patchProfileSecrets(vendorId, { zoom_refresh_token: next });
 }
 
 async function stampMeeting(
@@ -62,7 +62,7 @@ export type CalendarSyncResult = {
 };
 
 async function clearDeadGoogle(admin: Admin, vendorId: string) {
-  await patchProfileSecrets(vendorId, { google_refresh_token: null }, admin);
+  await patchProfileSecrets(vendorId, { google_refresh_token: null });
 }
 
 export async function syncGoogleEvent(
@@ -106,7 +106,7 @@ export async function syncGoogleEvent(
     }
   }
   if (!profile) return { ok: false, error: "Page not found." };
-  const secrets = await loadProfileSecrets(booking.vendor_id as string, admin);
+  const secrets = await loadProfileSecrets(booking.vendor_id as string);
   profile = {
     ...profile,
     google_refresh_token: secrets.google_refresh_token,
@@ -297,7 +297,7 @@ export async function removeBookingMeeting(admin: Admin, bookingId: string) {
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking?.zoom_meeting_id) return;
-  const secrets = await loadProfileSecrets(booking.vendor_id as string, admin);
+  const secrets = await loadProfileSecrets(booking.vendor_id as string);
   if (!secrets.zoom_refresh_token) return;
   const zoomToken = secrets.zoom_refresh_token;
   const deleted = await deleteZoomMeeting({

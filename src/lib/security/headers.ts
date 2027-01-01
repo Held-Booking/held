@@ -26,9 +26,22 @@ export const SECURITY_HEADERS: Record<string, string> = {
   ].join("; "),
 };
 
-export function applySecurityHeaders(response: NextResponse) {
+function needsNoReferrer(path: string) {
+  return (
+    path === "/me" ||
+    path.startsWith("/me/") ||
+    /^\/book\/[^/]+\/(success|manage\/|review\/)/.test(path) ||
+    path === "/api/booking/manage" ||
+    path === "/api/booking/next"
+  );
+}
+
+export function applySecurityHeaders(response: NextResponse, path?: string) {
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     response.headers.set(key, value);
+  }
+  if (path && needsNoReferrer(path)) {
+    response.headers.set("Referrer-Policy", "no-referrer");
   }
   return response;
 }
