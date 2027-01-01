@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DashboardShell, type DashLabels } from "@/components/dashboard/DashboardShell";
 import { DashRightRail } from "@/components/dashboard/DashRightRail";
+import { DashTodo } from "@/components/dashboard/DashTodo";
+import { DashTodoGate } from "@/components/dashboard/DashTodoGate";
 import { SetupNotice } from "@/components/dashboard/SetupNotice";
 import { ReviewPrompt } from "@/components/dashboard/ReviewPrompt";
 import { proTerms } from "@/lib/terms";
@@ -30,7 +32,8 @@ export default async function DashboardLayout({
 
   if (!isSupabaseConfigured()) {
     return (
-      <DashboardShell
+      <Suspense fallback={null}>
+    <DashboardShell
         lang={lang}
         labels={labels}
         displayName="Held"
@@ -42,6 +45,7 @@ export default async function DashboardLayout({
           body="Held needs a .env.local file with your Supabase URL and anon key. The URL must start with https://"
         />
       </DashboardShell>
+      </Suspense>
     );
   }
 
@@ -49,7 +53,8 @@ export default async function DashboardLayout({
   if (!user) redirect("/login");
   if (!profile && isMissingSchema(schemaError)) {
     return (
-      <DashboardShell
+      <Suspense fallback={null}>
+    <DashboardShell
         lang={lang}
         labels={labels}
         displayName="Held"
@@ -61,6 +66,7 @@ export default async function DashboardLayout({
           body="The SQL has to run inside your Supabase project. sqliteonline.com is a different database, so those tables never existed here."
         />
       </DashboardShell>
+      </Suspense>
     );
   }
 
@@ -93,6 +99,8 @@ export default async function DashboardLayout({
     connectGoogle: t.dash.connectGoogle,
     addWa: t.dash.addWa,
     addLock: t.dash.addLock,
+    addPolicy: t.dash.addPolicy,
+    addPhoto: t.dash.addPhoto,
     billing: t.dash.billing,
   };
 
@@ -106,6 +114,7 @@ export default async function DashboardLayout({
       : ("Free" as const);
 
   return (
+    <Suspense fallback={null}>
     <DashboardShell
       lang={lang}
       labels={navLabels}
@@ -123,6 +132,19 @@ export default async function DashboardLayout({
           />
         </Suspense>
       }
+      todoSlot={
+        <Suspense fallback={null}>
+          <DashTodoGate>
+            <DashTodoSlot
+              labels={railLabels}
+              title={t.dash.todoTitle}
+              openLabel={t.dash.open}
+              supabase={vendor.supabase}
+              profile={vendor.profile}
+            />
+          </DashTodoGate>
+        </Suspense>
+      }
     >
       {children}
       <Suspense fallback={null}>
@@ -133,6 +155,7 @@ export default async function DashboardLayout({
         />
       </Suspense>
     </DashboardShell>
+    </Suspense>
   );
 }
 
@@ -152,6 +175,23 @@ async function DashRailSlot({
       className="min-w-0 px-3 sm:px-0 lg:sticky lg:top-3 lg:w-[17.5rem] lg:shrink-0"
     />
   );
+}
+
+async function DashTodoSlot({
+  labels,
+  title,
+  openLabel,
+  supabase,
+  profile,
+}: {
+  labels: Parameters<typeof loadDashRail>[0]["labels"];
+  title: string;
+  openLabel: string;
+  supabase: Awaited<ReturnType<typeof requireVendor>>["supabase"];
+  profile: Awaited<ReturnType<typeof requireVendor>>["profile"];
+}) {
+  const rail = await loadDashRail({ supabase, profile, labels });
+  return <DashTodo steps={rail.steps} title={title} openLabel={openLabel} />;
 }
 
 async function ReviewPromptSlot({
@@ -189,6 +229,7 @@ function shellLabels(dash: Messages["dash"]): DashLabels {
     packages: dash.packages,
     storefront: dash.storefront,
     hours: dash.hours,
+    clients: dash.clients,
     billing: dash.billing,
     settings: dash.settings,
     logout: dash.logout,

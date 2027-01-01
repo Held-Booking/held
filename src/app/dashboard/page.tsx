@@ -4,6 +4,8 @@ import { after } from "next/server";
 import { CopyDraft } from "@/components/dashboard/CopyDraft";
 import { CopyLink } from "@/components/dashboard/CopyLink";
 import { DashPageHeader } from "@/components/dashboard/DashPageHeader";
+import { DashTodo } from "@/components/dashboard/DashTodo";
+import { loadDashRail } from "@/lib/dashboard-rail";
 import {
   HomeAgenda,
   type HomeAgendaItem,
@@ -37,7 +39,7 @@ import { formatMoney } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 
 export const metadata: Metadata = {
-  title: "Home",
+  title: "Today",
 };
 
 export const dynamic = "force-dynamic";
@@ -179,14 +181,38 @@ export default async function DashboardHomePage({
   }
   const unpaidLabel = formatMoney(unpaidCents / 100, currency);
   const noShowCount = noShowResult.error ? 0 : (noShowResult.count ?? 0);
+  const todoSteps = (
+    await loadDashRail({
+      supabase,
+      profile,
+      labels: {
+        yourPage: t.dash.yourPage,
+        view: t.dash.view,
+        copy: t.dash.copy,
+        copied: t.dash.copied,
+        share: t.dash.share,
+        shareEmail: t.dash.shareEmail,
+        getStarted: t.dash.getStarted,
+        done: t.dash.done,
+        open: t.dash.open,
+        next: t.dash.next,
+        help: t.footer.help,
+        upgrade: t.dash.upgrade,
+        addPackage: t.dash.addPackage,
+        setHours: t.dash.setHours,
+        addBank: t.dash.addBank,
+        connectGoogle: t.dash.connectGoogle,
+        addWa: t.dash.addWa,
+        addLock: t.dash.addLock,
+        addPolicy: t.dash.addPolicy,
+        addPhoto: t.dash.addPhoto,
+        billing: t.dash.billing,
+      },
+    })
+  ).steps;
 
   const todayAgenda = toAgenda(todayRows.data ?? []);
   const nextAgenda = toAgenda(nextRows.data ?? [])[0] ?? null;
-  const setupSteps = [
-    { done: !needsBank, href: "/dashboard/settings?panel=bank", label: "Add your bank" },
-    { done: hasPackages, href: "/dashboard/services", label: "Add a package" },
-    { done: hasHours, href: "/dashboard/settings?panel=hours", label: "Set your hours" },
-  ];
   const expectedCurrency = countryMeta(country).currency;
   const currencyMismatch = expectedCurrency !== currency.toUpperCase();
   const description = needsBank
@@ -200,7 +226,7 @@ export default async function DashboardHomePage({
   return (
     <div>
       <DashPageHeader
-        title={profile.display_name}
+        title={t.dash.today}
         description={description}
         actions={
           <>
@@ -222,7 +248,7 @@ export default async function DashboardHomePage({
       />
 
       {currencyMismatch ? (
-        <section className="mt-8 rounded-2xl border border-signal/25 bg-signal/[0.06] px-4 py-4 sm:px-5">
+        <section className="dash-card mt-6 px-4 py-4 sm:px-5">
           <p className="text-sm font-medium text-paper">Currency does not match your country</p>
           <p className="mt-1 text-sm leading-relaxed text-dim">
             This page charges in {currency}. {countryMeta(country).label} usually
@@ -235,42 +261,6 @@ export default async function DashboardHomePage({
           >
             Review payout country and currency
           </Link>
-        </section>
-      ) : null}
-
-      {!ready ? (
-        <section className="mt-8 overflow-hidden rounded-2xl border border-signal/25 bg-signal/[0.06]">
-          <div className="border-b border-line/70 px-4 py-3.5 sm:px-5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-signal">
-              Get ready to take bookings
-            </p>
-            <p className="mt-1 text-sm text-dim">
-              Three steps. Open each one, fill it in, come back here.
-            </p>
-          </div>
-          <ol className="divide-y divide-line/70">
-            {setupSteps.map((step, index) => (
-              <li
-                key={step.href}
-                className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-paper">
-                    {index + 1}. {step.label}
-                  </p>
-                  <p className="mt-0.5 text-xs text-dim">
-                    {step.done ? "Done" : "Still needed"}
-                  </p>
-                </div>
-                <Link
-                  href={step.href}
-                  className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-paper px-3.5 text-sm font-medium text-void"
-                >
-                  {step.done ? "Review" : "Do this"}
-                </Link>
-              </li>
-            ))}
-          </ol>
         </section>
       ) : null}
 
@@ -287,6 +277,12 @@ export default async function DashboardHomePage({
         noShowCount={noShowCount}
       />
 
+      <DashTodo
+        steps={todoSteps}
+        title={t.dash.todoTitle}
+        openLabel={t.dash.open}
+      />
+
       {range && summary ? (
         <HomeStats
           rangeId={range.id}
@@ -301,7 +297,7 @@ export default async function DashboardHomePage({
           csvName={`held-${range.fromId}-to-${range.toId}.csv`}
         />
       ) : (
-        <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-void-2 px-4 py-4 sm:px-5">
+        <section className="dash-card mt-6 px-4 py-4 sm:px-5">
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
             Pro
           </p>
@@ -360,7 +356,7 @@ function HomeFollowup({
       {unpaidCount > 0 ? (
         <Link
           href="/dashboard/bookings"
-          className="rounded-2xl border border-line bg-void-2 px-4 py-4 hover:bg-void"
+          className="dash-card px-4 py-4 hover:bg-void-2"
         >
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
             Rest still due
@@ -373,7 +369,7 @@ function HomeFollowup({
       {noShowCount > 0 ? (
         <Link
           href="/dashboard/bookings"
-          className="rounded-2xl border border-line bg-void-2 px-4 py-4 hover:bg-void"
+          className="dash-card px-4 py-4 hover:bg-void-2"
         >
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
             No-shows

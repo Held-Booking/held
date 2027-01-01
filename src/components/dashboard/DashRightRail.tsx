@@ -3,8 +3,6 @@
 import {
   ArrowSquareOut,
   CalendarBlank,
-  CheckCircle,
-  Circle,
   CreditCard,
   Question,
 } from "@phosphor-icons/react";
@@ -21,14 +19,9 @@ export function DashRightRail({
   rail: DashRailModel;
   className?: string;
 }) {
-  const doneCount = rail.steps.filter((step) => step.done).length;
-  const total = rail.steps.length || 1;
-  const progress = Math.round((doneCount / total) * 100);
-  const setupOpen = doneCount < total;
-
   return (
     <aside className={cn("flex w-full min-w-0 flex-col gap-3", className)}>
-      <section className="min-w-0 rounded-xl border border-line bg-void-2 p-4">
+      <section className="dash-card min-w-0 p-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-dim">
           {rail.yourPage}
         </p>
@@ -60,50 +53,8 @@ export function DashRightRail({
         </div>
       </section>
 
-      {setupOpen ? (
-        <section className="min-w-0 rounded-xl border border-line bg-void-2 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="min-w-0 truncate text-sm font-medium">{rail.getStarted}</p>
-            <p className="shrink-0 text-xs tabular-nums text-dim">
-              {doneCount}/{total}
-            </p>
-          </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-void">
-            <div
-              className="h-full rounded-full bg-signal"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <ul className="mt-3 space-y-0.5">
-            {rail.steps.map((step) => (
-              <li key={step.label} className="min-w-0">
-                <Link
-                  href={step.href}
-                  prefetch={true}
-                  className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-sm hover:bg-void"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    {step.done ? (
-                      <CheckCircle size={16} weight="regular" className="shrink-0 text-signal" />
-                    ) : (
-                      <Circle size={16} weight="regular" className="shrink-0 text-dim" />
-                    )}
-                    <span className={cn("truncate", step.done ? "text-dim" : "text-paper")}>
-                      {step.label}
-                    </span>
-                  </span>
-                  {step.done ? null : (
-                    <span className="shrink-0 text-dim">{rail.open}</span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
       {rail.next ? (
-        <section className="min-w-0 rounded-xl border border-line bg-void-2 p-4">
+        <section className="dash-card min-w-0 p-4">
           <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-dim">
             <CalendarBlank size={14} weight="regular" className="shrink-0" />
             {rail.nextLabel}
@@ -123,7 +74,7 @@ export function DashRightRail({
       {rail.planBody ? (
         <section
           className={cn(
-            "min-w-0 rounded-xl border border-line bg-void-2 p-4",
+            "dash-card min-w-0 p-4",
             rail.planUrgent && "dash-trial-alert",
           )}
         >

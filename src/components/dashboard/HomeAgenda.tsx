@@ -22,7 +22,7 @@ export function HomeAgenda({
   const hasToday = today.length > 0;
 
   return (
-    <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-void-2">
+    <section className="dash-card mt-6 overflow-hidden">
       <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-dim">
