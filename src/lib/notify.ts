@@ -168,15 +168,13 @@ export async function notifyBooking(bookingId: string) {
         ...(((claimed.meeting_passcode as string | null) || "").trim()
           ? [{ label: "Passcode", value: String(claimed.meeting_passcode) }]
           : []),
-      ],
-      paragraphs: [
         ...(seriesLines.length > 2
-          ? ["Series dates", ...seriesLines.slice(2)]
+          ? [{ label: "Series dates", value: seriesLines.slice(2).join(" · ") }]
           : []),
-        ...(portalUrl ? [`View all bookings: ${portalUrl}`] : []),
+        ...(portalUrl ? [{ label: "All bookings", value: portalUrl }] : []),
         studioChat
-          ? `Message on WhatsApp: ${studioChat}`
-          : `Booking page: ${pageUrl}`,
+          ? { label: "WhatsApp", value: studioChat }
+          : { label: "Booking page", value: pageUrl },
       ],
       cta: { label: "Reschedule or cancel", href: manageUrl },
       note: "Please arrive on time. Use the button above if you need to change or cancel.",
@@ -213,12 +211,10 @@ export async function notifyBooking(bookingId: string) {
           const [label, ...rest] = line.split(": ");
           return { label: label || "Note", value: rest.join(": ") };
         }),
-      ],
-      paragraphs: [
         ...(seriesLines.length > 2
-          ? ["Series dates", ...seriesLines.slice(2)]
+          ? [{ label: "Series dates", value: seriesLines.slice(2).join(" · ") }]
           : []),
-        ...(clientChat ? [`WhatsApp: ${clientChat}`] : []),
+        ...(clientChat ? [{ label: "WhatsApp", value: clientChat }] : []),
       ],
       cta: { label: "Open bookings", href: `${origin}/dashboard/bookings` },
     });
