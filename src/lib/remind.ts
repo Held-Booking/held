@@ -135,7 +135,7 @@ export async function sendUpcomingReminders() {
   const { data, error } = await admin
     .from("bookings")
     .select(
-      "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, meeting_url, meeting_passcode, services(name)",
+      "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, manage_token, meeting_url, meeting_passcode, services(name)",
     )
     .eq("status", "confirmed")
     .is("reminder_sent_at", null)
@@ -147,6 +147,19 @@ export async function sendUpcomingReminders() {
     const fallback = await admin
       .from("bookings")
       .select(
+        "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, manage_token, services(name)",
+      )
+      .eq("status", "confirmed")
+      .is("reminder_sent_at", null)
+      .gte("starts_at", from)
+      .lte("starts_at", to)
+      .limit(BATCH);
+    if (!fallback.error) {
+      return sendUpcomingFromRows(admin, fallback.data ?? []);
+    }
+    const legacy = await admin
+      .from("bookings")
+      .select(
         "id, vendor_id, customer_name, customer_email, customer_phone, starts_at, deposit_cents, services(name)",
       )
       .eq("status", "confirmed")
@@ -154,8 +167,8 @@ export async function sendUpcomingReminders() {
       .gte("starts_at", from)
       .lte("starts_at", to)
       .limit(BATCH);
-    if (fallback.error) throw new Error(fallback.error.message);
-    return sendUpcomingFromRows(admin, fallback.data ?? []);
+    if (legacy.error) throw new Error(legacy.error.message);
+    return sendUpcomingFromRows(admin, legacy.data ?? []);
   }
 
   return sendUpcomingFromRows(admin, data ?? []);
@@ -191,6 +204,11 @@ async function sendUpcomingFromRows(
     const clientName = (row.customer_name as string) || "there";
     const country = studio.country || "NG";
     const joinUrl = ((row.meeting_url as string | null) || "").trim();
+    const manageToken = ((row.manage_token as string | null) || "").trim();
+    const manageUrl =
+      manageToken && studio.slug
+        ? `${publicAppUrl()}/book/${studio.slug}/manage/${manageToken}`
+        : "";
     const line = [
       `Hi ${clientName}, reminder: ${name} with ${studioName} is ${when}. The deposit already holds the date.`,
       joinUrl ? `Join: ${joinUrl}` : "",
@@ -242,6 +260,9 @@ async function sendUpcomingFromRows(
           { label: "Deposit", value: amount },
           ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
         ],
+        ...(manageUrl
+          ? { cta: { label: "Reschedule or cancel", href: manageUrl } }
+          : {}),
         note: "If you can no longer attend, please reschedule or cancel in advance.",
       });
       jobs.push(
@@ -273,8 +294,8 @@ async function sendUpcomingFromRows(
                   { label: "Service", value: name },
                   { label: "When", value: when },
                   ...(joinUrl ? [{ label: "Join", value: joinUrl }] : []),
+                  ...(remind ? [{ label: "WhatsApp", value: remind }] : []),
                 ],
-                paragraphs: remind ? [`WhatsApp: ${remind}`] : [],
                 cta: {
                   label: "Open bookings",
                   href: `${publicAppUrl()}/dashboard/bookings`,
@@ -339,8 +360,8 @@ export async function sendCompleteFollowups() {
       preview: `Thank you for your visit with ${studioName}. Book again when you are ready.`,
       heading: "Thank you for your visit",
       intro: `${clientName}, your visit with ${studioName} is complete. When you are ready for the next appointment, the booking page is open.`,
+      details: [{ label: "All bookings", value: portalUrl }],
       cta: { label: `Book with ${studioName}`, href: pageUrl },
-      paragraphs: [`View your bookings: ${portalUrl}`],
     });
 
     const ok = await pingClient({
@@ -611,8 +632,8 @@ export async function sendWinbacks() {
       preview: `It has been a while since your last visit with ${studioName}.`,
       heading: "Ready when you are",
       intro: `${clientName}, it has been a while since your last visit with ${studioName}. When you would like to book again, the page is ready.`,
+      details: [{ label: "All bookings", value: portalUrl }],
       cta: { label: `Book with ${studioName}`, href: pageUrl },
-      paragraphs: [`View your bookings: ${portalUrl}`],
     });
 
     const ok = await pingClient({
