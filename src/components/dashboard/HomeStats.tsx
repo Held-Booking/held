@@ -228,7 +228,7 @@ function Card({
   hint?: string;
 }) {
   return (
-    <li className="min-w-0 rounded-2xl bg-mist/70 p-3 sm:p-4 md:text-start">
+    <li className="dash-card min-w-0 p-3 sm:p-4 md:text-start">
       <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-dim">{label}</p>
       <p className="mt-2 break-words text-[1.05rem] font-medium leading-snug tabular-nums tracking-tight sm:text-[1.65rem] sm:leading-tight">
         {value}
@@ -268,7 +268,7 @@ function TrendChart({
   const empty = points.every((point) => point.cents === 0);
 
   return (
-    <div className="mt-6 overflow-hidden rounded-2xl bg-mist/50 p-4 text-start sm:p-5">
+    <div className="mt-6 overflow-hidden dash-card p-4 text-start sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[10px] uppercase tracking-[0.16em] text-dim">Taken in</p>
         <p className="text-xs tabular-nums text-dim">{formatMoney(total / 100, currency)}</p>
@@ -332,7 +332,7 @@ function TrendChart({
 
 function PackageBars({ rows }: { rows: DashPackage[] }) {
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl bg-mist/50 p-4 text-start sm:p-5">
+    <div className="mt-4 overflow-hidden dash-card p-4 text-start sm:p-5">
       <p className="text-[10px] uppercase tracking-[0.16em] text-dim">By package</p>
       {rows.length === 0 ? (
         <p className="mt-4 text-center text-sm text-dim md:text-start">
@@ -399,7 +399,7 @@ function Recent({
   currency: string;
 }) {
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl bg-mist/50 p-4 text-start sm:p-5">
+    <div className="mt-4 overflow-hidden dash-card p-4 text-start sm:p-5">
       <div className="flex flex-col items-center gap-1 md:flex-row md:items-baseline md:justify-between">
         <h3 className="text-sm font-medium">Recent activity</h3>
         <Link href="/dashboard/bookings" className="text-sm text-signal">

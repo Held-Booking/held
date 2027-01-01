@@ -83,12 +83,12 @@ export default async function ClientsPage() {
         description="People who have booked you. Last visit, preferred package, and balance still owed."
       />
       {error ? (
-        <p className="mt-8 rounded-2xl bg-mist/70 px-4 py-6 text-sm text-dim">
+        <p className="dash-card mt-8 px-4 py-6 text-sm text-dim">
           Client list unlocks after the latest Held update is applied to your
           database. Bookings still work as usual.
         </p>
       ) : list.length === 0 ? (
-        <p className="mt-8 rounded-2xl bg-mist/70 px-4 py-6 text-sm text-dim">
+        <p className="dash-card mt-8 px-4 py-6 text-sm text-dim">
           No clients yet. After the first paid booking, people appear here.
         </p>
       ) : (
@@ -96,7 +96,7 @@ export default async function ClientsPage() {
           {list.map((item) => (
             <li
               key={item.id}
-              className="rounded-2xl bg-mist/70 px-4 py-4 text-start sm:px-5"
+              className="dash-card px-4 py-4 text-start sm:px-5"
             >
               <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">

@@ -3,6 +3,7 @@
 import {
   ArrowSquareOut,
   CalendarBlank,
+  Clock,
   CreditCard,
   GearSix,
   House,
@@ -14,7 +15,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
@@ -28,6 +29,7 @@ export type DashLabels = {
   packages: string;
   storefront: string;
   hours: string;
+  clients: string;
   billing: string;
   settings: string;
   logout: string;
@@ -45,7 +47,9 @@ export type DashLabels = {
 const PRIMARY = [
   { href: "/dashboard", key: "today" as const, Icon: House },
   { href: "/dashboard/bookings", key: "bookings" as const, Icon: CalendarBlank },
+  { href: "/dashboard/clients", key: "clients" as const, Icon: UsersThree },
   { href: "/dashboard/services", key: "packages" as const, Icon: Package },
+  { href: "/dashboard/settings?panel=hours", key: "hours" as const, Icon: Clock },
   { href: "/dashboard/storefront", key: "storefront" as const, Icon: Storefront },
 ];
 
@@ -58,6 +62,7 @@ export function DashboardShell({
   theme,
   planName = null,
   railSlot = null,
+  todoSlot = null,
   children,
 }: {
   lang: Locale;
@@ -70,10 +75,13 @@ export function DashboardShell({
   planName?: "Free" | "Pro" | null;
   /** Server-streamed right rail (Suspense-friendly). */
   railSlot?: React.ReactNode;
+  /** Remaining setup tasks, shown on every dashboard page except Today. */
+  todoSlot?: React.ReactNode;
   children: React.ReactNode;
 }) {
   void _lang;
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const closeMenu = () => setOpen(false);
@@ -112,7 +120,7 @@ export function DashboardShell({
             href={item.href}
             label={labels[item.key]}
             Icon={item.Icon}
-            on={isOn(pathname, item.href)}
+            on={isOn(pathname, item.href, searchParams.get("panel"))}
             onNavigate={closeMenu}
           />
         ))}
@@ -122,17 +130,10 @@ export function DashboardShell({
           {labels.more}
         </p>
         <SideLink
-          href="/dashboard/clients"
-          label="Clients"
-          Icon={UsersThree}
-          on={pathname.startsWith("/dashboard/clients")}
-          onNavigate={closeMenu}
-        />
-        <SideLink
           href="/dashboard/settings"
           label={labels.settings}
           Icon={GearSix}
-          on={pathname.startsWith("/dashboard/settings")}
+          on={isOn(pathname, "/dashboard/settings", searchParams.get("panel"))}
           onNavigate={closeMenu}
         />
         <SideLink
@@ -265,6 +266,7 @@ export function DashboardShell({
         <div className="min-h-0 min-w-0 flex-1 overflow-x-clip overflow-y-auto p-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3 lg:p-4">
           <div className="mx-auto flex w-full min-w-0 max-w-[90rem] flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start lg:gap-4">
             <div className="dash-stage dash-canvas min-w-0 flex-1 px-4 py-5 text-start sm:px-6 sm:py-6 lg:px-8 lg:py-7">
+              {todoSlot}
               {children}
             </div>
             {railSlot}
@@ -331,6 +333,13 @@ function SideLink({
   );
 }
 
-function isOn(pathname: string, href: string) {
-  return href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
+function isOn(pathname: string, href: string, panel: string | null) {
+  if (href === "/dashboard") return pathname === "/dashboard";
+  if (href.startsWith("/dashboard/settings?panel=hours")) {
+    return pathname.startsWith("/dashboard/settings") && panel === "hours";
+  }
+  if (href === "/dashboard/settings") {
+    return pathname.startsWith("/dashboard/settings") && panel !== "hours";
+  }
+  return pathname.startsWith(href);
 }

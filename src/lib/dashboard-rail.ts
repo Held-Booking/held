@@ -70,6 +70,8 @@ export const loadDashRail = cache(async function loadDashRail({
     connectGoogle: string;
     addWa: string;
     addLock: string;
+    addPolicy: string;
+    addPhoto: string;
     billing: string;
   };
 }): Promise<DashRailModel> {
@@ -90,6 +92,7 @@ export const loadDashRail = cache(async function loadDashRail({
     { count: hourCount },
     { data: nextBooking },
     totp,
+    policyRow,
   ] = await Promise.all([
     supabase
       .from("services")
@@ -109,6 +112,11 @@ export const loadDashRail = cache(async function loadDashRail({
       .limit(1)
       .maybeSingle(),
     verifiedTotpFactor(supabase),
+    supabase
+      .from("profiles")
+      .select("cancel_policy")
+      .eq("id", profile.id)
+      .maybeSingle(),
   ]);
 
   const steps: DashRailStep[] = [
@@ -141,6 +149,18 @@ export const loadDashRail = cache(async function loadDashRail({
       done: Boolean(totp),
       href: "/dashboard/settings?panel=login",
       label: labels.addLock,
+    },
+    {
+      done: Boolean((profile.logo_url || "").trim()),
+      href: "/dashboard/storefront",
+      label: labels.addPhoto,
+    },
+    {
+      done: Boolean(
+        ((policyRow.data as { cancel_policy?: string | null } | null)?.cancel_policy || "").trim(),
+      ),
+      href: "/dashboard/storefront",
+      label: labels.addPolicy,
     },
   ];
 

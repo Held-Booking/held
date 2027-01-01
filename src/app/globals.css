@@ -241,6 +241,12 @@ body {
   box-shadow: 0 1px 0 rgba(7, 26, 49, 0.03);
 }
 
+.dash-card {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--void);
+}
+
 .dash-canvas input,
 .dash-canvas select,
 .dash-canvas textarea,
