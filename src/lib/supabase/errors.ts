@@ -113,6 +113,9 @@ export function dbErrorMessage(message?: string | null) {
   ) {
     return "Repeating series need supabase/migrations/020_recurring.sql in the Supabase SQL Editor.";
   }
+  if (/bookings_active_no_overlap|exclusion constraint/i.test(message ?? "")) {
+    return "That time was just taken. Pick another.";
+  }
   if ((message ?? "").toLowerCase().includes("hold_token")) {
     return "Checkout holds need supabase/migrations/024_hold_token.sql in the Supabase SQL Editor.";
   }

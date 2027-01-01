@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { ConfirmRefresh } from "@/components/booking/ConfirmRefresh";
@@ -25,6 +26,12 @@ import { formatMoney, cn } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 import { whatsappUrl } from "@/lib/whatsapp";
 
+import {
+  HOLD_COOKIE,
+  customerMaySeeManageLink,
+  parseHoldCookie,
+} from "@/lib/booking-access";
+import { portalEmailFromCookie } from "@/lib/portal";
 import { loadVendorPage } from "@/lib/vendor-page";
 import { NOINDEX } from "@/lib/seo";
 
@@ -72,7 +79,7 @@ export default async function BookSuccessPage({
           detail = result.error ?? t.success.confirmFail;
         }
       } catch (error) {
-        console.error("Paystack booking confirm failed", reference, error);
+        console.error("Paystack booking confirm failed", error instanceof Error ? error.message : "confirm failed");
         detail = t.success.confirmFail;
       }
     } else if (sessionId && isStripeConfigured()) {
@@ -116,7 +123,7 @@ export default async function BookSuccessPage({
       const full = await admin
         .from("bookings")
         .select(
-          "customer_name, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, meeting_url, series_id, vendor_id, services(name, price_cents, location)",
+          "customer_name, customer_email, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, hold_token, meeting_url, series_id, vendor_id, services(name, price_cents, location)",
         )
         .eq("id", bookingId)
         .maybeSingle();
@@ -125,7 +132,7 @@ export default async function BookSuccessPage({
             await admin
               .from("bookings")
               .select(
-                "customer_name, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, vendor_id, services(name, price_cents, location)",
+                "customer_name, customer_email, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, hold_token, vendor_id, services(name, price_cents, location)",
               )
               .eq("id", bookingId)
               .maybeSingle()
@@ -148,7 +155,15 @@ export default async function BookSuccessPage({
         const deposit = (booking.deposit_cents as number) / 100;
         const price = (pack?.price_cents ?? 0) / 100;
         const rest = Math.max(0, price - deposit);
-        const token = (booking.manage_token as string) || null;
+        const jar = await cookies();
+        const mayManage = customerMaySeeManageLink({
+          bookingId,
+          holdToken: (booking as { hold_token?: string | null }).hold_token,
+          customerEmail: (booking as { customer_email?: string | null }).customer_email,
+          holdCookie: parseHoldCookie(jar.get(HOLD_COOKIE)?.value),
+          portalEmail: await portalEmailFromCookie(),
+        });
+        const token = mayManage ? (booking.manage_token as string) || null : null;
         const meetingUrl = ((booking as { meeting_url?: string | null }).meeting_url as string | null) || "";
         const seriesId = ((booking as { series_id?: string | null }).series_id as string | null) || "";
         let seriesDates: string[] = [];
@@ -305,6 +320,8 @@ export default async function BookSuccessPage({
           >
             {t.success.manage}
           </Link>
+        ) : paid ? (
+          <p className="text-sm leading-relaxed text-dim">{t.success.manageEmail}</p>
         ) : null}
         {page?.growth ? (
           <Link

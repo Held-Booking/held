@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:fees": "npx tsx scripts/verify-held-fee.mjs",
+    "test:security": "npx tsx scripts/verify-security-stage1.mjs",
+    "test": "npm run test:fees && npm run test:security",
     "audit:deps": "npm audit --audit-level=moderate"
   },
   "dependencies": {

@@ -272,7 +272,16 @@ export async function fulfillPayment(input: {
       .in("status", ["pending", "cancelled"])
       .select("id")
       .maybeSingle();
-    if (error) return { ok: false as const, error: error.message };
+    if (error) {
+      if (/bookings_active_no_overlap|exclusion constraint/i.test(error.message)) {
+        return {
+          ok: false as const,
+          error:
+            "That time was taken. Contact the professional for a refund if you were charged.",
+        };
+      }
+      return { ok: false as const, error: error.message };
+    }
     if (!updated) {
       // Already confirmed in a prior attempt. Continue.
       const { data: already } = await admin
