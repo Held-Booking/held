@@ -11,6 +11,7 @@ import { recoverableHoldGroup, seriesMemberIds } from "@/lib/series";
 import { securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
+  PAYMENT_AMOUNT_CHECK_ERROR,
   PAYMENT_IDENTITY_ERROR,
   assertStoredPaymentAmount,
   isPaymentIdentityMismatch,
@@ -735,6 +736,47 @@ export async function fulfillBalance(input: {
       error: "Booking not found.",
     };
   }
+  const existingLookup = await admin
+    .from("payments")
+    .select("stripe_id, status, fulfillment_status, booking_id, provider, amount_cents")
+    .eq("stripe_id", input.reference)
+    .maybeSingle();
+  if (existingLookup.error) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PAYMENT_AMOUNT_CHECK_ERROR,
+    };
+  }
+  const existingPayment = existingLookup.data;
+
+  if (
+    existingPayment &&
+    (existingPayment.booking_id !== input.bookingId ||
+      existingPayment.provider !== input.provider)
+  ) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PAYMENT_IDENTITY_ERROR,
+    };
+  }
+
+  // Amount verification is mandatory whenever a payment identity may be reused,
+  // including first-time balance writes that still have to claim a reference.
+  const amountCheck = await assertStoredPaymentAmount(
+    admin,
+    input.reference,
+    input.amountCents,
+  );
+  if (!amountCheck.ok) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: amountCheck.error,
+    };
+  }
+
   if (booking.status !== "confirmed") {
     const recorded = await recordPermanentPaymentFailure(admin, input, {
       id: booking.id as string,
@@ -765,27 +807,18 @@ export async function fulfillBalance(input: {
     };
   }
 
-  if (booking.balance_paid_at) {
-    const { data: existing } = await admin
-      .from("payments")
-      .select("stripe_id")
-      .eq("stripe_id", input.reference)
-      .maybeSingle();
-    if (existing) {
-      const amountCheck = await assertStoredPaymentAmount(
-        admin,
-        input.reference,
-        input.amountCents,
-      );
-      if (!amountCheck.ok) {
-        return {
-          ok: false as const,
-          retryable: true as const,
-          error: amountCheck.error,
-        };
-      }
-      return { ok: true as const };
-    }
+  if (isTerminalFulfillmentStatus(existingPayment?.fulfillment_status)) {
+    return {
+      ok: false as const,
+      unchanged: true as const,
+      fulfillmentStatus: existingPayment.fulfillment_status,
+      error:
+        "That time was taken. Contact the professional for a refund if you were charged.",
+    };
+  }
+
+  if (booking.balance_paid_at && existingPayment) {
+    return { ok: true as const };
   }
 
   const service = booking.services as
@@ -832,66 +865,117 @@ export async function fulfillBalance(input: {
     };
   }
 
-  if (!booking.balance_paid_at) {
-    const { error } = await admin
-      .from("bookings")
-      .update({ balance_paid_at: new Date().toISOString() })
-      .eq("id", input.bookingId);
-    if (error) return { ok: false as const, error: error.message };
-  }
+  if (!existingPayment) {
+    let heldFee = { feeCents: 0, feePercent: 0, netCents: input.amountCents };
+    try {
+      const { data: vendorPlan } = await admin
+        .from("profiles")
+        .select("plan_status, plan_expires_at, plan_tier")
+        .eq("id", booking.vendor_id)
+        .maybeSingle();
+      const { calculateHeldFeeCents } = await import("@/lib/held-fee");
+      heldFee = calculateHeldFeeCents(input.amountCents, vendorPlan);
+    } catch {
+      // Fee snapshot is best-effort.
+    }
 
-  let heldFee = { feeCents: 0, feePercent: 0, netCents: input.amountCents };
-  try {
-    const { data: vendorPlan } = await admin
-      .from("profiles")
-      .select("plan_status, plan_expires_at, plan_tier")
-      .eq("id", booking.vendor_id)
-      .maybeSingle();
-    const { calculateHeldFeeCents } = await import("@/lib/held-fee");
-    heldFee = calculateHeldFeeCents(input.amountCents, vendorPlan);
-  } catch {
-    // Fee snapshot is best-effort.
-  }
+    const paymentRow: Record<string, unknown> = {
+      booking_id: input.bookingId,
+      stripe_id: input.reference,
+      amount_cents: input.amountCents,
+      status: "paid",
+      provider: input.provider,
+      held_fee_cents: heldFee.feeCents,
+      held_fee_percent: heldFee.feePercent,
+    };
 
-  const paymentRow: Record<string, unknown> = {
-    booking_id: input.bookingId,
-    stripe_id: input.reference,
-    amount_cents: input.amountCents,
-    status: "paid",
-    provider: input.provider,
-    held_fee_cents: heldFee.feeCents,
-    held_fee_percent: heldFee.feePercent,
-  };
-
-  const { error: payError } = await admin.from("payments").upsert(
-    paymentRow,
-    { onConflict: "stripe_id" },
-  );
-  if (payError && /held_fee/i.test(payError.message)) {
-    delete paymentRow.held_fee_cents;
-    delete paymentRow.held_fee_percent;
-    const retry = await admin.from("payments").upsert(paymentRow, {
-      onConflict: "stripe_id",
-    });
-    if (retry.error) {
-      if (isPaymentIdentityMismatch(retry.error.message)) {
+    const { error: payError } = await admin.from("payments").upsert(
+      paymentRow,
+      { onConflict: "stripe_id" },
+    );
+    if (payError && /held_fee/i.test(payError.message)) {
+      delete paymentRow.held_fee_cents;
+      delete paymentRow.held_fee_percent;
+      const retry = await admin.from("payments").upsert(paymentRow, {
+        onConflict: "stripe_id",
+      });
+      if (retry.error) {
+        if (isPaymentIdentityMismatch(retry.error.message)) {
+          return {
+            ok: false as const,
+            retryable: true as const,
+            error: PAYMENT_IDENTITY_ERROR,
+          };
+        }
+        return {
+          ok: false as const,
+          retryable: true as const,
+          error: retry.error.message,
+        };
+      }
+    } else if (payError) {
+      if (isPaymentIdentityMismatch(payError.message)) {
         return {
           ok: false as const,
           retryable: true as const,
           error: PAYMENT_IDENTITY_ERROR,
         };
       }
-      return { ok: false as const, error: retry.error.message };
-    }
-  } else if (payError) {
-    if (isPaymentIdentityMismatch(payError.message)) {
       return {
         ok: false as const,
         retryable: true as const,
-        error: PAYMENT_IDENTITY_ERROR,
+        error: payError.message,
       };
     }
-    return { ok: false as const, error: payError.message };
+  }
+
+  const recordedLookup = await admin
+    .from("payments")
+    .select("stripe_id, status, fulfillment_status, booking_id, provider, amount_cents")
+    .eq("stripe_id", input.reference)
+    .maybeSingle();
+  if (recordedLookup.error || !recordedLookup.data) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: "Could not record the balance payment.",
+    };
+  }
+  const recordedPayment = recordedLookup.data;
+  if (
+    recordedPayment.booking_id !== input.bookingId ||
+    recordedPayment.provider !== input.provider ||
+    Number(recordedPayment.amount_cents) !== Number(input.amountCents)
+  ) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PAYMENT_IDENTITY_ERROR,
+    };
+  }
+  if (isTerminalFulfillmentStatus(recordedPayment.fulfillment_status)) {
+    return {
+      ok: false as const,
+      unchanged: true as const,
+      fulfillmentStatus: recordedPayment.fulfillment_status,
+      error:
+        "That time was taken. Contact the professional for a refund if you were charged.",
+    };
+  }
+
+  if (!booking.balance_paid_at) {
+    const { error } = await admin
+      .from("bookings")
+      .update({ balance_paid_at: new Date().toISOString() })
+      .eq("id", input.bookingId)
+      .is("balance_paid_at", null);
+    if (error) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: error.message,
+      };
+    }
   }
 
   try {
