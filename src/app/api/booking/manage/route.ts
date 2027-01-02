@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { manageTokenLooksValid } from "@/lib/booking-access";
 import { listVendorSlots } from "@/lib/availability";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
 import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
@@ -38,6 +39,9 @@ export async function POST(request: NextRequest) {
   const token = String(body.token ?? "").trim();
   const action = String(body.action ?? "").trim();
   if (!token) return NextResponse.json({ error: "Missing booking." }, { status: 400 });
+  if (!manageTokenLooksValid(token)) {
+    return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+  }
 
   const admin = createAdminSupabase();
   const selects = [
@@ -168,12 +172,16 @@ export async function POST(request: NextRequest) {
     .eq("id", booking.id);
 
   if (moved) {
+    const taken = /bookings_active_no_overlap|exclusion constraint/i.test(
+      moved.message,
+    );
     return NextResponse.json(
       {
-        error:
-          dbErrorMessage(moved.message) ?? "Could not save that time.",
+        error: taken
+          ? "That time was just taken."
+          : (dbErrorMessage(moved.message) ?? "Could not save that time."),
       },
-      { status: 500 },
+      { status: taken ? 409 : 500 },
     );
   }
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { manageTokenLooksValid } from "@/lib/booking-access";
 import { PAYSTACK_COUNTRIES, resolveProvider } from "@/lib/gateways";
 import { initializePaystack } from "@/lib/paystack";
 import { paystackBookingMetadata } from "@/lib/paystack-confirm";
@@ -36,6 +37,9 @@ export async function POST(request: NextRequest) {
 
   const token = String(body.token ?? "").trim();
   if (!token) return NextResponse.json({ error: "Missing booking." }, { status: 400 });
+  if (!manageTokenLooksValid(token)) {
+    return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+  }
 
   const admin = createAdminSupabase();
   const { data: booking } = await admin

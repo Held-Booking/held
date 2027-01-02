@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { manageTokenLooksValid } from "@/lib/booking-access";
 import { listVendorSlots } from "@/lib/availability";
 import { balanceForBooking } from "@/lib/client-packages";
 import { notifyBooking } from "@/lib/notify";
@@ -36,6 +37,9 @@ export async function POST(request: NextRequest) {
   const start = String(body.start ?? "").trim();
   if (!token) {
     return NextResponse.json({ error: "Missing booking." }, { status: 400 });
+  }
+  if (!manageTokenLooksValid(token)) {
+    return NextResponse.json({ error: "Booking not found." }, { status: 404 });
   }
   if (!DATE_RE.test(dateId) || !TIME_RE.test(start)) {
     return NextResponse.json({ error: "Pick a day and time." }, { status: 400 });
@@ -152,9 +156,16 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error || !booking) {
+    const taken = /bookings_active_no_overlap|exclusion constraint/i.test(
+      error?.message ?? "",
+    );
     return NextResponse.json(
-      { error: error?.message ?? "Could not book that session." },
-      { status: 500 },
+      {
+        error: taken
+          ? "That time was just taken."
+          : (error?.message ?? "Could not book that session."),
+      },
+      { status: taken ? 409 : 500 },
     );
   }
 

@@ -1,3 +1,5 @@
+import { HOLD_COOKIE, holdCookieOptions, holdCookieValue } from "@/lib/booking-access";
+import { cookieDomainForApp } from "@/lib/origin";
 import { checkRateLimitAsync, clientIp, LIMITS } from "@/lib/security/rate-limit";
 import { securityLog } from "@/lib/security/log";
 import { escapeIlike } from "@/lib/security/sanitize";
@@ -355,14 +357,18 @@ export async function POST(request: NextRequest) {
     if (seriesId) {
       await admin.from("booking_series").delete().eq("id", seriesId);
     }
+    const taken = /bookings_active_no_overlap|exclusion constraint/i.test(
+      bookingError?.message ?? "",
+    );
     return NextResponse.json(
       {
-        error:
-          dbErrorMessage(bookingError?.message) ??
-          bookingError?.message ??
-          "Could not hold the time.",
+        error: taken
+          ? "That time was just taken. Pick another."
+          : (dbErrorMessage(bookingError?.message) ??
+            bookingError?.message ??
+            "Could not hold the time."),
       },
-      { status: 500 },
+      { status: taken ? 409 : 500 },
     );
   }
 
@@ -388,7 +394,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     bookingId: first.id,
     holdToken,
     holdUntil:
@@ -399,4 +405,10 @@ export async function POST(request: NextRequest) {
       when: item.when,
     })),
   });
+  const domain = cookieDomainForApp();
+  response.cookies.set(HOLD_COOKIE, holdCookieValue(String(first.id), holdToken), {
+    ...holdCookieOptions(process.env.NODE_ENV === "production"),
+    ...(domain ? { domain } : {}),
+  });
+  return response;
 }
