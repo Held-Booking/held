@@ -19,6 +19,7 @@ import {
 } from "@/lib/orphan-payment";
 import {
   MISSING_035_ERROR,
+  isFulfillmentStatus,
   isRecordedFulfillmentStatus,
   isTerminalFulfillmentStatus,
   missingFulfillmentMarker,
@@ -807,7 +808,7 @@ export async function fulfillBalance(input: {
     };
   }
 
-  if (isTerminalFulfillmentStatus(existingPayment?.fulfillment_status)) {
+  if (isFulfillmentStatus(existingPayment?.fulfillment_status)) {
     return {
       ok: false as const,
       unchanged: true as const,
@@ -817,7 +818,11 @@ export async function fulfillBalance(input: {
     };
   }
 
-  if (booking.balance_paid_at && existingPayment) {
+  if (
+    booking.balance_paid_at &&
+    existingPayment &&
+    existingPayment.status === "paid"
+  ) {
     return { ok: true as const };
   }
 
@@ -927,6 +932,36 @@ export async function fulfillBalance(input: {
         error: payError.message,
       };
     }
+  } else if (existingPayment.status === "pending") {
+    const pendingUpdate = await admin
+      .from("payments")
+      .update({ status: "paid" })
+      .eq("stripe_id", input.reference)
+      .eq("booking_id", input.bookingId)
+      .eq("provider", input.provider)
+      .eq("amount_cents", input.amountCents)
+      .eq("status", "pending")
+      .is("fulfillment_status", null);
+    if (pendingUpdate.error) {
+      if (isPaymentIdentityMismatch(pendingUpdate.error.message)) {
+        return {
+          ok: false as const,
+          retryable: true as const,
+          error: PAYMENT_IDENTITY_ERROR,
+        };
+      }
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: pendingUpdate.error.message,
+      };
+    }
+  } else if (existingPayment.status !== "paid") {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: "Could not record the balance payment.",
+    };
   }
 
   const recordedLookup = await admin
@@ -953,13 +988,20 @@ export async function fulfillBalance(input: {
       error: PAYMENT_IDENTITY_ERROR,
     };
   }
-  if (isTerminalFulfillmentStatus(recordedPayment.fulfillment_status)) {
+  if (isFulfillmentStatus(recordedPayment.fulfillment_status)) {
     return {
       ok: false as const,
       unchanged: true as const,
       fulfillmentStatus: recordedPayment.fulfillment_status,
       error:
         "That time was taken. Contact the professional for a refund if you were charged.",
+    };
+  }
+  if (recordedPayment.status !== "paid") {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: "Could not record the balance payment.",
     };
   }
 
