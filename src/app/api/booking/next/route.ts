@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { manageTokenLooksValid } from "@/lib/booking-access";
 import { listVendorSlots } from "@/lib/availability";
-import { balanceForBooking } from "@/lib/client-packages";
+import {
+  balanceForBooking,
+  bookNextClientPackageSession,
+  findPackageSessionByRequest,
+} from "@/lib/client-packages";
 import { notifyBooking } from "@/lib/notify";
 import { syncGoogleEvent } from "@/lib/payment-fulfill";
 import {
@@ -9,7 +13,8 @@ import {
   parseSchedulingRules,
   PROFILE_SCHEDULING_SELECT,
   slotListOptions,
-} from "@/lib/scheduling-rules";import { timeToMinutes } from "@/lib/schedule";
+} from "@/lib/scheduling-rules";
+import { timeToMinutes } from "@/lib/schedule";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   isServiceRoleConfigured,
@@ -25,7 +30,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not ready." }, { status: 503 });
   }
 
-  let body: { token?: string; date?: string; start?: string };
+  let body: {
+    token?: string;
+    date?: string;
+    start?: string;
+    idempotencyKey?: string;
+  };
   try {
     body = await request.json();
   } catch {
@@ -35,6 +45,9 @@ export async function POST(request: NextRequest) {
   const token = String(body.token ?? "").trim();
   const dateId = String(body.date ?? "").trim();
   const start = String(body.start ?? "").trim();
+  const idempotencyKey = String(
+    body.idempotencyKey ?? request.headers.get("idempotency-key") ?? "",
+  ).trim();
   if (!token) {
     return NextResponse.json({ error: "Missing booking." }, { status: 400 });
   }
@@ -43,6 +56,12 @@ export async function POST(request: NextRequest) {
   }
   if (!DATE_RE.test(dateId) || !TIME_RE.test(start)) {
     return NextResponse.json({ error: "Pick a day and time." }, { status: 400 });
+  }
+  if (!idempotencyKey || idempotencyKey.length > 128) {
+    return NextResponse.json(
+      { error: "Could not book that session." },
+      { status: 400 },
+    );
   }
 
   const admin = createAdminSupabase();
@@ -67,6 +86,39 @@ export async function POST(request: NextRequest) {
 
   if (!origin?.service_id) {
     return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+  }
+  if (origin.status !== "confirmed") {
+    return NextResponse.json(
+      { error: "No sessions left to book." },
+      { status: 400 },
+    );
+  }
+
+  const replay = await findPackageSessionByRequest(
+    admin,
+    origin.id as string,
+    idempotencyKey,
+  );
+  if (!replay.ok) {
+    return NextResponse.json(
+      { error: "Could not book that session." },
+      { status: 500 },
+    );
+  }
+  if (replay.booking?.id && replay.booking.status === "confirmed") {
+    const { data: replayProfile } = await admin
+      .from("profiles")
+      .select("slug")
+      .eq("id", origin.vendor_id)
+      .maybeSingle();
+    if (!replayProfile?.slug) {
+      return NextResponse.json({ error: "Page not found." }, { status: 404 });
+    }
+    return NextResponse.json({
+      ok: true,
+      token: (replay.booking.manage_token as string) || token,
+      slug: replayProfile.slug as string,
+    });
   }
 
   const balance = await balanceForBooking(admin, {
@@ -96,7 +148,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Page not found." }, { status: 404 });
   }
 
-  const { data: service } = await admin    .from("services")
+  const { data: service } = await admin
+    .from("services")
     .select("id, duration_min, active")
     .eq("id", origin.service_id)
     .maybeSingle();
@@ -123,7 +176,8 @@ export async function POST(request: NextRequest) {
     dateId,
     durationMin,
     slotListOptions(rules),
-  );  if (!slots.some((slot) => slot.start === start)) {
+  );
+  if (!slots.some((slot) => slot.start === start)) {
     return NextResponse.json(
       { error: "That time was just taken." },
       { status: 409 },
@@ -138,51 +192,53 @@ export async function POST(request: NextRequest) {
       ? instantFromZoned(addCalendarDays(dateId, 1), endMin - 24 * 60, timezone)
       : instantFromZoned(dateId, endMin, timezone);
 
-  const { data: booking, error } = await admin
-    .from("bookings")
-    .insert({
-      vendor_id: origin.vendor_id,
-      service_id: origin.service_id,
-      customer_name: origin.customer_name,
-      customer_email: origin.customer_email,
-      customer_phone: origin.customer_phone,
-      starts_at: startsAt.toISOString(),
-      ends_at: endsAt.toISOString(),
-      status: "confirmed",
-      deposit_cents: 0,
-      client_package_id: balance.id,
-    })
-    .select("id, manage_token")
-    .single();
-
-  if (error || !booking) {
-    const taken = /bookings_active_no_overlap|exclusion constraint/i.test(
-      error?.message ?? "",
+  const booked = await bookNextClientPackageSession(
+    admin,
+    origin.id as string,
+    startsAt.toISOString(),
+    endsAt.toISOString(),
+    idempotencyKey,
+  );
+  if (!booked.ok) {
+    const taken = /just taken|bookings_active_no_overlap|exclusion constraint/i.test(
+      booked.error,
     );
+    const noSessions = /no sessions left/i.test(booked.error);
+    const missing = /booking not found/i.test(booked.error);
     return NextResponse.json(
       {
         error: taken
           ? "That time was just taken."
-          : (error?.message ?? "Could not book that session."),
+          : noSessions
+            ? "No sessions left to book."
+            : missing
+              ? "Booking not found."
+              : "Could not book that session.",
       },
-      { status: taken ? 409 : 500 },
+      { status: taken ? 409 : missing ? 404 : noSessions ? 400 : 500 },
+    );
+  }
+  if (booked.packageId !== balance.id) {
+    return NextResponse.json(
+      { error: "Could not book that session." },
+      { status: 500 },
     );
   }
 
   try {
-    await syncGoogleEvent(admin, booking.id as string);
+    await syncGoogleEvent(admin, booked.bookingId);
   } catch (err) {
     console.error("Google Calendar sync failed", err);
   }
   try {
-    await notifyBooking(booking.id as string);
+    await notifyBooking(booked.bookingId);
   } catch {
     // Session is booked. Mail can fail without undoing that.
   }
 
   return NextResponse.json({
     ok: true,
-    token: (booking.manage_token as string) || token,
+    token: booked.manageToken || token,
     slug: profile.slug as string,
   });
 }

@@ -1625,6 +1625,9 @@ export async function createManualBooking(input: {
       deposit_cents: unit,
       series_id: series.id,
       series_index: item.index,
+      ...(input.depositPaid
+        ? { manual_payment_confirmed_at: new Date().toISOString() }
+        : {}),
       ...(notes ? { notes } : {}),
     }));
     const inserted = await admin.from("bookings").insert(rows).select("id, starts_at");
@@ -1669,6 +1672,9 @@ export async function createManualBooking(input: {
     status: "confirmed",
     deposit_cents: unit,
   };
+  if (input.depositPaid) {
+    row.manual_payment_confirmed_at = new Date().toISOString();
+  }
   if (notes) row.notes = notes;
 
   const { data: booking, error } = await supabase
