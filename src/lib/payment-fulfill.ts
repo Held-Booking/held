@@ -12,6 +12,7 @@ import { securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   MISSING_035_ERROR,
+  isRecordedFulfillmentStatus,
   isTerminalFulfillmentStatus,
   missingFulfillmentMarker,
   unallocatedRecordResult,
@@ -63,7 +64,7 @@ async function recordUnallocatedPayment(
     };
   }
   const fulfillmentStatus = String(written.data ?? "");
-  if (!fulfillmentStatus) {
+  if (!isRecordedFulfillmentStatus(fulfillmentStatus)) {
     return {
       ok: false as const,
       retryable: true as const,
@@ -75,8 +76,72 @@ async function recordUnallocatedPayment(
     fulfillmentStatus,
     unchanged:
       isTerminalFulfillmentStatus(fulfillmentStatus) ||
-      fulfillmentStatus === "allocated",
+      fulfillmentStatus === "allocated" ||
+      fulfillmentStatus === "cancelled",
   };
+}
+
+async function recordClosedPayment(
+  admin: Admin,
+  input: {
+    bookingId: string;
+    reference: string;
+    amountCents: number;
+    provider: PaymentProvider;
+  },
+) {
+  const written = await admin.rpc("record_closed_payment", {
+    p_booking_id: input.bookingId,
+    p_reference: input.reference,
+    p_amount_cents: input.amountCents,
+    p_provider: input.provider,
+  });
+  if (written.error) {
+    const failed = unallocatedRecordResult(written.error.message);
+    if (!failed.ok) return failed;
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: "Could not record the paid cancelled booking.",
+    };
+  }
+  const fulfillmentStatus = String(written.data ?? "");
+  if (!isRecordedFulfillmentStatus(fulfillmentStatus)) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: "Could not record the paid cancelled booking.",
+    };
+  }
+  return {
+    ok: true as const,
+    fulfillmentStatus,
+    unchanged:
+      isTerminalFulfillmentStatus(fulfillmentStatus) ||
+      fulfillmentStatus === "allocated" ||
+      fulfillmentStatus === "unallocated",
+  };
+}
+
+async function recordPermanentPaymentFailure(
+  admin: Admin,
+  input: {
+    bookingId: string;
+    reference: string;
+    amountCents: number;
+    provider: PaymentProvider;
+  },
+  booking: BookingRow,
+) {
+  if (
+    cancelledBookingIsClosed({
+      status: booking.status,
+      cancellationReason: booking.cancellation_reason,
+    })
+  ) {
+    return recordClosedPayment(admin, input);
+  }
+  return recordUnallocatedPayment(admin, input);
 }
 
 async function loadBooking(admin: Admin, bookingId: string) {
@@ -198,18 +263,26 @@ export async function fulfillPayment(input: {
   const paymentAllocated = existingPayment?.fulfillment_status === "allocated";
 
   // Intentional cancels, and historical cancels with no reason, stay cancelled.
-  // An allocated payment does not turn that cancel into an unallocated slot loss.
+  // Record the verified payment before acknowledging it. Do not allocate or refund.
   if (
     cancelledBookingIsClosed({
       status: booking.status,
       cancellationReason: booking.cancellation_reason,
     })
   ) {
+    const recorded = await recordClosedPayment(admin, input);
+    if (!recorded.ok) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: recorded.error,
+      };
+    }
     return {
       ok: false as const,
       cancelled: true as const,
       unchanged: true as const,
-      fulfillmentStatus: existingPayment?.fulfillment_status ?? null,
+      fulfillmentStatus: recorded.fulfillmentStatus,
       error: CANCELLED_BOOKING_ERROR,
     };
   }
@@ -236,8 +309,18 @@ export async function fulfillPayment(input: {
       { bookingId: input.bookingId, status: booking.status },
       "warn",
     );
+    const recorded = await recordPermanentPaymentFailure(admin, input, booking);
+    if (!recorded.ok) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: recorded.error,
+      };
+    }
     return {
       ok: false as const,
+      unchanged: recorded.unchanged,
+      fulfillmentStatus: recorded.fulfillmentStatus,
       error: "This hold is no longer open for payment.",
     };
   }
@@ -313,8 +396,19 @@ export async function fulfillPayment(input: {
       },
       "warn",
     );
+    const recorded = await recordPermanentPaymentFailure(admin, input, booking);
+    if (!recorded.ok) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: recorded.error,
+      };
+    }
     return {
       ok: false as const,
+      unallocated: recorded.fulfillmentStatus === "unallocated",
+      unchanged: recorded.unchanged,
+      fulfillmentStatus: recorded.fulfillmentStatus,
       error: "Paid amount does not cover the deposit.",
     };
   }
@@ -414,7 +508,7 @@ export async function fulfillPayment(input: {
       ok: false as const,
       cancelled: true as const,
       unchanged: true as const,
-      fulfillmentStatus: existingPayment?.fulfillment_status ?? null,
+      fulfillmentStatus: "cancelled",
       error: CANCELLED_BOOKING_ERROR,
     };
   }
@@ -424,9 +518,18 @@ export async function fulfillPayment(input: {
       { bookingId: input.bookingId },
       "warn",
     );
+    const fulfillmentStatus = String(allocated.data ?? "");
+    if (!isRecordedFulfillmentStatus(fulfillmentStatus)) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: "Could not record the paid but unallocated booking.",
+      };
+    }
     return {
       ok: false as const,
       unallocated: true as const,
+      fulfillmentStatus,
       error:
         "That time was taken. Contact the professional for a refund if you were charged.",
     };
@@ -526,13 +629,41 @@ export async function fulfillBalance(input: {
   const admin = createAdminSupabase();
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, vendor_id, status, balance_paid_at, deposit_cents, services(price_cents)")
+    .select(
+      "id, vendor_id, status, balance_paid_at, deposit_cents, cancellation_reason, services(price_cents)",
+    )
     .eq("id", input.bookingId)
     .maybeSingle();
 
   if (!booking) return { ok: false as const, error: "Booking not found." };
   if (booking.status !== "confirmed") {
-    return { ok: false as const, error: "This booking cannot take the rest." };
+    const recorded = await recordPermanentPaymentFailure(admin, input, {
+      id: booking.id as string,
+      vendor_id: booking.vendor_id as string,
+      status: String(booking.status ?? ""),
+      cancellation_reason:
+        (booking as { cancellation_reason?: string | null }).cancellation_reason ??
+        null,
+    });
+    if (!recorded.ok) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: recorded.error,
+      };
+    }
+    return {
+      ok: false as const,
+      cancelled: cancelledBookingIsClosed({
+        status: String(booking.status ?? ""),
+        cancellationReason:
+          (booking as { cancellation_reason?: string | null }).cancellation_reason ??
+          null,
+      }),
+      unchanged: recorded.unchanged,
+      fulfillmentStatus: recorded.fulfillmentStatus,
+      error: "This booking cannot take the rest.",
+    };
   }
 
   if (booking.balance_paid_at) {
@@ -571,8 +702,19 @@ export async function fulfillBalance(input: {
       },
       "warn",
     );
+    const recorded = await recordUnallocatedPayment(admin, input);
+    if (!recorded.ok) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: recorded.error,
+      };
+    }
     return {
       ok: false as const,
+      unallocated: recorded.fulfillmentStatus === "unallocated",
+      unchanged: recorded.unchanged,
+      fulfillmentStatus: recorded.fulfillmentStatus,
       error: "Paid amount does not cover the rest.",
     };
   }

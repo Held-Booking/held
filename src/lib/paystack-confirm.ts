@@ -147,6 +147,14 @@ export async function confirmPaystackReference(reference: string) {
   // A paid row is not proof the booking is confirmed. Recheck booking state,
   // and retry fulfillment when money was collected but the slot is still open.
   if (existing?.booking_id && existing.status === "paid") {
+    if (existing.fulfillment_status === "cancelled") {
+      return {
+        ok: false as const,
+        cancelled: true as const,
+        bookingId: existing.booking_id as string,
+        error: "This booking was cancelled.",
+      };
+    }
     if (
       existing.fulfillment_status === "refund_pending" ||
       existing.fulfillment_status === "refunded" ||
@@ -174,7 +182,11 @@ export async function confirmPaystackReference(reference: string) {
       .select("status")
       .eq("id", existing.booking_id)
       .maybeSingle();
-    if (current?.status === "cancelled" && existing.fulfillment_status === "allocated") {
+    if (
+      current?.status === "cancelled" &&
+      (existing.fulfillment_status === "allocated" ||
+        existing.fulfillment_status === "cancelled")
+    ) {
       return {
         ok: false as const,
         cancelled: true as const,

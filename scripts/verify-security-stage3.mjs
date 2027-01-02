@@ -77,7 +77,7 @@ check(
   stripeWebhook.includes("constructEvent") &&
     stripeWebhook.includes("result.retryable") &&
     stripeWebhook.includes("status: 500") &&
-    stripeWebhook.includes("This booking was cancelled.") &&
+    stripeWebhook.includes("cancelled") &&
     !stripeWebhook.includes("status: 400 });\n    }\n  }\n\n  if (\n    event.type === \"checkout.session.expired\""),
 );
 

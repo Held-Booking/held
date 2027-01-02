@@ -11,7 +11,8 @@
     "test:security": "npx tsx scripts/verify-security-stage1.mjs",
     "test:security:stage2": "npx tsx scripts/verify-security-stage2.mjs",
     "test:security:stage3": "npx tsx scripts/verify-security-stage3.mjs",
-    "test": "npm run test:fees && npm run test:security && npm run test:security:stage2 && npm run test:security:stage3",
+    "test:security:stage31": "npx tsx scripts/verify-security-stage31.mjs",
+    "test": "npm run test:fees && npm run test:security && npm run test:security:stage2 && npm run test:security:stage3 && npm run test:security:stage31",
     "audit:deps": "npm audit --audit-level=moderate"
   },
   "dependencies": {

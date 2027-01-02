@@ -93,14 +93,29 @@ begin
   end if;
 end $$;
 
--- Confident historical allocation only. Cancelled rows stay unresolved.
+-- Confident historical allocation only. A confirmed booking does not prove
+-- every paid row on that booking was the allocating charge.
+-- Paystack deposit references are held_<booking id without dashes>.
+-- A single paid non-balance payment on a confirmed booking is also confident.
+-- Balance rows, extra payment attempts, and cancelled bookings stay unresolved.
 update public.payments p
 set fulfillment_status = 'allocated'
 from public.bookings b
 where p.booking_id = b.id
   and p.status = 'paid'
   and p.fulfillment_status is null
-  and b.status in ('confirmed', 'completed', 'no_show');
+  and b.status in ('confirmed', 'completed', 'no_show')
+  and p.stripe_id not like 'heldbal_%'
+  and (
+    p.stripe_id = 'held_' || replace(b.id::text, '-', '')
+    or (
+      select count(*)
+      from public.payments other
+      where other.booking_id = p.booking_id
+        and other.status = 'paid'
+        and other.stripe_id not like 'heldbal_%'
+    ) = 1
+  );
 
 create or replace function public.allocate_paid_bookings(
   p_booking_ids uuid[],

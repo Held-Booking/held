@@ -11,6 +11,7 @@ import {
 import { paystackSignatureOk } from "@/lib/paystack";
 import { securityLog } from "@/lib/security/log";
 import { isPaystackConfigured } from "@/lib/supabase/config";
+import { webhookMayAcknowledge } from "@/lib/unallocated-payment";
 
 type PaystackEvent = {
   event?: string;
@@ -98,6 +99,9 @@ export async function POST(request: NextRequest) {
         if ("retryable" in result && result.retryable) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
+        if (!webhookMayAcknowledge(result)) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
         if (
           "unchanged" in result &&
           result.unchanged &&
@@ -123,10 +127,12 @@ export async function POST(request: NextRequest) {
             error: result.error,
           });
         }
-        if (fulfillAck(result.error)) {
-          return NextResponse.json({ ok: false, error: result.error });
-        }
-        return NextResponse.json({ error: result.error }, { status: 500 });
+        return NextResponse.json({
+          ok: false,
+          error: result.error,
+          fulfillment:
+            "fulfillmentStatus" in result ? result.fulfillmentStatus : undefined,
+        });
       }
     } else if (meta.kind === "held_plan") {
       const result = await fulfillHeldPlan({

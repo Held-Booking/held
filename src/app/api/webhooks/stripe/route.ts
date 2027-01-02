@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { fulfillCheckoutSession } from "@/lib/stripe-fulfill";
 import { isStripeConfigured } from "@/lib/supabase/config";
+import { webhookMayAcknowledge } from "@/lib/unallocated-payment";
 
 export async function POST(request: NextRequest) {
   if (!isStripeConfigured() || !process.env.STRIPE_WEBHOOK_SECRET) {
@@ -34,6 +35,13 @@ export async function POST(request: NextRequest) {
       if ("retryable" in result && result.retryable) {
         return NextResponse.json({ error: result.error }, { status: 500 });
       }
+      // Incomplete checkout is not a verified successful payment.
+      if (String(result.error ?? "").startsWith("Payment is not complete.")) {
+        return NextResponse.json({ ok: false, error: result.error });
+      }
+      if (!webhookMayAcknowledge(result)) {
+        return NextResponse.json({ error: result.error }, { status: 500 });
+      }
       if (
         "unchanged" in result &&
         result.unchanged &&
@@ -62,20 +70,12 @@ export async function POST(request: NextRequest) {
           error: result.error,
         });
       }
-      const permanent = [
-        "This hold is no longer open for payment.",
-        "Paid amount does not cover the deposit.",
-        "Paid amount does not cover the rest.",
-        "That time was taken.",
-        "This booking cannot take the rest.",
-        "This booking was cancelled.",
-        "Payment is not complete.",
-        "Missing booking.",
-      ];
-      if (permanent.some((item) => String(result.error ?? "").startsWith(item))) {
-        return NextResponse.json({ ok: false, error: result.error });
-      }
-      return NextResponse.json({ error: result.error }, { status: 500 });
+      return NextResponse.json({
+        ok: false,
+        error: result.error,
+        fulfillment:
+          "fulfillmentStatus" in result ? result.fulfillmentStatus : undefined,
+      });
     }
   }
 
