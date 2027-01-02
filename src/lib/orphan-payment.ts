@@ -8,6 +8,32 @@ export function isPaymentIdentityMismatch(message: string | null | undefined) {
   return /Payment identity mismatch/i.test(String(message ?? ""));
 }
 
+export function missingPaymentAmountCheck(message: string | null | undefined) {
+  return /assert_payment_amount_identity/i.test(String(message ?? ""));
+}
+
+export async function assertStoredPaymentAmount(
+  admin: ReturnType<typeof createAdminSupabase>,
+  reference: string,
+  amountCents: number,
+) {
+  const checked = await admin.rpc("assert_payment_amount_identity", {
+    p_reference: reference,
+    p_amount_cents: amountCents,
+  });
+  if (!checked.error) return { ok: true as const };
+  if (missingPaymentAmountCheck(checked.error.message)) {
+    return { ok: true as const };
+  }
+  return {
+    ok: false as const,
+    retryable: true as const,
+    error: isPaymentIdentityMismatch(checked.error.message)
+      ? PAYMENT_IDENTITY_ERROR
+      : checked.error.message,
+  };
+}
+
 export async function recordOrphanPayment(input: {
   provider: PaymentProvider;
   reference: string;
@@ -37,6 +63,12 @@ export async function recordOrphanPayment(input: {
       error: PAYMENT_IDENTITY_ERROR,
     };
   }
+  const amountCheck = await assertStoredPaymentAmount(
+    admin,
+    reference,
+    input.amountCents,
+  );
+  if (!amountCheck.ok) return amountCheck;
   const written = await admin.rpc("record_orphan_payment", {
     p_provider: input.provider,
     p_reference: reference,
