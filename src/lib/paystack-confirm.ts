@@ -148,6 +148,19 @@ export async function confirmPaystackReference(reference: string) {
   // and retry fulfillment when money was collected but the slot is still open.
   if (existing?.booking_id && existing.status === "paid") {
     if (
+      existing.fulfillment_status === "refund_pending" ||
+      existing.fulfillment_status === "refunded" ||
+      existing.fulfillment_status === "resolved"
+    ) {
+      return {
+        ok: false as const,
+        unallocated: true as const,
+        bookingId: existing.booking_id as string,
+        error:
+          "That time was taken. Contact the professional for a refund if you were charged.",
+      };
+    }
+    if (
       existing.fulfillment_status !== "unallocated" &&
       (await bookingGroupConfirmed(
         existing.booking_id as string,

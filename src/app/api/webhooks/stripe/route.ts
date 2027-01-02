@@ -31,6 +31,9 @@ export async function POST(request: NextRequest) {
   ) {
     const result = await fulfillCheckoutSession(event.data.object);
     if (!result.ok) {
+      if ("retryable" in result && result.retryable) {
+        return NextResponse.json({ error: result.error }, { status: 500 });
+      }
       if ("unallocated" in result && result.unallocated) {
         return NextResponse.json({
           ok: false,

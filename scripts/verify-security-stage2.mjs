@@ -2,13 +2,19 @@
  * Stage 2 regression checks. Local logic and local Postgres only.
  * Does not call production, Paystack, or Supabase.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHoldCookie } from "../src/lib/booking-access.ts";
 import { eligibleRecoverableMembers } from "../src/lib/series.ts";
+import {
+  paymentLooksRefunded,
+  refundConfirmationAllowed,
+  unallocatedPaymentRow,
+  unallocatedRecordResult,
+} from "../src/lib/unallocated-payment.ts";
 import {
   bookingBelongsToVendor,
   bookingGroupConfirmed,
@@ -202,13 +208,68 @@ check(
   "fulfillment recovers the full hold group and records unallocated payments",
   paymentFulfill.includes("recoverableHoldGroup") &&
     paymentFulfill.includes("allocate_paid_bookings") &&
-    paymentFulfill.includes("fulfillment_status: \"unallocated\"") &&
+    paymentFulfill.includes("unallocatedPaymentRow") &&
+    readFileSync(join(root, "src/lib/unallocated-payment.ts"), "utf8").includes(
+      'fulfillment_status: "unallocated"',
+    ) &&
     paymentFulfill.includes("paymentAllocated"),
 );
 check(
   "Paystack webhook signature verification remains in place",
   paystackWebhook.includes("paystackSignatureOk") &&
     paystackWebhook.includes("Invalid signature."),
+);
+
+const stripeWebhook = readFileSync(
+  join(root, "src/app/api/webhooks/stripe/route.ts"),
+  "utf8",
+);
+check(
+  "missing fulfillment marker is never stripped from an unallocated payment write",
+  !paymentFulfill.includes("delete row.fulfillment_status") &&
+    unallocatedPaymentRow({
+      bookingId,
+      reference: "held_test",
+      amountCents: 3000,
+      provider: "paystack",
+    }).fulfillment_status === "unallocated" &&
+    unallocatedRecordResult('column "fulfillment_status" does not exist').ok ===
+      false &&
+    unallocatedRecordResult('column "fulfillment_status" does not exist')
+      .retryable === true,
+);
+check(
+  "webhooks do not acknowledge fulfillment before a durable unallocated record",
+  paystackWebhook.includes("result.retryable") &&
+    stripeWebhook.includes("result.retryable") &&
+    paystackWebhook.includes("status: 500") &&
+    stripeWebhook.includes("status: 500"),
+);
+check(
+  "a refund request is not treated as a confirmed refund",
+  refundConfirmationAllowed({
+    confirmed: false,
+    refundReference: "rf_123",
+    refundedAt: "2027-01-02T00:00:00Z",
+  }) === false &&
+    paymentLooksRefunded({
+      fulfillmentStatus: "refund_pending",
+      refundReference: null,
+      refundedAt: null,
+    }) === false,
+);
+check(
+  "a confirmed refund needs the provider reference and timestamp",
+  refundConfirmationAllowed({
+    confirmed: true,
+    refundReference: "rf_123",
+    refundedAt: "2027-01-02T00:00:00Z",
+  }) === true &&
+    paymentLooksRefunded({
+      fulfillmentStatus: "refunded",
+      refundReference: "rf_123",
+      refundedAt: "2027-01-02T00:00:00Z",
+    }) === true,
 );
 
 function psql(sql, db = "held_stage2") {
@@ -237,12 +298,43 @@ if (spawnSync("pg_isready", { encoding: "utf8" }).status !== 0) {
 }
 
 spawnSync("sudo", ["-u", "postgres", "psql", "-c", "drop database if exists held_stage2"]);
+spawnSync("sudo", ["-u", "postgres", "psql", "-c", "drop database if exists held_stage2_pre035"]);
 must("create database held_stage2", "postgres");
+must("create database held_stage2_pre035", "postgres");
+must(`
+create table public.payments (
+  booking_id uuid not null,
+  stripe_id text unique,
+  amount_cents integer not null default 0,
+  status text not null default 'pending',
+  provider text not null default 'paystack'
+);
+`, "held_stage2_pre035");
+const missingMarker = psql(
+  `insert into payments (booking_id, stripe_id, amount_cents, status, provider, fulfillment_status)
+   values ('${randomUUID()}', 'held_missing_035', 3000, 'paid', 'paystack', 'unallocated')`,
+  "held_stage2_pre035",
+);
+const unmarkedPaid = must(
+  `select count(*) from payments where stripe_id = 'held_missing_035'`,
+  "held_stage2_pre035",
+);
+check(
+  "missing migration 035 does not silently create an unallocated payment without its marker",
+  missingMarker.status !== 0 && unmarkedPaid === "0",
+  missingMarker.stderr.trim(),
+);
 must(`
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then
     create role service_role;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin;
   end if;
 end $$;
 create table public.bookings (
@@ -267,6 +359,29 @@ create table public.payments (
 check("034 applies", psqlFile(migration034).status === 0);
 check("035 applies", psqlFile(migration035).status === 0, psqlFile(migration035).stderr);
 check("035 can be applied again", psqlFile(migration035).status === 0, psqlFile(migration035).stderr);
+must(`
+grant usage on schema public to service_role, anon, authenticated;
+grant select, insert, update on public.bookings to service_role;
+grant select, insert, update on public.payments to service_role;
+`);
+const anonExec = psql(`
+set role anon;
+select public.allocate_paid_bookings(array['${randomUUID()}'::uuid], 'held_anon', 1000, 'paystack', '${randomUUID()}'::uuid);
+`);
+const authExec = psql(`
+set role authenticated;
+select public.allocate_paid_bookings(array['${randomUUID()}'::uuid], 'held_auth', 1000, 'paystack', '${randomUUID()}'::uuid);
+`);
+check(
+  "anon cannot execute allocate_paid_bookings",
+  anonExec.status !== 0 && /permission denied|must be owner/i.test(anonExec.stderr),
+  anonExec.stderr.trim(),
+);
+check(
+  "authenticated cannot execute allocate_paid_bookings",
+  authExec.status !== 0 && /permission denied|must be owner/i.test(authExec.stderr),
+  authExec.stderr.trim(),
+);
 
 const vendor = randomUUID();
 const series = randomUUID();
@@ -374,10 +489,23 @@ select string_agg(status, ',' order by starts_at) from bookings where series_id 
 const conflictPay = must(`
 select fulfillment_status from payments where stripe_id = 'held_series_conflict';
 `);
+const conflictConfirmed = must(`
+select count(*) from bookings where series_id = '${conflictSeries}' and status = 'confirmed';
+`);
+const conflictPayRow = must(`
+select status || ' ' || amount_cents || ' ' || provider from payments where stripe_id = 'held_series_conflict';
+`);
 check(
   "a series slot conflict does not falsely report full series success",
   conflict === "unallocated" && conflictStates !== "confirmed,confirmed" && conflictPay === "unallocated",
   `${conflict} ${conflictStates} ${conflictPay}`,
+);
+check(
+  "failed allocation preserves the paid payment and does not partially confirm a series",
+  conflictPay === "unallocated" &&
+    conflictConfirmed === "0" &&
+    conflictPayRow === "paid 5000 paystack",
+  `${conflictPay} ${conflictConfirmed} ${conflictPayRow}`,
 );
 
 const lateVendor = randomUUID();
@@ -415,7 +543,178 @@ check(
   shownConfirmed === false,
 );
 
+must(
+  `
+  create table if not exists public.bookings (
+    id uuid primary key default gen_random_uuid(),
+    vendor_id uuid not null,
+    series_id uuid,
+    starts_at timestamptz not null,
+    ends_at timestamptz not null,
+    status text not null,
+    hold_until timestamptz,
+    hold_token text,
+    created_at timestamptz not null default now()
+  );
+  `,
+  "held_stage2_pre035",
+);
+check(
+  "035 applies after a previously missing marker",
+  psqlFile(migration034, "held_stage2_pre035").status === 0 &&
+    psqlFile(migration035, "held_stage2_pre035").status === 0,
+);
+const retryBooking = randomUUID();
+must(
+  `
+  insert into payments (booking_id, stripe_id, amount_cents, status, provider, fulfillment_status)
+  values ('${retryBooking}', 'held_retry_035', 3000, 'paid', 'paystack', 'unallocated')
+  on conflict (stripe_id) do update
+    set status = 'paid', fulfillment_status = 'unallocated';
+  insert into payments (booking_id, stripe_id, amount_cents, status, provider, fulfillment_status)
+  values ('${retryBooking}', 'held_retry_035', 3000, 'paid', 'paystack', 'unallocated')
+  on conflict (stripe_id) do update
+    set status = 'paid', fulfillment_status = 'unallocated';
+  `,
+  "held_stage2_pre035",
+);
+const retryCount = must(
+  `select count(*) || ' ' || min(fulfillment_status) from payments where stripe_id = 'held_retry_035'`,
+  "held_stage2_pre035",
+);
+check(
+  "retrying after migration 035 is installed records the payment exactly once",
+  retryCount === "1 unallocated",
+  retryCount,
+);
+
+must(`
+select public.mark_unallocated_refund_pending('held_late_pay', 'Refund requested in Paystack');
+`);
+const pendingRefund = must(`
+select fulfillment_status || ' ' || coalesce(refund_reference, '') || ' ' || coalesce(refunded_at::text, '')
+from payments where stripe_id = 'held_late_pay';
+`);
+check(
+  "a failed or pending refund is never shown as refunded",
+  pendingRefund.startsWith("refund_pending") &&
+    paymentLooksRefunded({
+      fulfillmentStatus: "refund_pending",
+      refundReference: null,
+      refundedAt: null,
+    }) === false,
+  pendingRefund,
+);
+const failedConfirm = psql(`
+select public.confirm_unallocated_refund('held_late_pay', '', now(), 'missing provider id');
+`);
+const stillPending = must(`
+select fulfillment_status from payments where stripe_id = 'held_late_pay';
+`);
+check(
+  "a refund without a provider reference stays unrefunded",
+  failedConfirm.status !== 0 && stillPending === "refund_pending",
+  `${failedConfirm.stderr.trim()} ${stillPending}`,
+);
+must(`
+select public.confirm_unallocated_refund(
+  'held_late_pay',
+  'rf_confirmed_1',
+  '2027-01-02 12:00:00+00',
+  'Paystack refund confirmed'
+);
+`);
+const confirmedRefund = must(`
+select fulfillment_status || ' ' || refund_reference || ' ' || (refunded_at is not null)::text
+from payments where stripe_id = 'held_late_pay';
+`);
+check(
+  "a confirmed refund is recorded accurately",
+  confirmedRefund === "refunded rf_confirmed_1 true",
+  confirmedRefund,
+);
+
+const raceVendor = randomUUID();
+const raceA = randomUUID();
+const raceB = randomUUID();
+must(`
+insert into bookings (id, vendor_id, starts_at, ends_at, status, hold_until)
+values
+  ('${raceA}', '${raceVendor}', '2027-11-01 10:00+00', '2027-11-01 11:00+00', 'cancelled', now() - interval '2 minutes'),
+  ('${raceB}', '${raceVendor}', '2027-11-01 10:00+00', '2027-11-01 11:00+00', 'cancelled', now() - interval '2 minutes');
+`);
+function allocateOnce(bookingId, reference) {
+  return new Promise((resolve) => {
+    const child = spawn(
+      "sudo",
+      [
+        "-u",
+        "postgres",
+        "psql",
+        "-d",
+        "held_stage2",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-qAt",
+        "-c",
+        `select public.allocate_paid_bookings(array['${bookingId}'::uuid], '${reference}', 3000, 'paystack', '${bookingId}'::uuid);`,
+      ],
+      { encoding: "utf8" },
+    );
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("close", (code) => resolve({ status: code, stdout, stderr }));
+  });
+}
+const raced = await Promise.all([
+  allocateOnce(raceA, "held_race_a"),
+  allocateOnce(raceB, "held_race_b"),
+]);
+const raceConfirmed = must(`
+select count(*) from bookings
+where vendor_id = '${raceVendor}' and status = 'confirmed';
+`);
+const raceAllocated = must(`
+select count(*) from payments
+where stripe_id in ('held_race_a', 'held_race_b') and fulfillment_status = 'allocated';
+`);
+check(
+  "concurrent allocation attempts cannot double-book the same slot",
+  raceConfirmed === "1" && raceAllocated === "1",
+  `confirmed=${raceConfirmed} allocated=${raceAllocated} results=${raced
+    .map((item) => (item.stdout || item.stderr || "").trim())
+    .join(" | ")}`,
+);
+
+const serviceBooking = randomUUID();
+must(`
+insert into bookings (id, vendor_id, starts_at, ends_at, status)
+values ('${serviceBooking}', '${randomUUID()}', '2027-12-01 10:00+00', '2027-12-01 11:00+00', 'pending');
+`);
+const serviceExec = psql(`
+set role service_role;
+select public.allocate_paid_bookings(
+  array['${serviceBooking}'::uuid],
+  'held_service_role',
+  2000,
+  'paystack',
+  '${serviceBooking}'::uuid
+);
+`);
+check(
+  "service_role can execute allocate_paid_bookings",
+  serviceExec.status === 0 && (serviceExec.stdout || "").includes("allocated"),
+  (serviceExec.stderr || serviceExec.stdout || "").trim(),
+);
+
 spawnSync("sudo", ["-u", "postgres", "psql", "-c", "drop database if exists held_stage2"]);
+spawnSync("sudo", ["-u", "postgres", "psql", "-c", "drop database if exists held_stage2_pre035"]);
 
 if (failed) {
   console.error(`${failed} checks failed`);

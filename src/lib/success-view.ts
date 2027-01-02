@@ -23,7 +23,12 @@ export function bookingBelongsToVendor(
 }
 
 export function bookingGroupConfirmed(booking: SuccessBookingState) {
-  if (booking.fulfillmentStatus === "unallocated") return false;
+  if (
+    booking.fulfillmentStatus &&
+    booking.fulfillmentStatus !== "allocated"
+  ) {
+    return false;
+  }
   if (booking.status !== "confirmed") return false;
   const members = booking.seriesStatuses ?? [];
   if (members.some((status) => status === "pending")) return false;

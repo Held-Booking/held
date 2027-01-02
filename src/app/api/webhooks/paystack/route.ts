@@ -94,6 +94,9 @@ export async function POST(request: NextRequest) {
           { bookingId, error: result.error },
           "warn",
         );
+        if ("retryable" in result && result.retryable) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
         if ("unallocated" in result && result.unallocated) {
           return NextResponse.json({
             ok: false,

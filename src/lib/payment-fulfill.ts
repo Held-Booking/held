@@ -9,6 +9,12 @@ import { loadProfileSecrets } from "@/lib/profile-secrets";
 import { recoverableHoldGroup, seriesMemberIds } from "@/lib/series";
 import { securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import {
+  MISSING_035_ERROR,
+  missingFulfillmentMarker,
+  unallocatedPaymentRow,
+  unallocatedRecordResult,
+} from "@/lib/unallocated-payment";
 
 export { syncGoogleEvent } from "@/lib/meeting";
 
@@ -37,22 +43,9 @@ async function recordUnallocatedPayment(
     provider: PaymentProvider;
   },
 ) {
-  const row: Record<string, unknown> = {
-    booking_id: input.bookingId,
-    stripe_id: input.reference,
-    amount_cents: input.amountCents,
-    status: "paid",
-    provider: input.provider,
-    fulfillment_status: "unallocated",
-  };
-  const first = await admin.from("payments").upsert(row, { onConflict: "stripe_id" });
-  if (!first.error) return true;
-  if (/fulfillment_status/i.test(first.error.message)) {
-    delete row.fulfillment_status;
-    const retry = await admin.from("payments").upsert(row, { onConflict: "stripe_id" });
-    return !retry.error;
-  }
-  return false;
+  const row = unallocatedPaymentRow(input);
+  const written = await admin.from("payments").upsert(row, { onConflict: "stripe_id" });
+  return unallocatedRecordResult(written.error?.message);
 }
 
 async function loadBooking(admin: Admin, bookingId: string) {
@@ -276,10 +269,11 @@ export async function fulfillPayment(input: {
         "warn",
       );
       const recorded = await recordUnallocatedPayment(admin, input);
-      if (!recorded) {
+      if (!recorded.ok) {
         return {
           ok: false as const,
-          error: "Could not record the paid but unallocated booking.",
+          retryable: true as const,
+          error: recorded.error,
         };
       }
       return {
@@ -312,21 +306,30 @@ export async function fulfillPayment(input: {
     p_primary_booking: input.bookingId,
   });
   if (allocated.error) {
-    const recorded = await recordUnallocatedPayment(admin, input);
-    if (!recorded) {
+    if (missingFulfillmentMarker(allocated.error.message)) {
       return {
         ok: false as const,
-        error: "Could not record the paid but unallocated booking.",
+        retryable: true as const,
+        error: MISSING_035_ERROR,
       };
     }
-    if (/allocate_paid_bookings|function/i.test(allocated.error.message)) {
+    const recorded = await recordUnallocatedPayment(admin, input);
+    if (!recorded.ok) {
       return {
         ok: false as const,
-        error:
-          "Payment recording needs supabase/migrations/035_paid_unallocated.sql in the Supabase SQL Editor.",
+        retryable: true as const,
+        error: recorded.error,
       };
     }
     return { ok: false as const, error: allocated.error.message };
+  }
+  if (allocated.data === "refunded" || allocated.data === "refund_pending") {
+    return {
+      ok: false as const,
+      unallocated: true as const,
+      error:
+        "That time was taken. Contact the professional for a refund if you were charged.",
+    };
   }
   if (allocated.data !== "allocated") {
     securityLog(
