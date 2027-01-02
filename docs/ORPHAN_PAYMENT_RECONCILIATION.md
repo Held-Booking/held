@@ -12,6 +12,8 @@ A verified successful Stripe or Paystack charge is stored even when Held cannot 
 
 Recording an orphan payment does not confirm a booking and does not issue a refund.
 
+`payment_reference_identity` is the canonical identity for a provider reference. The same reference cannot exist in both `payments` and `orphan_payments`. An existing orphan reference is not allocated automatically. An existing normal payment reference is not registered as an orphan.
+
 ## When a charge becomes an orphan
 
 - Paystack `charge.success` with `status=success` and no extractable booking id, and the event is not a Held plan payment

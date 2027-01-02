@@ -40,6 +40,6 @@ Held separates payment fulfillment from booking cancellation. `status = cancelle
 
 Stripe and Paystack signature checks stay in place. A retryable HTTP error is returned only when the payment outcome could not be recorded. A successful acknowledgement is returned only after the verified payment outcome is durable.
 
-A verified successful charge that cannot be associated with an existing booking is stored in `orphan_payments` before HTTP 200. That record does not confirm a booking and does not issue a refund. A payment reference presented with a different booking id or provider is an integrity error and is not acknowledged as success.
+A verified successful charge that cannot be associated with an existing booking is stored in `orphan_payments` before HTTP 200. That record does not confirm a booking and does not issue a refund. A payment reference has one identity across `payments` and `orphan_payments`. A reference presented with a different booking id, provider, or record type is an integrity error and is not acknowledged as success. An existing orphan reference is not allocated to a booking.
 
 See `docs/ORPHAN_PAYMENT_RECONCILIATION.md`.
