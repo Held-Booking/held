@@ -1,0 +1,45 @@
+-- Manual reconciliation for paid-but-unallocated Held payments.
+-- Read and write only with the service role in the Supabase SQL editor.
+-- Do not run this against production until Stage 2 is approved.
+-- Held does not call a Paystack or Stripe refund API. Confirm the refund
+-- in the provider dashboard first, then record the confirmed result here.
+--
+-- 1. List outstanding payments. This query is read-only.
+--
+-- select
+--   stripe_id,
+--   booking_id,
+--   provider,
+--   amount_cents,
+--   status,
+--   fulfillment_status,
+--   created_at,
+--   refund_reference,
+--   refund_requested_at,
+--   refunded_at,
+--   reconciliation_note
+-- from public.payments
+-- where fulfillment_status in ('unallocated', 'refund_pending')
+-- order by created_at;
+--
+-- 2. After asking the provider to refund, mark the request only.
+--    This does not mark the payment refunded.
+--
+-- select public.mark_unallocated_refund_pending('held_REFERENCE', 'Refund requested in Paystack');
+--
+-- 3. After the provider confirms the refund, record the refund id and time.
+--
+-- select public.confirm_unallocated_refund(
+--   'held_REFERENCE',
+--   'PROVIDER_REFUND_ID',
+--   '2027-01-02 12:00:00+00',
+--   'Paystack refund confirmed'
+-- );
+--
+-- 4. If the customer was rebooked or the charge was otherwise settled
+--    without a refund, resolve it with an audit note.
+--
+-- select public.resolve_unallocated_payment(
+--   'held_REFERENCE',
+--   'Customer rebooked onto 2027-10-02 10:00'
+-- );

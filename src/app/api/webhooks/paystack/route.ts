@@ -94,6 +94,27 @@ export async function POST(request: NextRequest) {
           { bookingId, error: result.error },
           "warn",
         );
+        if ("retryable" in result && result.retryable) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        if (
+          "unchanged" in result &&
+          result.unchanged &&
+          "fulfillmentStatus" in result
+        ) {
+          return NextResponse.json({
+            ok: true,
+            unchanged: true,
+            fulfillment: result.fulfillmentStatus,
+          });
+        }
+        if ("unallocated" in result && result.unallocated) {
+          return NextResponse.json({
+            ok: false,
+            fulfillment: "unallocated",
+            error: result.error,
+          });
+        }
         if (fulfillAck(result.error)) {
           return NextResponse.json({ ok: false, error: result.error });
         }
