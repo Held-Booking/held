@@ -1,5 +1,4 @@
 import type { createAdminSupabase } from "@/lib/supabase/admin";
-import { planHasGrowth } from "@/lib/plan";
 
 type Admin = ReturnType<typeof createAdminSupabase>;
 
@@ -92,75 +91,63 @@ export async function loadPackageBalance(
 }
 
 export async function grantOnPaidBooking(admin: Admin, bookingId: string) {
-  const selects = [
-    "id, vendor_id, service_id, customer_email, customer_name, customer_phone, client_package_id, series_id, status",
-    "id, vendor_id, service_id, customer_email, customer_name, customer_phone, client_package_id, status",
-  ];
-  let booking: Record<string, unknown> | null = null;
-  for (const select of selects) {
-    const result = await admin
-      .from("bookings")
-      .select(select)
-      .eq("id", bookingId)
-      .maybeSingle();
-    if (!result.error) {
-      booking = result.data as Record<string, unknown> | null;
-      break;
-    }
+  const granted = await admin.rpc("grant_client_package_for_booking", {
+    p_booking_id: bookingId,
+  });
+  if (granted.error) {
+    return {
+      ok: false as const,
+      error: granted.error.message || "Could not grant the client package.",
+    };
   }
-  if (!booking?.service_id || booking.status !== "confirmed") return;
-  if (booking.client_package_id) return;
-  if (booking.series_id) return;
-
-  const vendorSelects = [
-    "plan_status, plan_expires_at, plan_tier",
-    "plan_status, plan_expires_at",
-    "plan_expires_at",
-  ];
-  let vendor: Record<string, unknown> | null = null;
-  for (const select of vendorSelects) {
-    const result = await admin
-      .from("profiles")
-      .select(select)
-      .eq("id", booking.vendor_id)
-      .maybeSingle();
-    if (result.error) continue;
-    vendor = (result.data as Record<string, unknown> | null) ?? null;
-    break;
+  if (!granted.data) {
+    return { ok: true as const, skipped: true as const };
   }
-  if (!planHasGrowth(vendor)) return;
 
-  const email = emailKey(booking.customer_email as string | null);
-  if (!email) return;
-
-  const { data: service } = await admin
-    .from("services")
-    .select("id, session_count")
-    .eq("id", booking.service_id)
-    .maybeSingle();
-  const sessions = Number(service?.session_count ?? 1);
-  if (!service || sessions < 2) return;
-
+  const packageId = String(granted.data);
   const { data: pack, error: packError } = await admin
     .from("client_packages")
-    .insert({
-      vendor_id: booking.vendor_id,
-      service_id: booking.service_id,
-      customer_email: email,
-      customer_name: booking.customer_name,
-      customer_phone: booking.customer_phone,
-      total_sessions: sessions,
-      used_sessions: 0,
-      status: "active",
-    })
-    .select("id")
-    .single();
-  if (packError || !pack) return;
+    .select("id, vendor_id, customer_email, source_booking_id, status, total_sessions, used_sessions")
+    .eq("id", packageId)
+    .maybeSingle();
+  if (packError || !pack) {
+    return {
+      ok: false as const,
+      error: packError?.message || "Could not grant the client package.",
+    };
+  }
 
-  await admin
+  const { data: booking, error: bookingError } = await admin
     .from("bookings")
-    .update({ client_package_id: pack.id })
-    .eq("id", bookingId);
+    .select("id, vendor_id, customer_email, client_package_id")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (bookingError || !booking) {
+    return {
+      ok: false as const,
+      error: bookingError?.message || "Could not grant the client package.",
+    };
+  }
+
+  const bookingEmail = emailKey(booking.customer_email as string | null);
+  const packEmail = emailKey(pack.customer_email as string | null);
+  if (
+    booking.client_package_id !== packageId ||
+    pack.vendor_id !== booking.vendor_id ||
+    packEmail !== bookingEmail ||
+    (pack.source_booking_id && pack.source_booking_id !== bookingId)
+  ) {
+    return {
+      ok: false as const,
+      error: "Client package identity mismatch.",
+    };
+  }
+
+  return {
+    ok: true as const,
+    skipped: false as const,
+    packageId,
+  };
 }
 
 export async function markSessionUsed(admin: Admin, bookingId: string) {
@@ -202,7 +189,10 @@ export async function balanceForBooking(
   },
 ) {
   if (booking.status === "confirmed" && !booking.client_package_id) {
-    await grantOnPaidBooking(admin, booking.id);
+    const granted = await grantOnPaidBooking(admin, booking.id);
+    if (granted.ok && granted.packageId) {
+      booking.client_package_id = granted.packageId;
+    }
   }
 
   let packId = booking.client_package_id as string | null | undefined;
