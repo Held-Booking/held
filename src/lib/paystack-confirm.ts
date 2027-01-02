@@ -106,16 +106,56 @@ async function verifyPaystackWithRetry(reference: string) {
   throw last instanceof Error ? last : new Error("Paystack verify failed.");
 }
 
+async function bookingGroupConfirmed(
+  bookingId: string,
+  fulfillmentStatus?: string | null,
+) {
+  const { bookingGroupConfirmed: groupConfirmed } = await import(
+    "@/lib/success-view"
+  );
+  const { recoverableHoldGroup } = await import("@/lib/series");
+  const admin = createAdminSupabase();
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("id, status, series_id, hold_token, vendor_id")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!booking) return false;
+
+  const members = await recoverableHoldGroup(
+    admin,
+    bookingId,
+    booking.hold_token as string | null,
+  );
+  return groupConfirmed({
+    bookingId,
+    vendorId: String(booking.vendor_id ?? ""),
+    status: String(booking.status ?? ""),
+    seriesStatuses: members.map((row) => String(row.status ?? "")),
+    fulfillmentStatus,
+  });
+}
+
 export async function confirmPaystackReference(reference: string) {
   const admin = createAdminSupabase();
   const { data: existing } = await admin
     .from("payments")
-    .select("booking_id, status")
+    .select("booking_id, status, fulfillment_status")
     .eq("stripe_id", reference)
     .maybeSingle();
 
-  if (existing?.status === "paid" && existing.booking_id) {
-    return { ok: true as const, bookingId: existing.booking_id as string };
+  // A paid row is not proof the booking is confirmed. Recheck booking state,
+  // and retry fulfillment when money was collected but the slot is still open.
+  if (existing?.booking_id && existing.status === "paid") {
+    if (
+      existing.fulfillment_status !== "unallocated" &&
+      (await bookingGroupConfirmed(
+        existing.booking_id as string,
+        existing.fulfillment_status as string | null,
+      ))
+    ) {
+      return { ok: true as const, bookingId: existing.booking_id as string };
+    }
   }
 
   const tx = await verifyPaystackWithRetry(reference);
@@ -146,6 +186,28 @@ export async function confirmPaystackReference(reference: string) {
         provider: "paystack",
         expectedCents: meta.charge_amount,
       });
-  if (!result.ok) return result;
+  if (!result.ok) {
+    return { ...result, bookingId };
+  }
+  const { data: recorded } = await admin
+    .from("payments")
+    .select("fulfillment_status")
+    .eq("stripe_id", reference)
+    .maybeSingle();
+  if (
+    !isBalance &&
+    !(await bookingGroupConfirmed(
+      bookingId,
+      recorded?.fulfillment_status as string | null,
+    ))
+  ) {
+    return {
+      ok: false as const,
+      unallocated: true as const,
+      bookingId,
+      error:
+        "That time was taken. Contact the professional for a refund if you were charged.",
+    };
+  }
   return { ok: true as const, bookingId };
 }

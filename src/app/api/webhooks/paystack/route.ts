@@ -94,6 +94,13 @@ export async function POST(request: NextRequest) {
           { bookingId, error: result.error },
           "warn",
         );
+        if ("unallocated" in result && result.unallocated) {
+          return NextResponse.json({
+            ok: false,
+            fulfillment: "unallocated",
+            error: result.error,
+          });
+        }
         if (fulfillAck(result.error)) {
           return NextResponse.json({ ok: false, error: result.error });
         }

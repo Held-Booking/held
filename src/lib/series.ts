@@ -317,6 +317,86 @@ export async function pendingHoldGroup(admin: Admin, bookingId: string, holdToke
   return one ? [one] : [];
 }
 
+export type HoldGroupMember = {
+  id: string;
+  vendor_id: string;
+  series_id?: string | null;
+  hold_token?: string | null;
+  status: string;
+};
+
+/**
+ * A cancelled booking is recoverable only when it belongs to the same checkout
+ * hold, vendor, and series as the paid booking. Unrelated cancelled rows stay out.
+ */
+export function eligibleRecoverableMembers<T extends HoldGroupMember>(
+  primary: T,
+  rows: T[],
+) {
+  const token = String(primary.hold_token ?? "").trim();
+  const seriesId = (primary.series_id as string | null) ?? null;
+  return rows.filter((row) => {
+    if (row.vendor_id !== primary.vendor_id) return false;
+    if (!["pending", "cancelled", "confirmed"].includes(row.status)) return false;
+    if (token) {
+      if (String(row.hold_token ?? "").trim() !== token) return false;
+    } else if (row.id !== primary.id) {
+      return false;
+    }
+    if (seriesId) return row.series_id === seriesId;
+    return !row.series_id;
+  });
+}
+
+/**
+ * Members of one checkout hold, including rows cancelled by expired-hold cleanup.
+ * A cancelled booking is eligible only when it shares this hold token, vendor,
+ * and series. Unrelated cancelled rows are never included.
+ */
+export async function recoverableHoldGroup(
+  admin: Admin,
+  bookingId: string,
+  holdToken?: string | null,
+) {
+  const { data: primary } = await admin
+    .from("bookings")
+    .select("id, vendor_id, deposit_cents, series_id, status, hold_token, starts_at, ends_at, hold_until, created_at")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!primary) return [];
+
+  const token = String(holdToken || primary.hold_token || "").trim();
+  if (!token) return [primary];
+
+  const { data, error } = await admin
+    .from("bookings")
+    .select("id, vendor_id, deposit_cents, series_id, status, hold_token, starts_at, ends_at, hold_until, created_at")
+    .eq("hold_token", token)
+    .eq("vendor_id", primary.vendor_id)
+    .in("status", ["pending", "cancelled", "confirmed"]);
+  if (error || !data?.length) return [primary];
+
+  const eligibleIds = new Set(
+    eligibleRecoverableMembers(
+      {
+        id: primary.id as string,
+        vendor_id: primary.vendor_id as string,
+        series_id: (primary.series_id as string | null) ?? null,
+        hold_token: token,
+        status: String(primary.status ?? ""),
+      },
+      data.map((row) => ({
+        id: row.id as string,
+        vendor_id: row.vendor_id as string,
+        series_id: (row.series_id as string | null) ?? null,
+        hold_token: (row.hold_token as string | null) ?? null,
+        status: String(row.status ?? ""),
+      })),
+    ).map((row) => row.id),
+  );
+  return data.filter((row) => eligibleIds.has(row.id as string));
+}
+
 export async function seriesMemberIds(admin: Admin, seriesId: string) {
   const { data, error } = await admin
     .from("bookings")

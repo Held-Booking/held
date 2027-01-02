@@ -26,12 +26,14 @@ import { formatMoney, cn } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
 import { whatsappUrl } from "@/lib/whatsapp";
 
-import {
-  HOLD_COOKIE,
-  customerMaySeeManageLink,
-  parseHoldCookie,
-} from "@/lib/booking-access";
+import { HOLD_COOKIE, parseHoldCookie } from "@/lib/booking-access";
 import { portalEmailFromCookie } from "@/lib/portal";
+import {
+  bookingBelongsToVendor,
+  bookingGroupConfirmed,
+  customerMaySeePrivateBookingDetails,
+  successPageDisclosure,
+} from "@/lib/success-view";
 import { loadVendorPage } from "@/lib/vendor-page";
 import { NOINDEX } from "@/lib/seo";
 
@@ -62,6 +64,8 @@ export default async function BookSuccessPage({
   const page = await loadVendorPage(slug);
 
   let paid = false;
+  let paymentRecorded = false;
+  let unallocated = false;
   let detail = t.success.notYet;
   let bookingId: string | null = null;
 
@@ -71,10 +75,16 @@ export default async function BookSuccessPage({
         const result = await confirmPaystackReference(reference);
         if (result.ok) {
           paid = true;
+          paymentRecorded = true;
           bookingId = result.bookingId;
           detail = t.success.holds;
         } else if (result.error === "processing") {
           detail = t.success.processing;
+        } else if ("unallocated" in result && result.unallocated) {
+          paymentRecorded = true;
+          unallocated = true;
+          bookingId = "bookingId" in result ? (result.bookingId as string) : null;
+          detail = t.success.unallocated;
         } else {
           detail = result.error ?? t.success.confirmFail;
         }
@@ -89,7 +99,12 @@ export default async function BookSuccessPage({
         const result = await fulfillCheckoutSession(session);
         if (result.ok && session.payment_status === "paid") {
           paid = true;
+          paymentRecorded = true;
           detail = t.success.holds;
+        } else if ("unallocated" in result && result.unallocated) {
+          paymentRecorded = true;
+          unallocated = true;
+          detail = t.success.unallocated;
         } else {
           detail = result.ok ? t.success.processing : (result.error ?? t.success.confirmFail);
         }
@@ -117,13 +132,18 @@ export default async function BookSuccessPage({
     seriesDates: string[];
   } | null = null;
 
-  if (paid && bookingId && isServiceRoleConfigured()) {
+  if ((paid || unallocated) && bookingId && isServiceRoleConfigured()) {
     try {
       const admin = createAdminSupabase();
+      const { data: slugVendor } = await admin
+        .from("profiles")
+        .select("id, slug")
+        .eq("slug", slug)
+        .maybeSingle();
       const full = await admin
         .from("bookings")
         .select(
-          "customer_name, customer_email, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, hold_token, meeting_url, series_id, vendor_id, services(name, price_cents, location)",
+          "id, status, customer_name, customer_email, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, hold_token, meeting_url, series_id, vendor_id, services(name, price_cents, location)",
         )
         .eq("id", bookingId)
         .maybeSingle();
@@ -132,16 +152,97 @@ export default async function BookSuccessPage({
             await admin
               .from("bookings")
               .select(
-                "customer_name, customer_email, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, hold_token, vendor_id, services(name, price_cents, location)",
+                "id, status, customer_name, customer_email, starts_at, ends_at, deposit_cents, balance_paid_at, manage_token, hold_token, vendor_id, services(name, price_cents, location)",
               )
               .eq("id", bookingId)
               .maybeSingle()
           ).data
         : full.data;
-      if (booking?.vendor_id) {
+      const vendorMatch = bookingBelongsToVendor(
+        booking?.vendor_id as string | undefined,
+        slugVendor?.id as string | undefined,
+      );
+      if (!vendorMatch) {
+        paid = false;
+        unallocated = false;
+        paymentRecorded = false;
+        receipt = null;
+        manageUrl = null;
+        detail = t.success.wrongPage;
+      } else if (booking?.vendor_id) {
+        const holdTokenForState =
+          ((booking as { hold_token?: string | null }).hold_token as string | null) ||
+          "";
+        const seriesIdForState =
+          ((booking as { series_id?: string | null }).series_id as string | null) || "";
+        let seriesStatuses: string[] = [String(booking.status ?? "")];
+        if (holdTokenForState) {
+          const { data: members } = await admin
+            .from("bookings")
+            .select("status, series_id, vendor_id")
+            .eq("hold_token", holdTokenForState)
+            .eq("vendor_id", booking.vendor_id);
+          seriesStatuses = (members ?? [])
+            .filter((row) =>
+              seriesIdForState
+                ? row.series_id === seriesIdForState
+                : !row.series_id,
+            )
+            .map((row) => String(row.status ?? ""));
+        }
+        let fulfillmentStatus: string | null = null;
+        if (reference) {
+          const { data: payment } = await admin
+            .from("payments")
+            .select("status, fulfillment_status")
+            .eq("stripe_id", reference)
+            .maybeSingle();
+          if (payment?.status === "paid") paymentRecorded = true;
+          fulfillmentStatus = (payment?.fulfillment_status as string | null) ?? null;
+        } else if (sessionId) {
+          const { data: payment } = await admin
+            .from("payments")
+            .select("status, fulfillment_status")
+            .eq("stripe_id", sessionId)
+            .maybeSingle();
+          if (payment?.status === "paid") paymentRecorded = true;
+          fulfillmentStatus = (payment?.fulfillment_status as string | null) ?? null;
+        }
+        const confirmed = bookingGroupConfirmed({
+          bookingId,
+          vendorId: booking.vendor_id as string,
+          status: String(booking.status ?? ""),
+          seriesStatuses,
+          fulfillmentStatus,
+        });
+        const jar = await cookies();
+        const authorized = customerMaySeePrivateBookingDetails({
+          bookingId,
+          holdToken: (booking as { hold_token?: string | null }).hold_token,
+          customerEmail: (booking as { customer_email?: string | null }).customer_email,
+          holdCookie: parseHoldCookie(jar.get(HOLD_COOKIE)?.value),
+          portalEmail: await portalEmailFromCookie(),
+        });
+        const disclosure = successPageDisclosure({
+          vendorMatch: true,
+          bookingConfirmed: confirmed,
+          paymentRecorded,
+          authorized,
+        });
+        paid = disclosure.showBooked;
+        unallocated = disclosure.unallocated;
+        if (disclosure.unallocated) detail = t.success.unallocated;
+        if (!disclosure.showPrivateDetails) {
+          receipt = null;
+          manageUrl = null;
+          calendarUrl = null;
+          calendarFile = null;
+          chatUrl = null;
+          if (disclosure.showBooked) detail = t.success.paidGeneric;
+        } else {
         const { data: studio } = await admin
           .from("profiles")
-          .select("display_name, whatsapp, country, timezone, currency")
+          .select("display_name, whatsapp, country, timezone, currency, slug")
           .eq("id", booking.vendor_id)
           .maybeSingle();
         const service = booking.services as
@@ -155,15 +256,9 @@ export default async function BookSuccessPage({
         const deposit = (booking.deposit_cents as number) / 100;
         const price = (pack?.price_cents ?? 0) / 100;
         const rest = Math.max(0, price - deposit);
-        const jar = await cookies();
-        const mayManage = customerMaySeeManageLink({
-          bookingId,
-          holdToken: (booking as { hold_token?: string | null }).hold_token,
-          customerEmail: (booking as { customer_email?: string | null }).customer_email,
-          holdCookie: parseHoldCookie(jar.get(HOLD_COOKIE)?.value),
-          portalEmail: await portalEmailFromCookie(),
-        });
-        const token = mayManage ? (booking.manage_token as string) || null : null;
+        const token = disclosure.showManageLink
+          ? (booking.manage_token as string) || null
+          : null;
         const meetingUrl = ((booking as { meeting_url?: string | null }).meeting_url as string | null) || "";
         const seriesId = ((booking as { series_id?: string | null }).series_id as string | null) || "";
         let seriesDates: string[] = [];
@@ -190,7 +285,8 @@ export default async function BookSuccessPage({
           meetingUrl,
           seriesDates,
         };
-        if (token) manageUrl = `/book/${slug}/manage/${token}`;
+        const verifiedSlug = (studio?.slug as string) || slug;
+        if (token) manageUrl = `/book/${verifiedSlug}/manage/${token}`;
         const cal = {
           title: `${receipt.packageName} with ${receipt.vendor}`,
           start: new Date(booking.starts_at as string),
@@ -205,9 +301,17 @@ export default async function BookSuccessPage({
           `Hi ${studio?.display_name || "there"}, I just booked ${receipt.packageName} for ${when}.`,
           (studio?.country as string) || "NG",
         );
+        }
       }
     } catch {
+      paid = false;
+      unallocated = false;
+      receipt = null;
+      manageUrl = null;
+      calendarUrl = null;
+      calendarFile = null;
       chatUrl = null;
+      detail = t.success.confirmFail;
     }
   }
 
@@ -236,7 +340,7 @@ export default async function BookSuccessPage({
         {paid ? t.success.booked : t.success.notLocked}
       </h1>
       <p className="relative mt-4 max-w-sm text-base leading-relaxed text-dim sm:mt-5 sm:text-lg">
-        {paid ? t.success.holds : detail}
+        {paid && receipt ? t.success.holds : detail}
       </p>
       {paid && receipt ? (
         <p className="relative mt-2 max-w-sm text-sm font-medium text-signal">{receipt.when}</p>
@@ -320,7 +424,7 @@ export default async function BookSuccessPage({
           >
             {t.success.manage}
           </Link>
-        ) : paid ? (
+        ) : paid && receipt ? (
           <p className="text-sm leading-relaxed text-dim">{t.success.manageEmail}</p>
         ) : null}
         {page?.growth ? (

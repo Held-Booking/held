@@ -31,6 +31,13 @@ export async function POST(request: NextRequest) {
   ) {
     const result = await fulfillCheckoutSession(event.data.object);
     if (!result.ok) {
+      if ("unallocated" in result && result.unallocated) {
+        return NextResponse.json({
+          ok: false,
+          fulfillment: "unallocated",
+          error: result.error,
+        });
+      }
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
   }

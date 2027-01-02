@@ -6,7 +6,7 @@ import { removeBookingMeeting, syncGoogleEvent } from "@/lib/meeting";
 import type { PaymentProvider } from "@/lib/gateways";
 import { notifyBooking } from "@/lib/notify";
 import { loadProfileSecrets } from "@/lib/profile-secrets";
-import { pendingHoldGroup, seriesMemberIds } from "@/lib/series";
+import { recoverableHoldGroup, seriesMemberIds } from "@/lib/series";
 import { securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
@@ -27,6 +27,33 @@ type BookingRow = {
   ends_at?: string | null;
   google_event_id?: string | null;
 };
+
+async function recordUnallocatedPayment(
+  admin: Admin,
+  input: {
+    bookingId: string;
+    reference: string;
+    amountCents: number;
+    provider: PaymentProvider;
+  },
+) {
+  const row: Record<string, unknown> = {
+    booking_id: input.bookingId,
+    stripe_id: input.reference,
+    amount_cents: input.amountCents,
+    status: "paid",
+    provider: input.provider,
+    fulfillment_status: "unallocated",
+  };
+  const first = await admin.from("payments").upsert(row, { onConflict: "stripe_id" });
+  if (!first.error) return true;
+  if (/fulfillment_status/i.test(first.error.message)) {
+    delete row.fulfillment_status;
+    const retry = await admin.from("payments").upsert(row, { onConflict: "stripe_id" });
+    return !retry.error;
+  }
+  return false;
+}
 
 async function loadBooking(admin: Admin, bookingId: string) {
   const full = await admin
@@ -138,19 +165,26 @@ export async function fulfillPayment(input: {
   const booking = await loadBooking(admin, input.bookingId);
   if (!booking) return { ok: false as const, error: "Booking not found." };
 
-  // Idempotent: already confirmed + this reference paid.
-  if (booking.status === "confirmed") {
-    const { data: existing } = await admin
-      .from("payments")
-      .select("stripe_id")
-      .eq("stripe_id", input.reference)
-      .maybeSingle();
-    if (existing) return { ok: true as const };
+  const { data: existingPayment } = await admin
+    .from("payments")
+    .select("stripe_id, status, fulfillment_status")
+    .eq("stripe_id", input.reference)
+    .maybeSingle();
+
+  const paymentAllocated = existingPayment?.fulfillment_status === "allocated";
+
+  // A customer cancel after a completed allocation must not be revived by a retry.
+  if (booking.status === "cancelled" && paymentAllocated) {
+    return { ok: true as const };
   }
 
   // Pending is normal. Cancelled can still be recovered when Paystack settles
   // after the on-page hold ended (bank transfer / late webhook).
-  if (booking.status !== "pending" && booking.status !== "cancelled") {
+  if (
+    booking.status !== "pending" &&
+    booking.status !== "cancelled" &&
+    booking.status !== "confirmed"
+  ) {
     securityLog(
       "fulfill_reject_status",
       { bookingId: input.bookingId, status: booking.status },
@@ -172,13 +206,36 @@ export async function fulfillPayment(input: {
     );
   }
 
-  const group = await pendingHoldGroup(
+  const group = await recoverableHoldGroup(
     admin,
     input.bookingId,
     booking.hold_token,
   );
-  const members = group.length ? (group as BookingRow[]) : [booking];
-  const ids = [...new Set([input.bookingId, ...members.map((row) => row.id)])];
+  const recovered = group.length ? (group as BookingRow[]) : [booking];
+  // After a completed allocation, later customer cancels stay cancelled.
+  // Retries may still confirm leftover pending members.
+  const members = paymentAllocated
+    ? recovered.filter(
+        (row) => row.status === "pending" || row.status === "confirmed",
+      )
+    : recovered;
+  const ids = [...new Set(members.map((row) => row.id))];
+  if (!ids.includes(input.bookingId) && booking.status !== "cancelled") {
+    ids.push(input.bookingId);
+  }
+  if (ids.length === 0) {
+    return { ok: true as const };
+  }
+  const allConfirmed = members.every((row) => row.status === "confirmed");
+  if (allConfirmed && existingPayment?.status === "paid") {
+    if (existingPayment.fulfillment_status !== "allocated") {
+      await admin
+        .from("payments")
+        .update({ fulfillment_status: "allocated" })
+        .eq("stripe_id", input.reference);
+    }
+    return { ok: true as const };
+  }
 
   const depositDue = members.reduce(
     (sum, row) =>
@@ -211,21 +268,29 @@ export async function fulfillPayment(input: {
   }
 
   for (const member of members) {
+    if (member.status === "confirmed") continue;
     if (await hasLiveOverlap(admin, member, ids)) {
       securityLog(
         "fulfill_reject_overlap",
         { bookingId: member.id },
         "warn",
       );
+      const recorded = await recordUnallocatedPayment(admin, input);
+      if (!recorded) {
+        return {
+          ok: false as const,
+          error: "Could not record the paid but unallocated booking.",
+        };
+      }
       return {
         ok: false as const,
+        unallocated: true as const,
         error:
           "That time was taken. Contact the professional for a refund if you were charged.",
       };
     }
   }
 
-  // Record payment before confirm so retries can finish confirm if a later update fails.
   let heldFee = { feeCents: 0, feePercent: 0, netCents: input.amountCents };
   try {
     const { data: vendorPlan } = await admin
@@ -239,63 +304,54 @@ export async function fulfillPayment(input: {
     // Fee snapshot is best-effort; Paystack percentage_charge still enforces.
   }
 
-  const paymentRow: Record<string, unknown> = {
-    booking_id: input.bookingId,
-    stripe_id: input.reference,
-    amount_cents: input.amountCents,
-    status: "paid",
-    provider: input.provider,
+  const allocated = await admin.rpc("allocate_paid_bookings", {
+    p_booking_ids: ids,
+    p_reference: input.reference,
+    p_amount_cents: input.amountCents,
+    p_provider: input.provider,
+    p_primary_booking: input.bookingId,
+  });
+  if (allocated.error) {
+    const recorded = await recordUnallocatedPayment(admin, input);
+    if (!recorded) {
+      return {
+        ok: false as const,
+        error: "Could not record the paid but unallocated booking.",
+      };
+    }
+    if (/allocate_paid_bookings|function/i.test(allocated.error.message)) {
+      return {
+        ok: false as const,
+        error:
+          "Payment recording needs supabase/migrations/035_paid_unallocated.sql in the Supabase SQL Editor.",
+      };
+    }
+    return { ok: false as const, error: allocated.error.message };
+  }
+  if (allocated.data !== "allocated") {
+    securityLog(
+      "fulfill_unallocated",
+      { bookingId: input.bookingId },
+      "warn",
+    );
+    return {
+      ok: false as const,
+      unallocated: true as const,
+      error:
+        "That time was taken. Contact the professional for a refund if you were charged.",
+    };
+  }
+
+  const feePatch = {
     held_fee_cents: heldFee.feeCents,
     held_fee_percent: heldFee.feePercent,
   };
-
-  const { error: payError } = await admin.from("payments").upsert(
-    paymentRow,
-    { onConflict: "stripe_id" },
-  );
-  if (payError && /held_fee/i.test(payError.message)) {
-    delete paymentRow.held_fee_cents;
-    delete paymentRow.held_fee_percent;
-    const retry = await admin.from("payments").upsert(paymentRow, {
-      onConflict: "stripe_id",
-    });
-    if (retry.error) return { ok: false as const, error: retry.error.message };
-  } else if (payError) {
-    return { ok: false as const, error: payError.message };
-  }
-
-  for (const id of ids) {
-    const { data: updated, error } = await admin
-      .from("bookings")
-      .update({ status: "confirmed" })
-      .eq("id", id)
-      .in("status", ["pending", "cancelled"])
-      .select("id")
-      .maybeSingle();
-    if (error) {
-      if (/bookings_active_no_overlap|exclusion constraint/i.test(error.message)) {
-        return {
-          ok: false as const,
-          error:
-            "That time was taken. Contact the professional for a refund if you were charged.",
-        };
-      }
-      return { ok: false as const, error: error.message };
-    }
-    if (!updated) {
-      // Already confirmed in a prior attempt. Continue.
-      const { data: already } = await admin
-        .from("bookings")
-        .select("id, status")
-        .eq("id", id)
-        .maybeSingle();
-      if (already?.status === "confirmed") continue;
-      securityLog("fulfill_reject_race", { bookingId: id }, "warn");
-      return {
-        ok: false as const,
-        error: "This hold is no longer open for payment.",
-      };
-    }
+  const feeUpdate = await admin
+    .from("payments")
+    .update(feePatch)
+    .eq("stripe_id", input.reference);
+  if (feeUpdate.error && /held_fee/i.test(feeUpdate.error.message)) {
+    // Fee snapshot is optional on older schemas.
   }
 
   for (const id of ids) {
