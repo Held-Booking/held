@@ -3,13 +3,10 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 
 export const ORPHAN_RECORD_ERROR = "Could not record the orphan payment.";
 export const PAYMENT_IDENTITY_ERROR = "Payment identity mismatch.";
+export const PAYMENT_AMOUNT_CHECK_ERROR = "Could not verify the payment amount.";
 
 export function isPaymentIdentityMismatch(message: string | null | undefined) {
   return /Payment identity mismatch/i.test(String(message ?? ""));
-}
-
-export function missingPaymentAmountCheck(message: string | null | undefined) {
-  return /assert_payment_amount_identity/i.test(String(message ?? ""));
 }
 
 export async function assertStoredPaymentAmount(
@@ -22,15 +19,12 @@ export async function assertStoredPaymentAmount(
     p_amount_cents: amountCents,
   });
   if (!checked.error) return { ok: true as const };
-  if (missingPaymentAmountCheck(checked.error.message)) {
-    return { ok: true as const };
-  }
   return {
     ok: false as const,
     retryable: true as const,
     error: isPaymentIdentityMismatch(checked.error.message)
       ? PAYMENT_IDENTITY_ERROR
-      : checked.error.message,
+      : PAYMENT_AMOUNT_CHECK_ERROR,
   };
 }
 
