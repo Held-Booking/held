@@ -33,22 +33,6 @@ type PaystackEvent = {
   };
 };
 
-const PERMANENT_FULFILL_ERRORS = [
-  "This hold is no longer open for payment.",
-  "Paid amount does not cover the deposit.",
-  "Paid amount does not cover the rest.",
-  "That time was taken.",
-  "This booking was cancelled.",
-  "This booking cannot take the rest.",
-  "That was a booking deposit, not Held.",
-  "That payment is not a Held plan.",
-  "That payment does not match a Held plan.",
-];
-
-function fulfillAck(error: string) {
-  return PERMANENT_FULFILL_ERRORS.some((item) => error.startsWith(item));
-}
-
 export async function POST(request: NextRequest) {
   if (!isPaystackConfigured()) {
     return NextResponse.json({ error: "Paystack is not configured." }, { status: 503 });
@@ -143,6 +127,13 @@ export async function POST(request: NextRequest) {
         });
       }
     } else if (meta.kind === "held_plan") {
+      if (!data.reference) {
+        securityLog("paystack_webhook_plan_missing_reference", {}, "warn");
+        return NextResponse.json(
+          { error: "Successful plan charge is missing a payment reference." },
+          { status: 500 },
+        );
+      }
       const result = await fulfillHeldPlan({
         vendorId: meta.vendor_id,
         customerCode: data.customer?.customer_code,
@@ -150,6 +141,8 @@ export async function POST(request: NextRequest) {
         tier: meta.tier,
         amountCents: data.amount ?? 0,
         nextPaymentDate: data.next_payment_date,
+        reference: data.reference,
+        provider: "paystack",
       });
       if (!result.ok) {
         securityLog(
@@ -157,10 +150,31 @@ export async function POST(request: NextRequest) {
           { error: result.error },
           "warn",
         );
-        if (fulfillAck(result.error)) {
-          return NextResponse.json({ ok: false, error: result.error });
+        if ("retryable" in result && result.retryable) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
         }
-        return NextResponse.json({ error: result.error }, { status: 500 });
+        if ("unresolvedRecorded" in result && result.unresolvedRecorded) {
+          return NextResponse.json({
+            ok: true,
+            unresolved: true,
+            reconciliation: result.reconciliationStatus,
+          });
+        }
+        if (
+          "unchanged" in result &&
+          result.unchanged &&
+          "fulfillmentStatus" in result
+        ) {
+          return NextResponse.json({
+            ok: true,
+            unchanged: true,
+            fulfillment: result.fulfillmentStatus,
+          });
+        }
+        return NextResponse.json(
+          { error: "Plan fulfillment failed." },
+          { status: 500 },
+        );
       }
     } else {
       // A verified successful charge with no booking id is not a plan payment.
