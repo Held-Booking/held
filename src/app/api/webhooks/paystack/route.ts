@@ -11,6 +11,7 @@ import {
 import { paystackSignatureOk } from "@/lib/paystack";
 import { securityLog } from "@/lib/security/log";
 import { isPaystackConfigured } from "@/lib/supabase/config";
+import { recordOrphanPayment } from "@/lib/orphan-payment";
 import { webhookMayAcknowledge } from "@/lib/unallocated-payment";
 
 type PaystackEvent = {
@@ -102,6 +103,13 @@ export async function POST(request: NextRequest) {
         if (!webhookMayAcknowledge(result)) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
+        if ("orphanRecorded" in result && result.orphanRecorded) {
+          return NextResponse.json({
+            ok: true,
+            orphan: true,
+            reconciliation: result.reconciliationStatus,
+          });
+        }
         if (
           "unchanged" in result &&
           result.unchanged &&
@@ -154,6 +162,34 @@ export async function POST(request: NextRequest) {
         }
         return NextResponse.json({ error: result.error }, { status: 500 });
       }
+    } else {
+      // A verified successful charge with no booking id is not a plan payment.
+      // Record it before acknowledging. Do not fall through to HTTP 200.
+      if (!data.reference) {
+        securityLog("paystack_webhook_unclassified_charge", {}, "warn");
+        return NextResponse.json(
+          { error: "Successful charge is missing a payment reference." },
+          { status: 500 },
+        );
+      }
+      const orphan = await recordOrphanPayment({
+        provider: "paystack",
+        reference: data.reference,
+        amountCents: data.amount ?? 0,
+        bookingId: bookingId,
+        metadata: {
+          reason: "missing_booking_metadata",
+          kind: meta.kind ?? null,
+        },
+      });
+      if (!orphan.ok) {
+        return NextResponse.json({ error: orphan.error }, { status: 500 });
+      }
+      return NextResponse.json({
+        ok: true,
+        orphan: true,
+        reconciliation: orphan.reconciliationStatus,
+      });
     }
   }
 

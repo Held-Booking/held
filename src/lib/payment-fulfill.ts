@@ -11,6 +11,11 @@ import { recoverableHoldGroup, seriesMemberIds } from "@/lib/series";
 import { securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
+  PAYMENT_IDENTITY_ERROR,
+  isPaymentIdentityMismatch,
+  recordOrphanPayment,
+} from "@/lib/orphan-payment";
+import {
   MISSING_035_ERROR,
   isRecordedFulfillmentStatus,
   isTerminalFulfillmentStatus,
@@ -55,6 +60,13 @@ async function recordUnallocatedPayment(
     p_provider: input.provider,
   });
   if (written.error) {
+    if (isPaymentIdentityMismatch(written.error.message)) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: PAYMENT_IDENTITY_ERROR,
+      };
+    }
     const failed = unallocatedRecordResult(written.error.message);
     if (!failed.ok) return failed;
     return {
@@ -97,6 +109,13 @@ async function recordClosedPayment(
     p_provider: input.provider,
   });
   if (written.error) {
+    if (isPaymentIdentityMismatch(written.error.message)) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: PAYMENT_IDENTITY_ERROR,
+      };
+    }
     const failed = unallocatedRecordResult(written.error.message);
     if (!failed.ok) return failed;
     return {
@@ -252,13 +271,46 @@ export async function fulfillPayment(input: {
   }
 
   const booking = await loadBooking(admin, input.bookingId);
-  if (!booking) return { ok: false as const, error: "Booking not found." };
+  if (!booking) {
+    const orphan = await recordOrphanPayment({
+      provider: input.provider,
+      reference: input.reference,
+      amountCents: input.amountCents,
+      bookingId: input.bookingId,
+      metadata: { booking_id: input.bookingId, reason: "booking_missing" },
+    });
+    if (!orphan.ok) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: orphan.error,
+      };
+    }
+    return {
+      ok: false as const,
+      orphanRecorded: true as const,
+      reconciliationStatus: orphan.reconciliationStatus,
+      error: "Booking not found.",
+    };
+  }
 
   const { data: existingPayment } = await admin
     .from("payments")
-    .select("stripe_id, status, fulfillment_status")
+    .select("stripe_id, status, fulfillment_status, booking_id, provider")
     .eq("stripe_id", input.reference)
     .maybeSingle();
+
+  if (
+    existingPayment &&
+    (existingPayment.booking_id !== input.bookingId ||
+      existingPayment.provider !== input.provider)
+  ) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PAYMENT_IDENTITY_ERROR,
+    };
+  }
 
   const paymentAllocated = existingPayment?.fulfillment_status === "allocated";
 
@@ -469,6 +521,13 @@ export async function fulfillPayment(input: {
     p_primary_booking: input.bookingId,
   });
   if (allocated.error) {
+    if (isPaymentIdentityMismatch(allocated.error.message)) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: PAYMENT_IDENTITY_ERROR,
+      };
+    }
     if (missingFulfillmentMarker(allocated.error.message)) {
       return {
         ok: false as const,
@@ -635,7 +694,32 @@ export async function fulfillBalance(input: {
     .eq("id", input.bookingId)
     .maybeSingle();
 
-  if (!booking) return { ok: false as const, error: "Booking not found." };
+  if (!booking) {
+    const orphan = await recordOrphanPayment({
+      provider: input.provider,
+      reference: input.reference,
+      amountCents: input.amountCents,
+      bookingId: input.bookingId,
+      metadata: {
+        booking_id: input.bookingId,
+        kind: "balance",
+        reason: "booking_missing",
+      },
+    });
+    if (!orphan.ok) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: orphan.error,
+      };
+    }
+    return {
+      ok: false as const,
+      orphanRecorded: true as const,
+      reconciliationStatus: orphan.reconciliationStatus,
+      error: "Booking not found.",
+    };
+  }
   if (booking.status !== "confirmed") {
     const recorded = await recordPermanentPaymentFailure(admin, input, {
       id: booking.id as string,

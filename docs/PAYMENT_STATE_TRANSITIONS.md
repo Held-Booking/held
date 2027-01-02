@@ -38,4 +38,8 @@ Held separates payment fulfillment from booking cancellation. `status = cancelle
 
 ## Webhooks
 
-Stripe and Paystack signature checks stay in place. A retryable HTTP error is returned only when the payment outcome could not be recorded. A successful acknowledgement is returned only after the verified payment outcome is durable. A missing booking cannot be stored because `payments.booking_id` requires a booking row, so that case is not acknowledged as success.
+Stripe and Paystack signature checks stay in place. A retryable HTTP error is returned only when the payment outcome could not be recorded. A successful acknowledgement is returned only after the verified payment outcome is durable.
+
+A verified successful charge that cannot be associated with an existing booking is stored in `orphan_payments` before HTTP 200. That record does not confirm a booking and does not issue a refund. A payment reference presented with a different booking id or provider is an integrity error and is not acknowledged as success.
+
+See `docs/ORPHAN_PAYMENT_RECONCILIATION.md`.
