@@ -379,7 +379,7 @@ export async function POST(request: NextRequest) {
   if ((first as { hold_token?: string | null }).hold_token !== holdToken) {
     await admin
       .from("bookings")
-      .update({ status: "cancelled" })
+      .update({ status: "cancelled", cancellation_reason: "checkout_failed" })
       .eq("id", first.id)
       .eq("status", "pending");
     if (seriesId) {

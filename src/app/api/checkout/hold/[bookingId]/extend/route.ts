@@ -70,13 +70,13 @@ export async function POST(
     const token = booking.hold_token as string;
     const expired = await admin
       .from("bookings")
-      .update({ status: "cancelled" })
+      .update({ status: "cancelled", cancellation_reason: "hold_expired" })
       .eq("hold_token", token)
       .eq("status", "pending");
     if (expired.error) {
       await admin
         .from("bookings")
-        .update({ status: "cancelled" })
+        .update({ status: "cancelled", cancellation_reason: "hold_expired" })
         .eq("id", bookingId)
         .eq("status", "pending");
     }

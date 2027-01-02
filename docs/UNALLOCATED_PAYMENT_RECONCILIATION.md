@@ -25,3 +25,5 @@ Use `scripts/reconcile-unallocated-payments.sql` with the service role after `03
 5. If the customer was rebooked instead, call `resolve_unallocated_payment` with a note.
 
 Customers and vendors do not receive these reconciliation fields. Vendor dashboard queries read payment totals only.
+
+Cancellation and retry rules are in `docs/PAYMENT_STATE_TRANSITIONS.md`. Historical `NULL` fulfillment rows are classified by `036_cancellation_safety.sql` and reviewed with `docs/HISTORICAL_PAYMENT_BACKFILL.md`.

@@ -265,7 +265,7 @@ export async function cancelRemainingSeries(
     const wasConfirmed = row.status === "confirmed";
     await admin
       .from("bookings")
-      .update({ status: "cancelled" })
+      .update({ status: "cancelled", cancellation_reason: "series" })
       .eq("id", row.id)
       .in("status", ["pending", "confirmed"]);
     await clearBookingExtras(
@@ -323,6 +323,7 @@ export type HoldGroupMember = {
   series_id?: string | null;
   hold_token?: string | null;
   status: string;
+  cancellation_reason?: string | null;
 };
 
 /**
@@ -338,6 +339,13 @@ export function eligibleRecoverableMembers<T extends HoldGroupMember>(
   return rows.filter((row) => {
     if (row.vendor_id !== primary.vendor_id) return false;
     if (!["pending", "cancelled", "confirmed"].includes(row.status)) return false;
+    if (
+      row.status === "cancelled" &&
+      row.cancellation_reason !== "hold_expired" &&
+      row.cancellation_reason !== "checkout_expired"
+    ) {
+      return false;
+    }
     if (token) {
       if (String(row.hold_token ?? "").trim() !== token) return false;
     } else if (row.id !== primary.id) {
@@ -358,22 +366,45 @@ export async function recoverableHoldGroup(
   bookingId: string,
   holdToken?: string | null,
 ) {
-  const { data: primary } = await admin
+  const primarySelect =
+    "id, vendor_id, deposit_cents, series_id, status, hold_token, starts_at, ends_at, hold_until, created_at, cancellation_reason";
+  const primaryLean =
+    "id, vendor_id, deposit_cents, series_id, status, hold_token, starts_at, ends_at, hold_until, created_at";
+  const fullPrimary = await admin
     .from("bookings")
-    .select("id, vendor_id, deposit_cents, series_id, status, hold_token, starts_at, ends_at, hold_until, created_at")
+    .select(primarySelect)
     .eq("id", bookingId)
     .maybeSingle();
+  const primary = fullPrimary.error
+    ? (
+        await admin
+          .from("bookings")
+          .select(primaryLean)
+          .eq("id", bookingId)
+          .maybeSingle()
+      ).data
+    : fullPrimary.data;
   if (!primary) return [];
 
   const token = String(holdToken || primary.hold_token || "").trim();
   if (!token) return [primary];
 
-  const { data, error } = await admin
+  const fullGroup = await admin
     .from("bookings")
-    .select("id, vendor_id, deposit_cents, series_id, status, hold_token, starts_at, ends_at, hold_until, created_at")
+    .select(primarySelect)
     .eq("hold_token", token)
     .eq("vendor_id", primary.vendor_id)
     .in("status", ["pending", "cancelled", "confirmed"]);
+  const group = fullGroup.error
+    ? await admin
+        .from("bookings")
+        .select(primaryLean)
+        .eq("hold_token", token)
+        .eq("vendor_id", primary.vendor_id)
+        .in("status", ["pending", "cancelled", "confirmed"])
+    : fullGroup;
+  const data = group.data;
+  const error = group.error;
   if (error || !data?.length) return [primary];
 
   const eligibleIds = new Set(
@@ -384,6 +415,9 @@ export async function recoverableHoldGroup(
         series_id: (primary.series_id as string | null) ?? null,
         hold_token: token,
         status: String(primary.status ?? ""),
+        cancellation_reason:
+          (primary as { cancellation_reason?: string | null }).cancellation_reason ??
+          null,
       },
       data.map((row) => ({
         id: row.id as string,
@@ -391,6 +425,9 @@ export async function recoverableHoldGroup(
         series_id: (row.series_id as string | null) ?? null,
         hold_token: (row.hold_token as string | null) ?? null,
         status: String(row.status ?? ""),
+        cancellation_reason:
+          (row as { cancellation_reason?: string | null }).cancellation_reason ??
+          null,
       })),
     ).map((row) => row.id),
   );

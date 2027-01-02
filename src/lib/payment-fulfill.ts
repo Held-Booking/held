@@ -1,3 +1,4 @@
+import { cancelledBookingIsClosed } from "@/lib/cancellation";
 import { grantOnPaidBooking } from "@/lib/client-packages";
 import { upsertClientFromBooking } from "@/lib/clients";
 import { deleteGoogleEvent } from "@/lib/google-calendar";
@@ -32,7 +33,10 @@ type BookingRow = {
   starts_at?: string | null;
   ends_at?: string | null;
   google_event_id?: string | null;
+  cancellation_reason?: string | null;
 };
+
+const CANCELLED_BOOKING_ERROR = "This booking was cancelled.";
 
 async function recordUnallocatedPayment(
   admin: Admin,
@@ -79,7 +83,7 @@ async function loadBooking(admin: Admin, bookingId: string) {
   const full = await admin
     .from("bookings")
     .select(
-      "id, vendor_id, status, hold_token, series_id, deposit_cents, hold_until, created_at, starts_at, ends_at, google_event_id",
+      "id, vendor_id, status, hold_token, series_id, deposit_cents, hold_until, created_at, starts_at, ends_at, google_event_id, cancellation_reason",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -143,13 +147,13 @@ export async function fulfillPayment(input: {
     if (token) {
       await admin
         .from("bookings")
-        .update({ status: "cancelled" })
+        .update({ status: "cancelled", cancellation_reason: "checkout_expired" })
         .eq("hold_token", token)
         .eq("status", "pending");
     } else {
       await admin
         .from("bookings")
-        .update({ status: "cancelled" })
+        .update({ status: "cancelled", cancellation_reason: "checkout_expired" })
         .eq("id", input.bookingId)
         .eq("status", "pending");
     }
@@ -193,9 +197,21 @@ export async function fulfillPayment(input: {
 
   const paymentAllocated = existingPayment?.fulfillment_status === "allocated";
 
-  // A customer cancel after a completed allocation must not be revived by a retry.
-  if (booking.status === "cancelled" && paymentAllocated) {
-    return { ok: true as const };
+  // Intentional cancels, and historical cancels with no reason, stay cancelled.
+  // An allocated payment does not turn that cancel into an unallocated slot loss.
+  if (
+    cancelledBookingIsClosed({
+      status: booking.status,
+      cancellationReason: booking.cancellation_reason,
+    })
+  ) {
+    return {
+      ok: false as const,
+      cancelled: true as const,
+      unchanged: true as const,
+      fulfillmentStatus: existingPayment?.fulfillment_status ?? null,
+      error: CANCELLED_BOOKING_ERROR,
+    };
   }
 
   if (isTerminalFulfillmentStatus(existingPayment?.fulfillment_status)) {
@@ -391,6 +407,15 @@ export async function fulfillPayment(input: {
       fulfillmentStatus: String(allocated.data),
       error:
         "That time was taken. Contact the professional for a refund if you were charged.",
+    };
+  }
+  if (allocated.data === "cancelled") {
+    return {
+      ok: false as const,
+      cancelled: true as const,
+      unchanged: true as const,
+      fulfillmentStatus: existingPayment?.fulfillment_status ?? null,
+      error: CANCELLED_BOOKING_ERROR,
     };
   }
   if (allocated.data !== "allocated") {

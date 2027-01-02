@@ -25,6 +25,7 @@ import {
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const migration034 = join(root, "supabase/migrations/034_slot_holds.sql");
 const migration035 = join(root, "supabase/migrations/035_paid_unallocated.sql");
+const migration036 = join(root, "supabase/migrations/036_cancellation_safety.sql");
 
 let failed = 0;
 function check(name, ok, detail = "") {
@@ -144,6 +145,7 @@ const primaryMember = {
   series_id: seriesId,
   hold_token: seriesHold,
   status: "cancelled",
+  cancellation_reason: "hold_expired",
 };
 const siblingMember = {
   id: randomUUID(),
@@ -151,6 +153,7 @@ const siblingMember = {
   series_id: seriesId,
   hold_token: seriesHold,
   status: "cancelled",
+  cancellation_reason: "hold_expired",
 };
 const unrelatedCancelled = {
   id: randomUUID(),
@@ -158,6 +161,7 @@ const unrelatedCancelled = {
   series_id: null,
   hold_token: randomBytes(18).toString("hex"),
   status: "cancelled",
+  cancellation_reason: "hold_expired",
 };
 const recoveredMembers = eligibleRecoverableMembers(primaryMember, [
   primaryMember,
@@ -361,6 +365,8 @@ create table public.payments (
 check("034 applies", psqlFile(migration034).status === 0);
 check("035 applies", psqlFile(migration035).status === 0, psqlFile(migration035).stderr);
 check("035 can be applied again", psqlFile(migration035).status === 0, psqlFile(migration035).stderr);
+check("036 applies", psqlFile(migration036).status === 0, psqlFile(migration036).stderr);
+check("036 can be applied again", psqlFile(migration036).status === 0, psqlFile(migration036).stderr);
 must(`
 grant usage on schema public to service_role, anon, authenticated;
 grant select, insert, update on public.bookings to service_role;
@@ -393,11 +399,11 @@ const second = randomUUID();
 const stranger = randomUUID();
 
 must(`
-insert into bookings (id, vendor_id, series_id, starts_at, ends_at, status, hold_until, hold_token)
+insert into bookings (id, vendor_id, series_id, starts_at, ends_at, status, hold_until, hold_token, cancellation_reason)
 values
-  ('${first}', '${vendor}', '${series}', '2027-08-01 10:00+00', '2027-08-01 11:00+00', 'cancelled', now() - interval '5 minutes', '${hold}'),
-  ('${second}', '${vendor}', '${series}', '2027-08-08 10:00+00', '2027-08-08 11:00+00', 'cancelled', now() - interval '5 minutes', '${hold}'),
-  ('${stranger}', '${vendor}', null, '2027-08-01 10:00+00', '2027-08-01 11:00+00', 'cancelled', now() - interval '5 minutes', 'dddddddddddddddddddddddddddddddddddd');
+  ('${first}', '${vendor}', '${series}', '2027-08-01 10:00+00', '2027-08-01 11:00+00', 'cancelled', now() - interval '5 minutes', '${hold}', 'hold_expired'),
+  ('${second}', '${vendor}', '${series}', '2027-08-08 10:00+00', '2027-08-08 11:00+00', 'cancelled', now() - interval '5 minutes', '${hold}', 'hold_expired'),
+  ('${stranger}', '${vendor}', null, '2027-08-01 10:00+00', '2027-08-01 11:00+00', 'cancelled', now() - interval '5 minutes', 'dddddddddddddddddddddddddddddddddddd', 'hold_expired');
 `);
 
 const recovered = must(`
@@ -416,7 +422,7 @@ const strangerState = must(`select status from bookings where id = '${stranger}'
 check("expired series holds recover all eligible members", recovered === "allocated" && seriesStates === "confirmed,confirmed", `${recovered} ${seriesStates}`);
 check("unrelated cancelled bookings cannot be recovered", strangerState === "cancelled", strangerState);
 
-must(`update bookings set status = 'cancelled' where id = '${second}'`);
+must(`update bookings set status = 'cancelled', cancellation_reason = 'customer' where id = '${second}'`);
 const retry = must(`
 select public.allocate_paid_bookings(
   array['${first}'::uuid, '${second}'::uuid],
@@ -428,21 +434,25 @@ select public.allocate_paid_bookings(
 `);
 const repaired = must(`select status from bookings where id = '${second}'`);
 const paymentCount = must(`select count(*) from payments where stripe_id = 'held_series_ok'`);
-check("a retry repairs remaining unconfirmed series members", retry === "allocated" && repaired === "confirmed");
+check(
+  "a retry does not revive a series member cancelled after allocation",
+  retry === "allocated" && repaired === "cancelled",
+  `${retry} ${repaired}`,
+);
 const retryStates = must(`
 select string_agg(status, ',' order by starts_at) from bookings where series_id = '${series}';
 `);
 check(
   "webhook retry does not duplicate payment records or corrupt booking state",
-  paymentCount === "1" && retryStates === "confirmed,confirmed",
+  paymentCount === "1" && retryStates === "confirmed,cancelled",
   `${paymentCount} ${retryStates}`,
 );
 
 const mixedPrimary = randomUUID();
 const mixedHold = randomBytes(18).toString("hex");
 must(`
-insert into bookings (id, vendor_id, series_id, starts_at, ends_at, status, hold_until, hold_token)
-values ('${mixedPrimary}', '${vendor}', '${series}', '2027-08-15 10:00+00', '2027-08-15 11:00+00', 'cancelled', now() - interval '5 minutes', '${mixedHold}');
+insert into bookings (id, vendor_id, series_id, starts_at, ends_at, status, hold_until, hold_token, cancellation_reason)
+values ('${mixedPrimary}', '${vendor}', '${series}', '2027-08-15 10:00+00', '2027-08-15 11:00+00', 'cancelled', now() - interval '5 minutes', '${mixedHold}', 'hold_expired');
 `);
 const mixed = must(`
 select public.allocate_paid_bookings(
@@ -469,10 +479,10 @@ const conflictHold = randomBytes(18).toString("hex");
 const memberA = randomUUID();
 const memberB = randomUUID();
 must(`
-insert into bookings (id, vendor_id, series_id, starts_at, ends_at, status, hold_until, hold_token)
+insert into bookings (id, vendor_id, series_id, starts_at, ends_at, status, hold_until, hold_token, cancellation_reason)
 values
-  ('${memberA}', '${conflictVendor}', '${conflictSeries}', '2027-09-01 10:00+00', '2027-09-01 11:00+00', 'cancelled', now() - interval '5 minutes', '${conflictHold}'),
-  ('${memberB}', '${conflictVendor}', '${conflictSeries}', '2027-09-08 10:00+00', '2027-09-08 11:00+00', 'cancelled', now() - interval '5 minutes', '${conflictHold}');
+  ('${memberA}', '${conflictVendor}', '${conflictSeries}', '2027-09-01 10:00+00', '2027-09-01 11:00+00', 'cancelled', now() - interval '5 minutes', '${conflictHold}', 'hold_expired'),
+  ('${memberB}', '${conflictVendor}', '${conflictSeries}', '2027-09-08 10:00+00', '2027-09-08 11:00+00', 'cancelled', now() - interval '5 minutes', '${conflictHold}', 'hold_expired');
 insert into bookings (vendor_id, starts_at, ends_at, status)
 values ('${conflictVendor}', '2027-09-08 10:00+00', '2027-09-08 11:00+00', 'confirmed');
 `);
@@ -513,8 +523,8 @@ check(
 const lateVendor = randomUUID();
 const lateBooking = randomUUID();
 must(`
-insert into bookings (id, vendor_id, starts_at, ends_at, status, hold_until)
-values ('${lateBooking}', '${lateVendor}', '2027-10-01 10:00+00', '2027-10-01 11:00+00', 'cancelled', now() - interval '2 minutes');
+insert into bookings (id, vendor_id, starts_at, ends_at, status, hold_until, cancellation_reason)
+values ('${lateBooking}', '${lateVendor}', '2027-10-01 10:00+00', '2027-10-01 11:00+00', 'cancelled', now() - interval '2 minutes', 'hold_expired');
 insert into bookings (vendor_id, starts_at, ends_at, status)
 values ('${lateVendor}', '2027-10-01 10:00+00', '2027-10-01 11:00+00', 'confirmed');
 `);
@@ -640,10 +650,10 @@ const raceVendor = randomUUID();
 const raceA = randomUUID();
 const raceB = randomUUID();
 must(`
-insert into bookings (id, vendor_id, starts_at, ends_at, status, hold_until)
+insert into bookings (id, vendor_id, starts_at, ends_at, status, hold_until, cancellation_reason)
 values
-  ('${raceA}', '${raceVendor}', '2027-11-01 10:00+00', '2027-11-01 11:00+00', 'cancelled', now() - interval '2 minutes'),
-  ('${raceB}', '${raceVendor}', '2027-11-01 10:00+00', '2027-11-01 11:00+00', 'cancelled', now() - interval '2 minutes');
+  ('${raceA}', '${raceVendor}', '2027-11-01 10:00+00', '2027-11-01 11:00+00', 'cancelled', now() - interval '2 minutes', 'hold_expired'),
+  ('${raceB}', '${raceVendor}', '2027-11-01 10:00+00', '2027-11-01 11:00+00', 'cancelled', now() - interval '2 minutes', 'hold_expired');
 `);
 function allocateOnce(bookingId, reference) {
   return new Promise((resolve) => {

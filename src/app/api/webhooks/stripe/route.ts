@@ -45,6 +45,16 @@ export async function POST(request: NextRequest) {
           fulfillment: result.fulfillmentStatus,
         });
       }
+      if ("cancelled" in result && result.cancelled) {
+        return NextResponse.json({
+          ok: true,
+          cancelled: true,
+          fulfillment:
+            "fulfillmentStatus" in result
+              ? ((result as { fulfillmentStatus?: string | null }).fulfillmentStatus ?? null)
+              : null,
+        });
+      }
       if ("unallocated" in result && result.unallocated) {
         return NextResponse.json({
           ok: false,
@@ -52,7 +62,20 @@ export async function POST(request: NextRequest) {
           error: result.error,
         });
       }
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      const permanent = [
+        "This hold is no longer open for payment.",
+        "Paid amount does not cover the deposit.",
+        "Paid amount does not cover the rest.",
+        "That time was taken.",
+        "This booking cannot take the rest.",
+        "This booking was cancelled.",
+        "Payment is not complete.",
+        "Missing booking.",
+      ];
+      if (permanent.some((item) => String(result.error ?? "").startsWith(item))) {
+        return NextResponse.json({ ok: false, error: result.error });
+      }
+      return NextResponse.json({ error: result.error }, { status: 500 });
     }
   }
 
@@ -62,7 +85,7 @@ export async function POST(request: NextRequest) {
   ) {
     const result = await fulfillCheckoutSession(event.data.object, "cancel");
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      return NextResponse.json({ error: result.error }, { status: 500 });
     }
   }
 

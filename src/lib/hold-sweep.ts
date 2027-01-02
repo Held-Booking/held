@@ -27,7 +27,7 @@ export async function expireStaleHolds() {
       if (until > cutoff) continue;
       const { error: upd } = await admin
         .from("bookings")
-        .update({ status: "cancelled" })
+        .update({ status: "cancelled", cancellation_reason: "hold_expired" })
         .eq("id", row.id)
         .eq("status", "pending");
       if (!upd) expired += 1;
