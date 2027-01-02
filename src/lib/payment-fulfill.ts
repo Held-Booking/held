@@ -844,8 +844,24 @@ export async function fulfillBalance(input: {
     const retry = await admin.from("payments").upsert(paymentRow, {
       onConflict: "stripe_id",
     });
-    if (retry.error) return { ok: false as const, error: retry.error.message };
+    if (retry.error) {
+      if (isPaymentIdentityMismatch(retry.error.message)) {
+        return {
+          ok: false as const,
+          retryable: true as const,
+          error: PAYMENT_IDENTITY_ERROR,
+        };
+      }
+      return { ok: false as const, error: retry.error.message };
+    }
   } else if (payError) {
+    if (isPaymentIdentityMismatch(payError.message)) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: PAYMENT_IDENTITY_ERROR,
+      };
+    }
     return { ok: false as const, error: payError.message };
   }
 

@@ -25,6 +25,18 @@ export async function recordOrphanPayment(input: {
   }
 
   const admin = createAdminSupabase();
+  const { data: existingPayment } = await admin
+    .from("payments")
+    .select("stripe_id")
+    .eq("stripe_id", reference)
+    .maybeSingle();
+  if (existingPayment) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PAYMENT_IDENTITY_ERROR,
+    };
+  }
   const written = await admin.rpc("record_orphan_payment", {
     p_provider: input.provider,
     p_reference: reference,

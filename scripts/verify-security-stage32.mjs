@@ -80,6 +80,7 @@ begin
     create role authenticator noinherit login password 'stage32';
   end if;
 end $$;
+alter role authenticator login password 'stage32';
 grant service_role to authenticator;
 create table public.bookings (
   id uuid primary key default gen_random_uuid(),
