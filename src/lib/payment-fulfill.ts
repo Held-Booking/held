@@ -12,6 +12,7 @@ import { securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   PAYMENT_IDENTITY_ERROR,
+  assertStoredPaymentAmount,
   isPaymentIdentityMismatch,
   recordOrphanPayment,
 } from "@/lib/orphan-payment";
@@ -310,6 +311,20 @@ export async function fulfillPayment(input: {
       retryable: true as const,
       error: PAYMENT_IDENTITY_ERROR,
     };
+  }
+  if (existingPayment) {
+    const amountCheck = await assertStoredPaymentAmount(
+      admin,
+      input.reference,
+      input.amountCents,
+    );
+    if (!amountCheck.ok) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: amountCheck.error,
+      };
+    }
   }
 
   const paymentAllocated = existingPayment?.fulfillment_status === "allocated";
@@ -756,7 +771,21 @@ export async function fulfillBalance(input: {
       .select("stripe_id")
       .eq("stripe_id", input.reference)
       .maybeSingle();
-    if (existing) return { ok: true as const };
+    if (existing) {
+      const amountCheck = await assertStoredPaymentAmount(
+        admin,
+        input.reference,
+        input.amountCents,
+      );
+      if (!amountCheck.ok) {
+        return {
+          ok: false as const,
+          retryable: true as const,
+          error: amountCheck.error,
+        };
+      }
+      return { ok: true as const };
+    }
   }
 
   const service = booking.services as
