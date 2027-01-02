@@ -5,6 +5,9 @@ A paid multi-session booking can grant one client package. `client_packages.sour
 Later session bookings may share `bookings.client_package_id`. That column is not unique. A later booking uses a package only when that link is already stored. Matching vendor, service, and email does not attach a package.
 
 Apply `043_client_package_session_reserve.sql` after `042_client_package_booking_unique.sql`.
+Apply `044_atomic_package_session_booking.sql` after `043_client_package_session_reserve.sql`.
+A later session is created by `book_next_client_package_session()`. A new package requires a paid payment record or `bookings.manual_payment_confirmed_at`.
+`044` also records `manual_payment_confirmed_at` on earlier confirmed manual bookings that have a deposit amount, no payment row, and no hold token. After that, a positive `deposit_cents` value alone cannot grant a package.
 
 This stage does not delete, merge, or rewrite existing packages.
 

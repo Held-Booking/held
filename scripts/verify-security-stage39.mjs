@@ -24,6 +24,7 @@ const migrations = [
   "041_held_plan_payment.sql",
   "042_client_package_booking_unique.sql",
   "043_client_package_session_reserve.sql",
+  "044_atomic_package_session_booking.sql",
 ].map((name) => join(root, "supabase/migrations", name));
 
 const PAYSTACK_SECRET = "sk_test_stage39_paystack_secret_key";
@@ -125,6 +126,7 @@ create table public.bookings (
   customer_name text,
   customer_phone text,
   google_event_id text,
+  manage_token uuid not null default gen_random_uuid(),
   created_at timestamptz not null default now()
 );
 create table public.payments (
@@ -183,6 +185,12 @@ const bookingOtherServiceUnlinked = randomUUID();
 const bookingLaterConcurrentA = randomUUID();
 const bookingLaterConcurrentB = randomUUID();
 const bookingReserveFail = randomUUID();
+const bookingManualPaid = randomUUID();
+const bookingUnpaidDeposit = randomUUID();
+const bookingAtomicOrigin = randomUUID();
+const bookingVendorMismatch = randomUUID();
+const vendorOther = randomUUID();
+const packAtomic = randomUUID();
 
 must(`
 insert into profiles (id, plan_status, plan_tier, plan_expires_at)
@@ -325,7 +333,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = SERVICE_KEY;
 process.env.PAYSTACK_SECRET_KEY = PAYSTACK_SECRET;
 
 const { createAdminSupabase } = await import("../src/lib/supabase/admin.ts");
-const { grantOnPaidBooking, balanceForBooking, reserveClientPackageForBooking } = await import("../src/lib/client-packages.ts");
+const { grantOnPaidBooking, balanceForBooking, reserveClientPackageForBooking, bookNextClientPackageSession } = await import("../src/lib/client-packages.ts");
 const { POST: paystackPost } = await import("../src/app/api/webhooks/paystack/route.ts");
 const admin = createAdminSupabase();
 
@@ -682,6 +690,264 @@ check(
   `${JSON.stringify(failedGrant)} ${packageCount()} ${beforeFail}`,
 );
 must(`grant execute on function public.grant_client_package_for_booking(uuid) to service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+
+must(`
+insert into profiles (id, plan_status, plan_tier, plan_expires_at)
+values ('${vendorOther}', 'active', 'pro', '2099-12-31 00:00:00+00');
+insert into bookings (
+  id, vendor_id, service_id, starts_at, ends_at, status, deposit_cents,
+  customer_email, customer_name, hold_token
+) values
+  ('${bookingManualPaid}', '${vendor}', '${serviceId}', '2028-04-01 10:00+00', '2028-04-01 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null),
+  ('${bookingUnpaidDeposit}', '${vendor}', '${serviceId}', '2028-04-02 10:00+00', '2028-04-02 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null);
+update bookings
+set manual_payment_confirmed_at = now()
+where id = '${bookingManualPaid}';
+`);
+
+const unpaidGrant = await grantOnPaidBooking(admin, bookingUnpaidDeposit);
+check(
+  "an unpaid booking with a positive deposit cannot receive a package",
+  unpaidGrant.ok === true &&
+    unpaidGrant.skipped === true &&
+    packageCountForBooking(bookingUnpaidDeposit) === "0" &&
+    bookingPackage(bookingUnpaidDeposit) === "NULL",
+  JSON.stringify(unpaidGrant),
+);
+
+const manualGrant = await grantOnPaidBooking(admin, bookingManualPaid);
+check(
+  "a manually paid booking remains eligible for a package",
+  manualGrant.ok === true &&
+    Boolean(manualGrant.packageId) &&
+    packageCountForBooking(bookingManualPaid) === "1" &&
+    bookingPackage(bookingManualPaid) === manualGrant.packageId,
+  JSON.stringify(manualGrant),
+);
+
+must(`
+insert into client_packages (
+  id, vendor_id, service_id, customer_email, customer_name, total_sessions, used_sessions, status, source_booking_id
+) values
+  ('${packAtomic}', '${vendor}', '${serviceId}', 'ada@example.com', 'Ada', 4, 0, 'active', null);
+insert into bookings (
+  id, vendor_id, service_id, starts_at, ends_at, status, deposit_cents,
+  customer_email, customer_name, client_package_id
+) values
+  ('${bookingAtomicOrigin}', '${vendor}', '${serviceId}', '2028-04-03 10:00+00', '2028-04-03 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', '${packAtomic}'),
+  ('${bookingVendorMismatch}', '${vendorOther}', '${serviceId}', '2028-04-04 10:00+00', '2028-04-04 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', '${packAtomic}');
+`);
+
+function confirmedCount(packageId) {
+  return must(`select count(*) from bookings where client_package_id = '${packageId}' and status = 'confirmed'`);
+}
+function confirmedAt(startsAt) {
+  return must(`select count(*) from bookings where starts_at = '${startsAt}' and status = 'confirmed'`);
+}
+
+const beforeAtomic = confirmedCount(packAtomic);
+const atomicBook = await bookNextClientPackageSession(
+  admin,
+  bookingAtomicOrigin,
+  "2028-04-05T10:00:00.000Z",
+  "2028-04-05T11:00:00.000Z",
+);
+check(
+  "a later session booking succeeds and stores the origin package",
+  atomicBook.ok === true &&
+    atomicBook.packageId === packAtomic &&
+    bookingPackage(atomicBook.bookingId) === packAtomic &&
+    must(`select status || ' ' || vendor_id || ' ' || service_id || ' ' || customer_email from bookings where id = '${atomicBook.bookingId}'`) === `confirmed ${vendor} ${serviceId} ada@example.com` &&
+    confirmedCount(packAtomic) === String(Number(beforeAtomic) + 1),
+  `${JSON.stringify(atomicBook)} ${confirmedCount(packAtomic)}`,
+);
+
+const vendorMismatchBook = await bookNextClientPackageSession(
+  admin,
+  bookingVendorMismatch,
+  "2028-04-06T10:00:00.000Z",
+  "2028-04-06T11:00:00.000Z",
+);
+const serviceMismatchBook = await bookNextClientPackageSession(
+  admin,
+  bookingServiceMismatchLinked,
+  "2028-04-07T10:00:00.000Z",
+  "2028-04-07T11:00:00.000Z",
+);
+const customerMismatchBook = await bookNextClientPackageSession(
+  admin,
+  bookingCustomerMismatchLinked,
+  "2028-04-08T10:00:00.000Z",
+  "2028-04-08T11:00:00.000Z",
+);
+check(
+  "later session booking requires matching vendor, service, and customer identity",
+  vendorMismatchBook.ok === false &&
+    serviceMismatchBook.ok === false &&
+    customerMismatchBook.ok === false &&
+    /identity mismatch/i.test(vendorMismatchBook.error || "") &&
+    /identity mismatch/i.test(serviceMismatchBook.error || "") &&
+    /identity mismatch/i.test(customerMismatchBook.error || "") &&
+    confirmedAt("2028-04-06 10:00:00+00") === "0" &&
+    confirmedAt("2028-04-07 10:00:00+00") === "0" &&
+    confirmedAt("2028-04-08 10:00:00+00") === "0",
+  `${JSON.stringify(vendorMismatchBook)} ${JSON.stringify(serviceMismatchBook)} ${JSON.stringify(customerMismatchBook)}`,
+);
+
+const overlapBefore = confirmedCount(packAtomic);
+const overlapBook = await bookNextClientPackageSession(
+  admin,
+  bookingAtomicOrigin,
+  "2028-04-03T10:00:00.000Z",
+  "2028-04-03T11:00:00.000Z",
+);
+check(
+  "existing overlap protection still rejects a taken slot",
+  overlapBook.ok === false &&
+    /just taken|overlap|exclusion/i.test(overlapBook.error || "") &&
+    confirmedCount(packAtomic) === overlapBefore &&
+    confirmedAt("2028-04-03 10:00:00+00") === "1",
+  `${JSON.stringify(overlapBook)} ${confirmedCount(packAtomic)}`,
+);
+
+must(`
+create or replace function public.stage39_fail_booking_insert()
+returns trigger language plpgsql as $$
+begin
+  if new.starts_at = '2028-04-09 10:00:00+00' then
+    raise exception 'simulated booking insert failure';
+  end if;
+  return new;
+end;
+$$;
+create trigger stage39_fail_booking_insert
+before insert on public.bookings
+for each row execute function public.stage39_fail_booking_insert();
+`);
+const insertFailBefore = confirmedCount(packAtomic);
+const insertFailBook = await bookNextClientPackageSession(
+  admin,
+  bookingAtomicOrigin,
+  "2028-04-09T10:00:00.000Z",
+  "2028-04-09T11:00:00.000Z",
+);
+check(
+  "a database failure during booking creation leaves no confirmed booking",
+  insertFailBook.ok === false &&
+    confirmedCount(packAtomic) === insertFailBefore &&
+    confirmedAt("2028-04-09 10:00:00+00") === "0",
+  `${JSON.stringify(insertFailBook)} ${confirmedCount(packAtomic)}`,
+);
+must(`drop trigger if exists stage39_fail_booking_insert on public.bookings`);
+
+must(`
+update client_packages
+set status = 'completed'
+where id = '${packAtomic}'
+`);
+const reserveFailBefore = confirmedCount(packAtomic);
+const reserveFailBook = await bookNextClientPackageSession(
+  admin,
+  bookingAtomicOrigin,
+  "2028-04-10T10:00:00.000Z",
+  "2028-04-10T11:00:00.000Z",
+);
+check(
+  "a failed package reservation leaves no confirmed booking",
+  reserveFailBook.ok === false &&
+    confirmedCount(packAtomic) === reserveFailBefore &&
+    confirmedAt("2028-04-10 10:00:00+00") === "0",
+  `${JSON.stringify(reserveFailBook)} ${confirmedCount(packAtomic)}`,
+);
+must(`update client_packages set status = 'active' where id = '${packAtomic}'`);
+
+must(`revoke execute on function public.book_next_client_package_session(uuid, timestamptz, timestamptz) from service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const rpcFailBefore = confirmedCount(packAtomic);
+const rpcFailBook = await bookNextClientPackageSession(
+  admin,
+  bookingAtomicOrigin,
+  "2028-04-11T10:00:00.000Z",
+  "2028-04-11T11:00:00.000Z",
+);
+check(
+  "a failed booking transaction does not report success or leave a confirmed booking",
+  rpcFailBook.ok === false &&
+    !rpcFailBook.bookingId &&
+    confirmedCount(packAtomic) === rpcFailBefore &&
+    confirmedAt("2028-04-11 10:00:00+00") === "0",
+  JSON.stringify(rpcFailBook),
+);
+must(`grant execute on function public.book_next_client_package_session(uuid, timestamptz, timestamptz) to service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+
+const remainingBeforeRace = must(`
+  select (total_sessions - used_sessions - (
+    select count(*) from bookings where client_package_id = '${packAtomic}' and status = 'confirmed'
+  ))::text
+  from client_packages where id = '${packAtomic}'
+`);
+const raceBefore = confirmedCount(packAtomic);
+const finalSessionRace = await Promise.all([
+  bookNextClientPackageSession(
+    admin,
+    bookingAtomicOrigin,
+    "2028-04-12T10:00:00.000Z",
+    "2028-04-12T11:00:00.000Z",
+  ),
+  bookNextClientPackageSession(
+    admin,
+    bookingAtomicOrigin,
+    "2028-04-13T10:00:00.000Z",
+    "2028-04-13T11:00:00.000Z",
+  ),
+]);
+const raceWins = finalSessionRace.filter((result) => result.ok === true);
+check(
+  "two concurrent requests competing for the final session create exactly one booking",
+  remainingBeforeRace === "1" &&
+    raceWins.length === 1 &&
+    finalSessionRace.filter((result) => result.ok === false).length === 1 &&
+    confirmedCount(packAtomic) === String(Number(raceBefore) + 1) &&
+    Number(confirmedAt("2028-04-12 10:00:00+00")) + Number(confirmedAt("2028-04-13 10:00:00+00")) === 1,
+  `${remainingBeforeRace} ${JSON.stringify(finalSessionRace)} ${confirmedCount(packAtomic)}`,
+);
+
+const exhaustedBefore = confirmedCount(packAtomic);
+const exhaustedBook = await bookNextClientPackageSession(
+  admin,
+  bookingAtomicOrigin,
+  "2028-04-14T10:00:00.000Z",
+  "2028-04-14T11:00:00.000Z",
+);
+check(
+  "package capacity exhaustion refuses another later session",
+  exhaustedBook.ok === false &&
+    /no sessions left/i.test(exhaustedBook.error || "") &&
+    confirmedCount(packAtomic) === exhaustedBefore &&
+    confirmedAt("2028-04-14 10:00:00+00") === "0",
+  `${JSON.stringify(exhaustedBook)} ${confirmedCount(packAtomic)}`,
+);
+
+check(
+  "failed later-session requests leave no unintended confirmed booking",
+  confirmedAt("2028-04-06 10:00:00+00") === "0" &&
+    confirmedAt("2028-04-07 10:00:00+00") === "0" &&
+    confirmedAt("2028-04-08 10:00:00+00") === "0" &&
+    confirmedAt("2028-04-09 10:00:00+00") === "0" &&
+    confirmedAt("2028-04-10 10:00:00+00") === "0" &&
+    confirmedAt("2028-04-11 10:00:00+00") === "0" &&
+    confirmedAt("2028-04-14 10:00:00+00") === "0",
+  [
+    confirmedAt("2028-04-06 10:00:00+00"),
+    confirmedAt("2028-04-09 10:00:00+00"),
+    confirmedAt("2028-04-14 10:00:00+00"),
+  ].join(" "),
+);
 
 proxy.close();
 postgrest.kill("SIGTERM");

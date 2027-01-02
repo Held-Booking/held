@@ -3,7 +3,7 @@ import { manageTokenLooksValid } from "@/lib/booking-access";
 import { listVendorSlots } from "@/lib/availability";
 import {
   balanceForBooking,
-  reserveClientPackageForBooking,
+  bookNextClientPackageSession,
 } from "@/lib/client-packages";
 import { notifyBooking } from "@/lib/notify";
 import { syncGoogleEvent } from "@/lib/payment-fulfill";
@@ -12,7 +12,8 @@ import {
   parseSchedulingRules,
   PROFILE_SCHEDULING_SELECT,
   slotListOptions,
-} from "@/lib/scheduling-rules";import { timeToMinutes } from "@/lib/schedule";
+} from "@/lib/scheduling-rules";
+import { timeToMinutes } from "@/lib/schedule";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   isServiceRoleConfigured,
@@ -105,7 +106,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Page not found." }, { status: 404 });
   }
 
-  const { data: service } = await admin    .from("services")
+  const { data: service } = await admin
+    .from("services")
     .select("id, duration_min, active")
     .eq("id", origin.service_id)
     .maybeSingle();
@@ -132,7 +134,8 @@ export async function POST(request: NextRequest) {
     dateId,
     durationMin,
     slotListOptions(rules),
-  );  if (!slots.some((slot) => slot.start === start)) {
+  );
+  if (!slots.some((slot) => slot.start === start)) {
     return NextResponse.json(
       { error: "That time was just taken." },
       { status: 409 },
@@ -147,55 +150,47 @@ export async function POST(request: NextRequest) {
       ? instantFromZoned(addCalendarDays(dateId, 1), endMin - 24 * 60, timezone)
       : instantFromZoned(dateId, endMin, timezone);
 
-  const { data: booking, error } = await admin
-    .from("bookings")
-    .insert({
-      vendor_id: origin.vendor_id,
-      service_id: origin.service_id,
-      customer_name: origin.customer_name,
-      customer_email: origin.customer_email,
-      customer_phone: origin.customer_phone,
-      starts_at: startsAt.toISOString(),
-      ends_at: endsAt.toISOString(),
-      status: "confirmed",
-      deposit_cents: 0,
-      client_package_id: balance.id,
-    })
-    .select("id, manage_token")
-    .single();
-
-  if (error || !booking) {
-    const taken = /bookings_active_no_overlap|exclusion constraint/i.test(
-      error?.message ?? "",
+  const booked = await bookNextClientPackageSession(
+    admin,
+    origin.id as string,
+    startsAt.toISOString(),
+    endsAt.toISOString(),
+  );
+  if (!booked.ok) {
+    const taken = /just taken|bookings_active_no_overlap|exclusion constraint/i.test(
+      booked.error,
     );
+    const noSessions = /no sessions left/i.test(booked.error);
+    const missing = /booking not found/i.test(booked.error);
     return NextResponse.json(
       {
         error: taken
           ? "That time was just taken."
-          : (error?.message ?? "Could not book that session."),
+          : noSessions
+            ? "No sessions left to book."
+            : missing
+              ? "Booking not found."
+              : "Could not book that session.",
       },
-      { status: taken ? 409 : 500 },
+      { status: taken ? 409 : missing ? 404 : noSessions ? 400 : 500 },
     );
   }
 
-  const reserved = await reserveClientPackageForBooking(
-    admin,
-    booking.id as string,
-  );
-  if (!reserved.ok) {
-    await admin
-      .from("bookings")
-      .update({ status: "cancelled" })
-      .eq("id", booking.id)
-      .eq("status", "confirmed");
-    const noSessions = /no sessions left/i.test(reserved.error);
+  const verified = await admin
+    .from("bookings")
+    .select("id, manage_token, status, client_package_id")
+    .eq("id", booked.bookingId)
+    .maybeSingle();
+  const booking = verified.data;
+  if (
+    verified.error ||
+    !booking ||
+    booking.status !== "confirmed" ||
+    booking.client_package_id !== balance.id
+  ) {
     return NextResponse.json(
-      {
-        error: noSessions
-          ? "No sessions left to book."
-          : "Could not book that session.",
-      },
-      { status: noSessions ? 400 : 500 },
+      { error: "Could not book that session." },
+      { status: 500 },
     );
   }
 

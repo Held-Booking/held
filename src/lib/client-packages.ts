@@ -178,6 +178,78 @@ export async function markSessionUsed(admin: Admin, bookingId: string) {
     .eq("id", packId);
 }
 
+export async function bookNextClientPackageSession(
+  admin: Admin,
+  originBookingId: string,
+  startsAt: string,
+  endsAt: string,
+) {
+  const booked = await admin.rpc("book_next_client_package_session", {
+    p_origin_booking_id: originBookingId,
+    p_starts_at: startsAt,
+    p_ends_at: endsAt,
+  });
+  if (booked.error) {
+    return {
+      ok: false as const,
+      error: booked.error.message || "Could not book that session.",
+    };
+  }
+  if (!booked.data) {
+    return {
+      ok: false as const,
+      error: "Could not book that session.",
+    };
+  }
+
+  const bookingId = String(booked.data);
+  const { data: booking, error: bookingError } = await admin
+    .from("bookings")
+    .select(
+      "id, vendor_id, service_id, customer_email, client_package_id, status, manage_token",
+    )
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (bookingError || !booking) {
+    return {
+      ok: false as const,
+      error: bookingError?.message || "Could not book that session.",
+    };
+  }
+  if (booking.status !== "confirmed" || !booking.client_package_id) {
+    return {
+      ok: false as const,
+      error: "Could not book that session.",
+    };
+  }
+
+  const { data: pack, error: packError } = await admin
+    .from("client_packages")
+    .select("id, vendor_id, service_id, customer_email")
+    .eq("id", booking.client_package_id)
+    .maybeSingle();
+  if (
+    packError ||
+    !pack ||
+    pack.vendor_id !== booking.vendor_id ||
+    pack.service_id !== booking.service_id ||
+    emailKey(pack.customer_email as string | null) !==
+      emailKey(booking.customer_email as string | null)
+  ) {
+    return {
+      ok: false as const,
+      error: "Client package identity mismatch.",
+    };
+  }
+
+  return {
+    ok: true as const,
+    bookingId,
+    packageId: booking.client_package_id as string,
+    manageToken: (booking.manage_token as string | null) ?? null,
+  };
+}
+
 export async function reserveClientPackageForBooking(
   admin: Admin,
   bookingId: string,
