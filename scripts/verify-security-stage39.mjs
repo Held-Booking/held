@@ -23,6 +23,7 @@ const migrations = [
   "040_immutable_payment_amount.sql",
   "041_held_plan_payment.sql",
   "042_client_package_booking_unique.sql",
+  "043_client_package_session_reserve.sql",
 ].map((name) => join(root, "supabase/migrations", name));
 
 const PAYSTACK_SECRET = "sk_test_stage39_paystack_secret_key";
@@ -175,6 +176,13 @@ const bookingCustomerMismatchLinked = randomUUID();
 const packWrongService = randomUUID();
 const packWrongServiceSource = randomUUID();
 const packWrongCustomer = randomUUID();
+const bookingLaterSession = randomUUID();
+const bookingUnlinkedMatch = randomUUID();
+const bookingOtherCustomerUnlinked = randomUUID();
+const bookingOtherServiceUnlinked = randomUUID();
+const bookingLaterConcurrentA = randomUUID();
+const bookingLaterConcurrentB = randomUUID();
+const bookingReserveFail = randomUUID();
 
 must(`
 insert into profiles (id, plan_status, plan_tier, plan_expires_at)
@@ -317,7 +325,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = SERVICE_KEY;
 process.env.PAYSTACK_SECRET_KEY = PAYSTACK_SECRET;
 
 const { createAdminSupabase } = await import("../src/lib/supabase/admin.ts");
-const { grantOnPaidBooking } = await import("../src/lib/client-packages.ts");
+const { grantOnPaidBooking, balanceForBooking, reserveClientPackageForBooking } = await import("../src/lib/client-packages.ts");
 const { POST: paystackPost } = await import("../src/app/api/webhooks/paystack/route.ts");
 const admin = createAdminSupabase();
 
@@ -512,6 +520,152 @@ check(
     webhookRace[2].packageId === bookingPackage(bookingWebhook),
   `${JSON.stringify(webhookRace)} ${packageCountForBooking(bookingWebhook)} ${bookingPackage(bookingWebhook)}`,
 );
+
+must(`
+insert into bookings (
+  id, vendor_id, service_id, starts_at, ends_at, status, deposit_cents,
+  customer_email, customer_name, client_package_id
+) values
+  ('${bookingLaterSession}', '${vendor}', '${serviceId}', '2028-03-01 10:00+00', '2028-03-01 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', '${bookingPackage(bookingOther)}'),
+  ('${bookingUnlinkedMatch}', '${vendor}', '${serviceId}', '2028-03-02 10:00+00', '2028-03-02 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', null),
+  ('${bookingOtherCustomerUnlinked}', '${vendor}', '${serviceId}', '2028-03-03 10:00+00', '2028-03-03 11:00+00', 'confirmed', 0, 'bea@example.com', 'Bea', null),
+  ('${bookingOtherServiceUnlinked}', '${vendor}', '${serviceOther}', '2028-03-04 10:00+00', '2028-03-04 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', null),
+  ('${bookingReserveFail}', '${vendor}', '${serviceId}', '2028-03-05 10:00+00', '2028-03-05 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', '${bookingPackage(bookingOther)}');
+`);
+
+const otherPackage = bookingPackage(bookingOther);
+const laterBalance = await balanceForBooking(admin, {
+  id: bookingLaterSession,
+  vendor_id: vendor,
+  service_id: serviceId,
+  customer_email: "ada@example.com",
+  client_package_id: otherPackage,
+  status: "confirmed",
+});
+const laterReserve = await reserveClientPackageForBooking(admin, bookingLaterSession);
+check(
+  "a legitimate later session booking can use its explicitly selected package",
+  laterBalance?.id === otherPackage &&
+    laterReserve.ok === true &&
+    laterReserve.packageId === otherPackage &&
+    bookingPackage(bookingLaterSession) === otherPackage,
+  `${JSON.stringify(laterBalance)} ${JSON.stringify(laterReserve)}`,
+);
+
+const unlinkedBalance = await balanceForBooking(admin, {
+  id: bookingUnlinkedMatch,
+  vendor_id: vendor,
+  service_id: serviceId,
+  customer_email: "ada@example.com",
+  client_package_id: null,
+  status: "confirmed",
+});
+const unlinkedGrant = await grantOnPaidBooking(admin, bookingUnlinkedMatch);
+check(
+  "a booking cannot inherit a package merely through matching vendor, service, and email",
+  unlinkedBalance === null &&
+    unlinkedGrant.ok === true &&
+    unlinkedGrant.skipped === true &&
+    bookingPackage(bookingUnlinkedMatch) === "NULL" &&
+    packageCountForBooking(bookingUnlinkedMatch) === "0",
+  `${JSON.stringify(unlinkedBalance)} ${JSON.stringify(unlinkedGrant)} ${bookingPackage(bookingUnlinkedMatch)}`,
+);
+
+const otherCustomerBalance = await balanceForBooking(admin, {
+  id: bookingOtherCustomerUnlinked,
+  vendor_id: vendor,
+  service_id: serviceId,
+  customer_email: "bea@example.com",
+  client_package_id: null,
+  status: "confirmed",
+});
+const otherServiceBalance = await balanceForBooking(admin, {
+  id: bookingOtherServiceUnlinked,
+  vendor_id: vendor,
+  service_id: serviceOther,
+  customer_email: "ada@example.com",
+  client_package_id: null,
+  status: "confirmed",
+});
+check(
+  "different customers or services cannot share packages through identity ambiguity",
+  otherCustomerBalance === null &&
+    otherServiceBalance === null &&
+    bookingPackage(bookingOtherCustomerUnlinked) === "NULL" &&
+    bookingPackage(bookingOtherServiceUnlinked) === "NULL",
+  `${JSON.stringify(otherCustomerBalance)} ${JSON.stringify(otherServiceBalance)}`,
+);
+
+const reservedBefore = must(`
+  select count(*) from bookings
+  where client_package_id = '${otherPackage}' and status = 'confirmed'
+`);
+must(`
+insert into bookings (
+  id, vendor_id, service_id, starts_at, ends_at, status, deposit_cents,
+  customer_email, customer_name, client_package_id
+) values
+  ('${bookingLaterConcurrentA}', '${vendor}', '${serviceId}', '2028-03-06 10:00+00', '2028-03-06 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', '${otherPackage}'),
+  ('${bookingLaterConcurrentB}', '${vendor}', '${serviceId}', '2028-03-07 10:00+00', '2028-03-07 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', '${otherPackage}');
+`);
+const concurrentReserve = await Promise.all([
+  reserveClientPackageForBooking(admin, bookingLaterConcurrentA),
+  reserveClientPackageForBooking(admin, bookingLaterConcurrentB),
+  balanceForBooking(admin, {
+    id: bookingUnlinkedMatch,
+    vendor_id: vendor,
+    service_id: serviceId,
+    customer_email: "ada@example.com",
+    client_package_id: null,
+    status: "confirmed",
+  }),
+]);
+check(
+  "concurrent booking requests cannot create unauthorized associations",
+  concurrentReserve[0].ok === true &&
+    concurrentReserve[1].ok === true &&
+    concurrentReserve[2] === null &&
+    bookingPackage(bookingUnlinkedMatch) === "NULL" &&
+    bookingPackage(bookingLaterConcurrentA) === otherPackage &&
+    bookingPackage(bookingLaterConcurrentB) === otherPackage,
+  `${JSON.stringify(concurrentReserve)} ${bookingPackage(bookingUnlinkedMatch)}`,
+);
+
+const reservedAfter = must(`
+  select count(*) from bookings
+  where client_package_id = '${otherPackage}' and status = 'confirmed'
+`);
+const otherBalance = await balanceForBooking(admin, {
+  id: bookingOther,
+  vendor_id: vendor,
+  service_id: serviceId,
+  customer_email: "ada@example.com",
+  client_package_id: otherPackage,
+  status: "confirmed",
+});
+check(
+  "package session counts remain correct",
+  otherBalance?.id === otherPackage &&
+    otherBalance.used === 0 &&
+    otherBalance.total === 6 &&
+    Number(reservedAfter) === Number(reservedBefore) + 2 &&
+    otherBalance.reserved === Number(reservedAfter) &&
+    otherBalance.remaining === Math.max(0, 6 - Number(reservedAfter)),
+  `${JSON.stringify(otherBalance)} ${reservedBefore} ${reservedAfter}`,
+);
+
+must(`revoke execute on function public.reserve_client_package_for_booking(uuid) from service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const failedReserve = await reserveClientPackageForBooking(admin, bookingReserveFail);
+check(
+  "a failed database operation never reports successful package association",
+  failedReserve.ok === false &&
+    !failedReserve.packageId &&
+    bookingPackage(bookingReserveFail) === otherPackage,
+  JSON.stringify(failedReserve),
+);
+must(`grant execute on function public.reserve_client_package_for_booking(uuid) to service_role`);
 
 must(`revoke execute on function public.grant_client_package_for_booking(uuid) from service_role`);
 reloadSchema();

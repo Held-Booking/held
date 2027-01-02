@@ -200,6 +200,11 @@ begin
   if payment_count > 0 and (ineligible_payment or not paid_payment) then
     return null;
   end if;
+  -- Later session bookings are confirmed with no payment and a zero deposit.
+  -- They must reuse an explicitly linked package instead of granting a new one.
+  if payment_count = 0 and coalesce(booking_row.deposit_cents, 0) <= 0 then
+    return null;
+  end if;
 
   select session_count into session_total
   from public.services

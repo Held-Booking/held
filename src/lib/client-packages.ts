@@ -178,6 +178,68 @@ export async function markSessionUsed(admin: Admin, bookingId: string) {
     .eq("id", packId);
 }
 
+export async function reserveClientPackageForBooking(
+  admin: Admin,
+  bookingId: string,
+) {
+  const reserved = await admin.rpc("reserve_client_package_for_booking", {
+    p_booking_id: bookingId,
+  });
+  if (reserved.error) {
+    return {
+      ok: false as const,
+      error: reserved.error.message || "Could not reserve the client package.",
+    };
+  }
+  if (!reserved.data) {
+    return {
+      ok: false as const,
+      error: "Could not reserve the client package.",
+    };
+  }
+
+  const packageId = String(reserved.data);
+  const { data: booking, error: bookingError } = await admin
+    .from("bookings")
+    .select("id, vendor_id, service_id, customer_email, client_package_id, status")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (bookingError || !booking) {
+    return {
+      ok: false as const,
+      error: bookingError?.message || "Could not reserve the client package.",
+    };
+  }
+
+  const { data: pack, error: packError } = await admin
+    .from("client_packages")
+    .select("id, vendor_id, service_id, customer_email, status")
+    .eq("id", packageId)
+    .maybeSingle();
+  if (packError || !pack) {
+    return {
+      ok: false as const,
+      error: packError?.message || "Could not reserve the client package.",
+    };
+  }
+
+  if (
+    booking.client_package_id !== packageId ||
+    booking.status !== "confirmed" ||
+    pack.vendor_id !== booking.vendor_id ||
+    pack.service_id !== booking.service_id ||
+    emailKey(pack.customer_email as string | null) !==
+      emailKey(booking.customer_email as string | null)
+  ) {
+    return {
+      ok: false as const,
+      error: "Client package identity mismatch.",
+    };
+  }
+
+  return { ok: true as const, packageId };
+}
+
 export async function balanceForBooking(
   admin: Admin,
   booking: {
@@ -196,30 +258,24 @@ export async function balanceForBooking(
     }
   }
 
-  let packId = booking.client_package_id as string | null | undefined;
-  if (!packId && booking.service_id) {
-    const email = emailKey(booking.customer_email);
-    if (email) {
-      const { data: packs } = await admin
-        .from("client_packages")
-        .select("id")
-        .eq("vendor_id", booking.vendor_id)
-        .eq("service_id", booking.service_id)
-        .eq("customer_email", email)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .limit(1);
-      packId = packs?.[0]?.id as string | undefined;
-      if (packId && !booking.client_package_id) {
-        await admin
-          .from("bookings")
-          .update({ client_package_id: packId })
-          .eq("id", booking.id)
-          .is("client_package_id", null);
-      }
-    }
-  }
+  const packId = booking.client_package_id as string | null | undefined;
   if (!packId) return null;
+
+  const { data: pack } = await admin
+    .from("client_packages")
+    .select("id, vendor_id, service_id, customer_email")
+    .eq("id", packId)
+    .maybeSingle();
+  if (
+    !pack ||
+    pack.vendor_id !== booking.vendor_id ||
+    pack.service_id !== booking.service_id ||
+    emailKey(pack.customer_email as string | null) !==
+      emailKey(booking.customer_email)
+  ) {
+    return null;
+  }
+
   return loadPackageBalance(admin, packId);
 }
 

@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { manageTokenLooksValid } from "@/lib/booking-access";
 import { listVendorSlots } from "@/lib/availability";
-import { balanceForBooking } from "@/lib/client-packages";
+import {
+  balanceForBooking,
+  reserveClientPackageForBooking,
+} from "@/lib/client-packages";
 import { notifyBooking } from "@/lib/notify";
 import { syncGoogleEvent } from "@/lib/payment-fulfill";
 import {
@@ -67,6 +70,12 @@ export async function POST(request: NextRequest) {
 
   if (!origin?.service_id) {
     return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+  }
+  if (origin.status !== "confirmed") {
+    return NextResponse.json(
+      { error: "No sessions left to book." },
+      { status: 400 },
+    );
   }
 
   const balance = await balanceForBooking(admin, {
@@ -166,6 +175,27 @@ export async function POST(request: NextRequest) {
           : (error?.message ?? "Could not book that session."),
       },
       { status: taken ? 409 : 500 },
+    );
+  }
+
+  const reserved = await reserveClientPackageForBooking(
+    admin,
+    booking.id as string,
+  );
+  if (!reserved.ok) {
+    await admin
+      .from("bookings")
+      .update({ status: "cancelled" })
+      .eq("id", booking.id)
+      .eq("status", "confirmed");
+    const noSessions = /no sessions left/i.test(reserved.error);
+    return NextResponse.json(
+      {
+        error: noSessions
+          ? "No sessions left to book."
+          : "Could not book that session.",
+      },
+      { status: noSessions ? 400 : 500 },
     );
   }
 

@@ -2,7 +2,9 @@
 
 A paid multi-session booking can grant one client package. `client_packages.source_booking_id` stores the booking that granted the package. A unique index on that column prevents a second package for the same booking.
 
-Later session bookings may share `bookings.client_package_id`. That column is not unique.
+Later session bookings may share `bookings.client_package_id`. That column is not unique. A later booking uses a package only when that link is already stored. Matching vendor, service, and email does not attach a package.
+
+Apply `043_client_package_session_reserve.sql` after `042_client_package_booking_unique.sql`.
 
 This stage does not delete, merge, or rewrite existing packages.
 
