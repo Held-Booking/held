@@ -36,6 +36,7 @@ const PERMANENT_FULFILL_ERRORS = [
   "Paid amount does not cover the deposit.",
   "Paid amount does not cover the rest.",
   "That time was taken.",
+  "This booking was cancelled.",
   "This booking cannot take the rest.",
   "That was a booking deposit, not Held.",
   "That payment is not a Held plan.",
@@ -106,6 +107,13 @@ export async function POST(request: NextRequest) {
             ok: true,
             unchanged: true,
             fulfillment: result.fulfillmentStatus,
+          });
+        }
+        if ("cancelled" in result && result.cancelled) {
+          return NextResponse.json({
+            ok: true,
+            cancelled: true,
+            fulfillment: "fulfillmentStatus" in result ? result.fulfillmentStatus : null,
           });
         }
         if ("unallocated" in result && result.unallocated) {

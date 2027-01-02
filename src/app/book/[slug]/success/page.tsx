@@ -66,6 +66,7 @@ export default async function BookSuccessPage({
   let paid = false;
   let paymentRecorded = false;
   let unallocated = false;
+  let cancelled = false;
   let detail = t.success.notYet;
   let bookingId: string | null = null;
 
@@ -80,6 +81,11 @@ export default async function BookSuccessPage({
           detail = t.success.holds;
         } else if (result.error === "processing") {
           detail = t.success.processing;
+        } else if ("cancelled" in result && result.cancelled) {
+          paymentRecorded = true;
+          cancelled = true;
+          bookingId = "bookingId" in result ? (result.bookingId as string) : null;
+          detail = t.success.cancelled;
         } else if ("unallocated" in result && result.unallocated) {
           paymentRecorded = true;
           unallocated = true;
@@ -101,6 +107,10 @@ export default async function BookSuccessPage({
           paid = true;
           paymentRecorded = true;
           detail = t.success.holds;
+        } else if ("cancelled" in result && result.cancelled) {
+          paymentRecorded = true;
+          cancelled = true;
+          detail = t.success.cancelled;
         } else if ("unallocated" in result && result.unallocated) {
           paymentRecorded = true;
           unallocated = true;
@@ -132,7 +142,7 @@ export default async function BookSuccessPage({
     seriesDates: string[];
   } | null = null;
 
-  if ((paid || unallocated) && bookingId && isServiceRoleConfigured()) {
+  if ((paid || unallocated || cancelled) && bookingId && isServiceRoleConfigured()) {
     try {
       const admin = createAdminSupabase();
       const { data: slugVendor } = await admin
@@ -165,6 +175,7 @@ export default async function BookSuccessPage({
       if (!vendorMatch) {
         paid = false;
         unallocated = false;
+        cancelled = false;
         paymentRecorded = false;
         receipt = null;
         manageUrl = null;
@@ -228,10 +239,13 @@ export default async function BookSuccessPage({
           bookingConfirmed: confirmed,
           paymentRecorded,
           authorized,
+          bookingCancelled: String(booking.status ?? "") === "cancelled" || cancelled,
         });
         paid = disclosure.showBooked;
         unallocated = disclosure.unallocated;
-        if (disclosure.unallocated) detail = t.success.unallocated;
+        cancelled = disclosure.cancelled;
+        if (disclosure.cancelled) detail = t.success.cancelled;
+        else if (disclosure.unallocated) detail = t.success.unallocated;
         if (!disclosure.showPrivateDetails) {
           receipt = null;
           manageUrl = null;
@@ -306,6 +320,7 @@ export default async function BookSuccessPage({
     } catch {
       paid = false;
       unallocated = false;
+      cancelled = false;
       receipt = null;
       manageUrl = null;
       calendarUrl = null;

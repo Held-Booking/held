@@ -54,6 +54,7 @@ export function successPageDisclosure(input: {
   bookingConfirmed: boolean;
   paymentRecorded: boolean;
   authorized: boolean;
+  bookingCancelled?: boolean;
 }) {
   if (!input.vendorMatch) {
     return {
@@ -61,16 +62,19 @@ export function successPageDisclosure(input: {
       showPrivateDetails: false,
       showManageLink: false,
       unallocated: false,
+      cancelled: false,
       rejected: true,
     };
   }
 
   const confirmed = input.paymentRecorded && input.bookingConfirmed;
+  const cancelled = Boolean(input.bookingCancelled) && !confirmed;
   return {
     showBooked: confirmed,
     showPrivateDetails: confirmed && input.authorized,
     showManageLink: confirmed && input.authorized,
-    unallocated: input.paymentRecorded && !input.bookingConfirmed,
+    unallocated: input.paymentRecorded && !input.bookingConfirmed && !cancelled,
+    cancelled,
     rejected: false,
   };
 }

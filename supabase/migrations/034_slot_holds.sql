@@ -64,6 +64,17 @@ begin
 end;
 $$;
 
+revoke all on function public.expire_stale_holds_before_write() from public;
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on function public.expire_stale_holds_before_write() from anon;
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    revoke all on function public.expire_stale_holds_before_write() from authenticated;
+  end if;
+end $$;
+
 drop trigger if exists expire_stale_holds_before_write on public.bookings;
 create trigger expire_stale_holds_before_write
   before insert or update of status, starts_at, ends_at, vendor_id

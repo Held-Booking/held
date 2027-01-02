@@ -82,7 +82,10 @@ export async function POST(request: NextRequest) {
   const pack = Array.isArray(service) ? service[0] : service;
 
   if (action === "cancel") {
-    await admin.from("bookings").update({ status: "cancelled" }).eq("id", booking.id);
+    await admin
+      .from("bookings")
+      .update({ status: "cancelled", cancellation_reason: "customer" })
+      .eq("id", booking.id);
     if (secrets.google_refresh_token && booking.google_event_id) {
       try {
         await deleteGoogleEvent({

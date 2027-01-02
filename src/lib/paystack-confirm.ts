@@ -169,6 +169,19 @@ export async function confirmPaystackReference(reference: string) {
     ) {
       return { ok: true as const, bookingId: existing.booking_id as string };
     }
+    const { data: current } = await admin
+      .from("bookings")
+      .select("status")
+      .eq("id", existing.booking_id)
+      .maybeSingle();
+    if (current?.status === "cancelled" && existing.fulfillment_status === "allocated") {
+      return {
+        ok: false as const,
+        cancelled: true as const,
+        bookingId: existing.booking_id as string,
+        error: "This booking was cancelled.",
+      };
+    }
   }
 
   const tx = await verifyPaystackWithRetry(reference);
@@ -214,6 +227,19 @@ export async function confirmPaystackReference(reference: string) {
       recorded?.fulfillment_status as string | null,
     ))
   ) {
+    const { data: current } = await admin
+      .from("bookings")
+      .select("status, cancellation_reason")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (current?.status === "cancelled") {
+      return {
+        ok: false as const,
+        cancelled: true as const,
+        bookingId,
+        error: "This booking was cancelled.",
+      };
+    }
     return {
       ok: false as const,
       unallocated: true as const,

@@ -39,7 +39,10 @@ export async function cancelVendorBooking(
     .eq("id", vendorId)
     .maybeSingle();
 
-  await admin.from("bookings").update({ status: "cancelled" }).eq("id", bookingId);
+  await admin
+    .from("bookings")
+    .update({ status: "cancelled", cancellation_reason: "vendor" })
+    .eq("id", bookingId);
 
   if (secrets.google_refresh_token && booking.google_event_id) {
     try {

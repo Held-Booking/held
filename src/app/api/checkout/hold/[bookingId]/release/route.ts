@@ -44,7 +44,7 @@ export async function POST(
   if (token) {
     const grouped = await admin
       .from("bookings")
-      .update({ status: "cancelled" })
+      .update({ status: "cancelled", cancellation_reason: "hold_released" })
       .eq("hold_token", token)
       .eq("status", "pending");
     if (!grouped.error) {
@@ -54,7 +54,7 @@ export async function POST(
 
   await admin
     .from("bookings")
-    .update({ status: "cancelled" })
+    .update({ status: "cancelled", cancellation_reason: "hold_released" })
     .eq("id", bookingId)
     .eq("status", "pending");
 
