@@ -49,9 +49,17 @@ export function webhookMayAcknowledge(result: {
   ok?: boolean;
   retryable?: boolean;
   fulfillmentStatus?: string | null;
+  orphanRecorded?: boolean;
+  reconciliationStatus?: string | null;
 }) {
   if (result.retryable) return false;
   if (result.ok) return true;
+  if (
+    result.orphanRecorded &&
+    Boolean(String(result.reconciliationStatus ?? "").trim())
+  ) {
+    return true;
+  }
   return isRecordedFulfillmentStatus(result.fulfillmentStatus);
 }
 
@@ -68,7 +76,7 @@ export function paymentLooksRefunded(input: {
 }
 
 export function missingFulfillmentMarker(message: string | null | undefined) {
-  return /fulfillment_status|allocate_paid_bookings|record_unallocated_payment|record_closed_payment|refund_reference|refunded_at/i.test(
+  return /fulfillment_status|allocate_paid_bookings|record_unallocated_payment|record_closed_payment|record_orphan_payment|orphan_payments|refund_reference|refunded_at/i.test(
     String(message ?? ""),
   );
 }

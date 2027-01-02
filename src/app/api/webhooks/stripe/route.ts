@@ -42,6 +42,13 @@ export async function POST(request: NextRequest) {
       if (!webhookMayAcknowledge(result)) {
         return NextResponse.json({ error: result.error }, { status: 500 });
       }
+      if ("orphanRecorded" in result && result.orphanRecorded) {
+        return NextResponse.json({
+          ok: true,
+          orphan: true,
+          reconciliation: result.reconciliationStatus,
+        });
+      }
       if (
         "unchanged" in result &&
         result.unchanged &&

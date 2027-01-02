@@ -1,0 +1,57 @@
+import type { PaymentProvider } from "@/lib/gateways";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+
+export const ORPHAN_RECORD_ERROR = "Could not record the orphan payment.";
+export const PAYMENT_IDENTITY_ERROR = "Payment identity mismatch.";
+
+export function isPaymentIdentityMismatch(message: string | null | undefined) {
+  return /Payment identity mismatch/i.test(String(message ?? ""));
+}
+
+export async function recordOrphanPayment(input: {
+  provider: PaymentProvider;
+  reference: string;
+  amountCents: number;
+  bookingId?: string | null;
+  metadata?: Record<string, unknown> | null;
+}) {
+  const reference = String(input.reference ?? "").trim();
+  if (!reference) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: ORPHAN_RECORD_ERROR,
+    };
+  }
+
+  const admin = createAdminSupabase();
+  const written = await admin.rpc("record_orphan_payment", {
+    p_provider: input.provider,
+    p_reference: reference,
+    p_amount_cents: input.amountCents,
+    p_booking_id: input.bookingId || null,
+    p_metadata: input.metadata ?? null,
+  });
+  if (written.error) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: isPaymentIdentityMismatch(written.error.message)
+        ? PAYMENT_IDENTITY_ERROR
+        : ORPHAN_RECORD_ERROR,
+    };
+  }
+  const reconciliationStatus = String(written.data ?? "");
+  if (!reconciliationStatus) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: ORPHAN_RECORD_ERROR,
+    };
+  }
+  return {
+    ok: true as const,
+    orphanRecorded: true as const,
+    reconciliationStatus,
+  };
+}
