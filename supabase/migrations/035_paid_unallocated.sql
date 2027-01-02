@@ -340,7 +340,68 @@ begin
 end;
 $$;
 
+create or replace function public.record_unallocated_payment(
+  p_booking_id uuid,
+  p_reference text,
+  p_amount_cents integer,
+  p_provider text
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  existing_status text;
+begin
+  if p_reference is null or length(trim(p_reference)) = 0 then
+    raise exception 'Payment reference is required.';
+  end if;
+  if p_booking_id is null then
+    raise exception 'Booking is required.';
+  end if;
+
+  select fulfillment_status into existing_status
+  from public.payments
+  where stripe_id = p_reference
+  for update;
+
+  if existing_status in ('refund_pending', 'refunded', 'resolved', 'allocated') then
+    return existing_status;
+  end if;
+
+  insert into public.payments (
+    booking_id,
+    stripe_id,
+    amount_cents,
+    status,
+    provider,
+    fulfillment_status
+  )
+  values (
+    p_booking_id,
+    p_reference,
+    greatest(coalesce(p_amount_cents, 0), 0),
+    'paid',
+    p_provider,
+    'unallocated'
+  )
+  on conflict (stripe_id) do update
+    set status = 'paid',
+        fulfillment_status = 'unallocated'
+    where public.payments.fulfillment_status is null
+       or public.payments.fulfillment_status = 'unallocated';
+
+  select fulfillment_status into existing_status
+  from public.payments
+  where stripe_id = p_reference;
+
+  return existing_status;
+end;
+$$;
+
 revoke all on function public.allocate_paid_bookings(uuid[], text, integer, text, uuid) from public;
+revoke all on function public.record_unallocated_payment(uuid, text, integer, text) from public;
 revoke all on function public.mark_unallocated_refund_pending(text, text) from public;
 revoke all on function public.confirm_unallocated_refund(text, text, timestamptz, text) from public;
 revoke all on function public.resolve_unallocated_payment(text, text) from public;
@@ -349,12 +410,14 @@ do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
     revoke all on function public.allocate_paid_bookings(uuid[], text, integer, text, uuid) from anon;
+    revoke all on function public.record_unallocated_payment(uuid, text, integer, text) from anon;
     revoke all on function public.mark_unallocated_refund_pending(text, text) from anon;
     revoke all on function public.confirm_unallocated_refund(text, text, timestamptz, text) from anon;
     revoke all on function public.resolve_unallocated_payment(text, text) from anon;
   end if;
   if exists (select 1 from pg_roles where rolname = 'authenticated') then
     revoke all on function public.allocate_paid_bookings(uuid[], text, integer, text, uuid) from authenticated;
+    revoke all on function public.record_unallocated_payment(uuid, text, integer, text) from authenticated;
     revoke all on function public.mark_unallocated_refund_pending(text, text) from authenticated;
     revoke all on function public.confirm_unallocated_refund(text, text, timestamptz, text) from authenticated;
     revoke all on function public.resolve_unallocated_payment(text, text) from authenticated;
@@ -362,6 +425,7 @@ begin
 end $$;
 
 grant execute on function public.allocate_paid_bookings(uuid[], text, integer, text, uuid) to service_role;
+grant execute on function public.record_unallocated_payment(uuid, text, integer, text) to service_role;
 grant execute on function public.mark_unallocated_refund_pending(text, text) to service_role;
 grant execute on function public.confirm_unallocated_refund(text, text, timestamptz, text) to service_role;
 grant execute on function public.resolve_unallocated_payment(text, text) to service_role;

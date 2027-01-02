@@ -208,7 +208,9 @@ check(
   "fulfillment recovers the full hold group and records unallocated payments",
   paymentFulfill.includes("recoverableHoldGroup") &&
     paymentFulfill.includes("allocate_paid_bookings") &&
-    paymentFulfill.includes("unallocatedPaymentRow") &&
+    paymentFulfill.includes("record_unallocated_payment") &&
+    paymentFulfill.includes("isTerminalFulfillmentStatus") &&
+    !paymentFulfill.includes('from("payments").upsert(row') &&
     readFileSync(join(root, "src/lib/unallocated-payment.ts"), "utf8").includes(
       'fulfillment_status: "unallocated"',
     ) &&
@@ -711,6 +713,195 @@ check(
   "service_role can execute allocate_paid_bookings",
   serviceExec.status === 0 && (serviceExec.stdout || "").includes("allocated"),
   (serviceExec.stderr || serviceExec.stdout || "").trim(),
+);
+
+const terminalBooking = randomUUID();
+must(`
+insert into bookings (id, vendor_id, starts_at, ends_at, status)
+values ('${terminalBooking}', '${randomUUID()}', '2027-12-15 10:00+00', '2027-12-15 11:00+00', 'cancelled');
+`);
+
+function seedTerminal(reference, status, refundReference, refundedAt) {
+  must(`
+    insert into payments (
+      booking_id, stripe_id, amount_cents, status, provider, fulfillment_status,
+      refund_reference, refunded_at
+    ) values (
+      '${terminalBooking}',
+      '${reference}',
+      4100,
+      'paid',
+      'paystack',
+      '${status}',
+      ${refundReference ? `'${refundReference}'` : "null"},
+      ${refundedAt ? `'${refundedAt}'` : "null"}
+    );
+  `);
+}
+
+function paymentSnapshot(reference) {
+  return must(`
+    select fulfillment_status || '|' || coalesce(refund_reference, '') || '|' || coalesce(refunded_at::text, '') || '|' || amount_cents || '|' || provider
+    from payments where stripe_id = '${reference}';
+  `);
+}
+
+const freshRecord = must(`
+select public.record_unallocated_payment(
+  '${terminalBooking}'::uuid,
+  'held_fresh_unallocated',
+  4100,
+  'paystack'
+);
+`);
+const freshRow = must(`
+select (select count(*) from payments where stripe_id = 'held_fresh_unallocated')
+  || ' ' || fulfillment_status || ' ' || status
+from payments where stripe_id = 'held_fresh_unallocated';
+`);
+check(
+  "normal unallocated recording still works",
+  freshRecord === "unallocated" && freshRow === "1 unallocated paid",
+  `${freshRecord} ${freshRow}`,
+);
+
+seedTerminal("held_replay_pending", "refund_pending", null, null);
+const pendingBefore = paymentSnapshot("held_replay_pending");
+const pendingReplay = must(`
+select public.record_unallocated_payment(
+  '${terminalBooking}'::uuid,
+  'held_replay_pending',
+  9999,
+  'stripe'
+);
+`);
+check(
+  "replayed webhook after refund_pending does not change the state",
+  pendingReplay === "refund_pending" &&
+    paymentSnapshot("held_replay_pending") === pendingBefore,
+  `${pendingReplay} ${paymentSnapshot("held_replay_pending")}`,
+);
+
+seedTerminal(
+  "held_replay_refunded",
+  "refunded",
+  "rf_keep_1",
+  "2027-01-02 12:00:00+00",
+);
+const refundedBefore = paymentSnapshot("held_replay_refunded");
+const refundedReplay = must(`
+select public.record_unallocated_payment(
+  '${terminalBooking}'::uuid,
+  'held_replay_refunded',
+  9999,
+  'stripe'
+);
+`);
+const refundedAfter = paymentSnapshot("held_replay_refunded");
+check(
+  "replayed webhook after refunded does not change the state",
+  refundedReplay === "refunded" && refundedAfter === refundedBefore,
+  `${refundedReplay} ${refundedAfter}`,
+);
+check(
+  "existing refund_reference and refunded_at remain unchanged",
+  refundedAfter.includes("rf_keep_1") && refundedAfter.includes("2027-01-02"),
+  refundedAfter,
+);
+
+seedTerminal("held_replay_resolved", "resolved", null, null);
+const resolvedBefore = paymentSnapshot("held_replay_resolved");
+const resolvedReplay = must(`
+select public.record_unallocated_payment(
+  '${terminalBooking}'::uuid,
+  'held_replay_resolved',
+  9999,
+  'stripe'
+);
+`);
+check(
+  "replayed webhook after resolved does not change the state",
+  resolvedReplay === "resolved" &&
+    paymentSnapshot("held_replay_resolved") === resolvedBefore,
+  `${resolvedReplay} ${paymentSnapshot("held_replay_resolved")}`,
+);
+
+const terminalVendor = must(`
+select vendor_id from bookings where id = '${terminalBooking}';
+`);
+must(`
+insert into bookings (id, vendor_id, starts_at, ends_at, status)
+values (
+  '${randomUUID()}',
+  '${terminalVendor}',
+  '2027-12-15 10:00+00',
+  '2027-12-15 11:00+00',
+  'confirmed'
+);
+`);
+const occupiedReplay = must(`
+select public.record_unallocated_payment(
+  '${terminalBooking}'::uuid,
+  'held_replay_refunded',
+  4100,
+  'paystack'
+);
+`);
+check(
+  "an occupied-slot retry cannot overwrite a terminal payment state",
+  occupiedReplay === "refunded" &&
+    paymentSnapshot("held_replay_refunded") === refundedBefore,
+  `${occupiedReplay} ${paymentSnapshot("held_replay_refunded")}`,
+);
+
+function recordOnce(reference) {
+  return new Promise((resolve) => {
+    const child = spawn(
+      "sudo",
+      [
+        "-u",
+        "postgres",
+        "psql",
+        "-d",
+        "held_stage2",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-qAt",
+        "-c",
+        `select public.record_unallocated_payment('${terminalBooking}'::uuid, '${reference}', 4100, 'paystack');`,
+      ],
+      { encoding: "utf8" },
+    );
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("close", (code) => resolve({ status: code, stdout, stderr }));
+  });
+}
+const concurrentTerminal = await Promise.all([
+  recordOnce("held_replay_refunded"),
+  recordOnce("held_replay_refunded"),
+  recordOnce("held_replay_refunded"),
+]);
+check(
+  "concurrent retries cannot regress payment state",
+  concurrentTerminal.every((item) => (item.stdout || "").trim() === "refunded") &&
+    paymentSnapshot("held_replay_refunded") === refundedBefore,
+  concurrentTerminal.map((item) => (item.stdout || item.stderr || "").trim()).join(" | "),
+);
+
+const allocatedStill = must(`
+select fulfillment_status from payments where stripe_id = 'held_series_ok';
+`);
+check(
+  "normal successful allocation still works",
+  allocatedStill === "allocated",
+  allocatedStill,
 );
 
 spawnSync("sudo", ["-u", "postgres", "psql", "-c", "drop database if exists held_stage2"]);

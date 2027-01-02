@@ -17,6 +17,7 @@ select proname, prosecdef
 from pg_proc
 where proname in (
   'allocate_paid_bookings',
+  'record_unallocated_payment',
   'mark_unallocated_refund_pending',
   'confirm_unallocated_refund',
   'resolve_unallocated_payment'

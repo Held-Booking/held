@@ -97,6 +97,17 @@ export async function POST(request: NextRequest) {
         if ("retryable" in result && result.retryable) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
+        if (
+          "unchanged" in result &&
+          result.unchanged &&
+          "fulfillmentStatus" in result
+        ) {
+          return NextResponse.json({
+            ok: true,
+            unchanged: true,
+            fulfillment: result.fulfillmentStatus,
+          });
+        }
         if ("unallocated" in result && result.unallocated) {
           return NextResponse.json({
             ok: false,

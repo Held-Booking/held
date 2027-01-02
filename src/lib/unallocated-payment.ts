@@ -14,10 +14,27 @@ export const MISSING_035_ERROR =
 export const UNALLOCATED_RECORD_ERROR =
   "Could not record the paid but unallocated booking.";
 
+export const TERMINAL_FULFILLMENT_STATUSES = [
+  "refund_pending",
+  "refunded",
+  "resolved",
+] as const;
+
+export type TerminalFulfillmentStatus =
+  (typeof TERMINAL_FULFILLMENT_STATUSES)[number];
+
 export function isFulfillmentStatus(
   value: string | null | undefined,
 ): value is FulfillmentStatus {
   return FULFILLMENT_STATUSES.includes(value as FulfillmentStatus);
+}
+
+export function isTerminalFulfillmentStatus(
+  value: string | null | undefined,
+): value is TerminalFulfillmentStatus {
+  return TERMINAL_FULFILLMENT_STATUSES.includes(
+    value as TerminalFulfillmentStatus,
+  );
 }
 
 export function paymentLooksRefunded(input: {
@@ -33,7 +50,7 @@ export function paymentLooksRefunded(input: {
 }
 
 export function missingFulfillmentMarker(message: string | null | undefined) {
-  return /fulfillment_status|allocate_paid_bookings|refund_reference|refunded_at/i.test(
+  return /fulfillment_status|allocate_paid_bookings|record_unallocated_payment|refund_reference|refunded_at/i.test(
     String(message ?? ""),
   );
 }

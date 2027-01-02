@@ -11,8 +11,8 @@ import { securityLog } from "@/lib/security/log";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   MISSING_035_ERROR,
+  isTerminalFulfillmentStatus,
   missingFulfillmentMarker,
-  unallocatedPaymentRow,
   unallocatedRecordResult,
 } from "@/lib/unallocated-payment";
 
@@ -43,9 +43,36 @@ async function recordUnallocatedPayment(
     provider: PaymentProvider;
   },
 ) {
-  const row = unallocatedPaymentRow(input);
-  const written = await admin.from("payments").upsert(row, { onConflict: "stripe_id" });
-  return unallocatedRecordResult(written.error?.message);
+  const written = await admin.rpc("record_unallocated_payment", {
+    p_booking_id: input.bookingId,
+    p_reference: input.reference,
+    p_amount_cents: input.amountCents,
+    p_provider: input.provider,
+  });
+  if (written.error) {
+    const failed = unallocatedRecordResult(written.error.message);
+    if (!failed.ok) return failed;
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: "Could not record the paid but unallocated booking.",
+    };
+  }
+  const fulfillmentStatus = String(written.data ?? "");
+  if (!fulfillmentStatus) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: "Could not record the paid but unallocated booking.",
+    };
+  }
+  return {
+    ok: true as const,
+    fulfillmentStatus,
+    unchanged:
+      isTerminalFulfillmentStatus(fulfillmentStatus) ||
+      fulfillmentStatus === "allocated",
+  };
 }
 
 async function loadBooking(admin: Admin, bookingId: string) {
@@ -171,6 +198,16 @@ export async function fulfillPayment(input: {
     return { ok: true as const };
   }
 
+  if (isTerminalFulfillmentStatus(existingPayment?.fulfillment_status)) {
+    return {
+      ok: false as const,
+      unchanged: true as const,
+      fulfillmentStatus: existingPayment.fulfillment_status,
+      error:
+        "That time was taken. Contact the professional for a refund if you were charged.",
+    };
+  }
+
   // Pending is normal. Cancelled can still be recovered when Paystack settles
   // after the on-page hold ended (bank transfer / late webhook).
   if (
@@ -221,11 +258,17 @@ export async function fulfillPayment(input: {
   }
   const allConfirmed = members.every((row) => row.status === "confirmed");
   if (allConfirmed && existingPayment?.status === "paid") {
-    if (existingPayment.fulfillment_status !== "allocated") {
+    if (
+      existingPayment.fulfillment_status !== "allocated" &&
+      !isTerminalFulfillmentStatus(existingPayment.fulfillment_status)
+    ) {
       await admin
         .from("payments")
         .update({ fulfillment_status: "allocated" })
-        .eq("stripe_id", input.reference);
+        .eq("stripe_id", input.reference)
+        .or(
+          "fulfillment_status.is.null,fulfillment_status.eq.unallocated,fulfillment_status.eq.allocated",
+        );
     }
     return { ok: true as const };
   }
@@ -276,9 +319,19 @@ export async function fulfillPayment(input: {
           error: recorded.error,
         };
       }
+      if (recorded.unchanged) {
+        return {
+          ok: false as const,
+          unchanged: true as const,
+          fulfillmentStatus: recorded.fulfillmentStatus,
+          error:
+            "That time was taken. Contact the professional for a refund if you were charged.",
+        };
+      }
       return {
         ok: false as const,
         unallocated: true as const,
+        fulfillmentStatus: recorded.fulfillmentStatus,
         error:
           "That time was taken. Contact the professional for a refund if you were charged.",
       };
@@ -321,12 +374,21 @@ export async function fulfillPayment(input: {
         error: recorded.error,
       };
     }
+    if (recorded.unchanged) {
+      return {
+        ok: false as const,
+        unchanged: true as const,
+        fulfillmentStatus: recorded.fulfillmentStatus,
+        error: allocated.error.message,
+      };
+    }
     return { ok: false as const, error: allocated.error.message };
   }
-  if (allocated.data === "refunded" || allocated.data === "refund_pending") {
+  if (isTerminalFulfillmentStatus(String(allocated.data ?? ""))) {
     return {
       ok: false as const,
-      unallocated: true as const,
+      unchanged: true as const,
+      fulfillmentStatus: String(allocated.data),
       error:
         "That time was taken. Contact the professional for a refund if you were charged.",
     };
