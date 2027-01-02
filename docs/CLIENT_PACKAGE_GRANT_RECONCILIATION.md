@@ -6,8 +6,10 @@ Later session bookings may share `bookings.client_package_id`. That column is no
 
 Apply `043_client_package_session_reserve.sql` after `042_client_package_booking_unique.sql`.
 Apply `044_atomic_package_session_booking.sql` after `043_client_package_session_reserve.sql`.
-A later session is created by `book_next_client_package_session()`. A new package requires a paid payment record or `bookings.manual_payment_confirmed_at`.
-`044` also records `manual_payment_confirmed_at` on earlier confirmed manual bookings that have a deposit amount, no payment row, and no hold token. After that, a positive `deposit_cents` value alone cannot grant a package.
+Apply `045_idempotent_package_session_booking.sql` after `044_atomic_package_session_booking.sql`.
+A later session is created by `book_next_client_package_session()`. A repeated request with the same origin booking and idempotency key returns the original booking.
+A new package requires a paid payment record or `bookings.manual_payment_confirmed_at`.
+A positive `deposit_cents` value alone cannot grant a package. Historical bookings that match the old manual-payment pattern are not marked paid automatically.
 
 This stage does not delete, merge, or rewrite existing packages.
 
@@ -46,6 +48,55 @@ Repeated packages for the same customer can be legitimate later purchases. Unref
 3. Leave `source_booking_id` null on historical rows unless the granting booking is proven.
 4. If two packages clearly came from the same booking, keep both rows, leave the booking attached to the package already stored on it, and record the extra package for manual review.
 5. Do not apply the migration to production until that review is done.
+
+## Historical manual-payment candidates
+
+These rows are candidates for review. The query is read-only. Matching this pattern does not prove the deposit was received.
+
+```sql
+select
+  b.id as booking_id,
+  b.vendor_id,
+  b.deposit_cents,
+  b.created_at,
+  b.status,
+  b.hold_token is null as no_hold_token,
+  b.series_id,
+  b.client_package_id,
+  b.manual_payment_confirmed_at,
+  (
+    select count(*) from public.payments p where p.booking_id = b.id
+  ) as payment_count,
+  (
+    select count(*)
+    from public.payments p
+    where p.booking_id = b.id
+      and p.status = 'paid'
+      and (p.fulfillment_status is null or p.fulfillment_status = 'allocated')
+  ) as paid_payment_count
+from public.bookings b
+where b.status = 'confirmed'
+  and coalesce(b.deposit_cents, 0) > 0
+  and b.manual_payment_confirmed_at is null
+  and not exists (
+    select 1 from public.payments p where p.booking_id = b.id
+  )
+order by b.created_at, b.id;
+```
+
+After an operator verifies that the deposit was received, record the confirmation explicitly. Do not update every candidate.
+
+```sql
+select public.confirm_manual_booking_payment('booking-id-here');
+```
+
+Then grant the package only through the normal paid-booking path:
+
+```sql
+select public.grant_client_package_for_booking('booking-id-here');
+```
+
+`confirm_manual_booking_payment()` is limited to `service_role`. New dashboard bookings still store `manual_payment_confirmed_at` when the vendor marks the deposit paid.
 
 ## After apply
 

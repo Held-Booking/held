@@ -4,6 +4,7 @@ import { listVendorSlots } from "@/lib/availability";
 import {
   balanceForBooking,
   bookNextClientPackageSession,
+  findPackageSessionByRequest,
 } from "@/lib/client-packages";
 import { notifyBooking } from "@/lib/notify";
 import { syncGoogleEvent } from "@/lib/payment-fulfill";
@@ -29,7 +30,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not ready." }, { status: 503 });
   }
 
-  let body: { token?: string; date?: string; start?: string };
+  let body: {
+    token?: string;
+    date?: string;
+    start?: string;
+    idempotencyKey?: string;
+  };
   try {
     body = await request.json();
   } catch {
@@ -39,6 +45,9 @@ export async function POST(request: NextRequest) {
   const token = String(body.token ?? "").trim();
   const dateId = String(body.date ?? "").trim();
   const start = String(body.start ?? "").trim();
+  const idempotencyKey = String(
+    body.idempotencyKey ?? request.headers.get("idempotency-key") ?? "",
+  ).trim();
   if (!token) {
     return NextResponse.json({ error: "Missing booking." }, { status: 400 });
   }
@@ -47,6 +56,12 @@ export async function POST(request: NextRequest) {
   }
   if (!DATE_RE.test(dateId) || !TIME_RE.test(start)) {
     return NextResponse.json({ error: "Pick a day and time." }, { status: 400 });
+  }
+  if (!idempotencyKey || idempotencyKey.length > 128) {
+    return NextResponse.json(
+      { error: "Could not book that session." },
+      { status: 400 },
+    );
   }
 
   const admin = createAdminSupabase();
@@ -77,6 +92,33 @@ export async function POST(request: NextRequest) {
       { error: "No sessions left to book." },
       { status: 400 },
     );
+  }
+
+  const replay = await findPackageSessionByRequest(
+    admin,
+    origin.id as string,
+    idempotencyKey,
+  );
+  if (!replay.ok) {
+    return NextResponse.json(
+      { error: "Could not book that session." },
+      { status: 500 },
+    );
+  }
+  if (replay.booking?.id && replay.booking.status === "confirmed") {
+    const { data: replayProfile } = await admin
+      .from("profiles")
+      .select("slug")
+      .eq("id", origin.vendor_id)
+      .maybeSingle();
+    if (!replayProfile?.slug) {
+      return NextResponse.json({ error: "Page not found." }, { status: 404 });
+    }
+    return NextResponse.json({
+      ok: true,
+      token: (replay.booking.manage_token as string) || token,
+      slug: replayProfile.slug as string,
+    });
   }
 
   const balance = await balanceForBooking(admin, {
@@ -155,6 +197,7 @@ export async function POST(request: NextRequest) {
     origin.id as string,
     startsAt.toISOString(),
     endsAt.toISOString(),
+    idempotencyKey,
   );
   if (!booked.ok) {
     const taken = /just taken|bookings_active_no_overlap|exclusion constraint/i.test(
@@ -175,19 +218,7 @@ export async function POST(request: NextRequest) {
       { status: taken ? 409 : missing ? 404 : noSessions ? 400 : 500 },
     );
   }
-
-  const verified = await admin
-    .from("bookings")
-    .select("id, manage_token, status, client_package_id")
-    .eq("id", booked.bookingId)
-    .maybeSingle();
-  const booking = verified.data;
-  if (
-    verified.error ||
-    !booking ||
-    booking.status !== "confirmed" ||
-    booking.client_package_id !== balance.id
-  ) {
+  if (booked.packageId !== balance.id) {
     return NextResponse.json(
       { error: "Could not book that session." },
       { status: 500 },
@@ -195,19 +226,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await syncGoogleEvent(admin, booking.id as string);
+    await syncGoogleEvent(admin, booked.bookingId);
   } catch (err) {
     console.error("Google Calendar sync failed", err);
   }
   try {
-    await notifyBooking(booking.id as string);
+    await notifyBooking(booked.bookingId);
   } catch {
     // Session is booked. Mail can fail without undoing that.
   }
 
   return NextResponse.json({
     ok: true,
-    token: (booking.manage_token as string) || token,
+    token: booked.manageToken || token,
     slug: profile.slug as string,
   });
 }

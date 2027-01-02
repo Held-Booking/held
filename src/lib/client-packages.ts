@@ -178,16 +178,51 @@ export async function markSessionUsed(admin: Admin, bookingId: string) {
     .eq("id", packId);
 }
 
+export async function findPackageSessionByRequest(
+  admin: Admin,
+  originBookingId: string,
+  idempotencyKey: string,
+) {
+  const requestKey = idempotencyKey.trim();
+  if (!originBookingId || !requestKey) {
+    return { ok: true as const, booking: null };
+  }
+
+  const { data, error } = await admin
+    .from("bookings")
+    .select("id, manage_token, status, client_package_id")
+    .eq("package_session_origin_id", originBookingId)
+    .eq("package_session_request_id", requestKey)
+    .maybeSingle();
+  if (error) {
+    return {
+      ok: false as const,
+      error: error.message || "Could not book that session.",
+    };
+  }
+  return { ok: true as const, booking: data };
+}
+
 export async function bookNextClientPackageSession(
   admin: Admin,
   originBookingId: string,
   startsAt: string,
   endsAt: string,
+  idempotencyKey: string,
 ) {
+  const requestKey = idempotencyKey.trim();
+  if (!requestKey) {
+    return {
+      ok: false as const,
+      error: "Could not book that session.",
+    };
+  }
+
   const booked = await admin.rpc("book_next_client_package_session", {
     p_origin_booking_id: originBookingId,
     p_starts_at: startsAt,
     p_ends_at: endsAt,
+    p_idempotency_key: requestKey,
   });
   if (booked.error) {
     return {
@@ -195,58 +230,63 @@ export async function bookNextClientPackageSession(
       error: booked.error.message || "Could not book that session.",
     };
   }
-  if (!booked.data) {
+
+  const row = Array.isArray(booked.data) ? booked.data[0] : booked.data;
+  if (!row || typeof row !== "object") {
     return {
       ok: false as const,
       error: "Could not book that session.",
     };
   }
 
-  const bookingId = String(booked.data);
-  const { data: booking, error: bookingError } = await admin
-    .from("bookings")
-    .select(
-      "id, vendor_id, service_id, customer_email, client_package_id, status, manage_token",
-    )
-    .eq("id", bookingId)
-    .maybeSingle();
-  if (bookingError || !booking) {
-    return {
-      ok: false as const,
-      error: bookingError?.message || "Could not book that session.",
-    };
-  }
-  if (booking.status !== "confirmed" || !booking.client_package_id) {
-    return {
-      ok: false as const,
-      error: "Could not book that session.",
-    };
-  }
-
-  const { data: pack, error: packError } = await admin
-    .from("client_packages")
-    .select("id, vendor_id, service_id, customer_email")
-    .eq("id", booking.client_package_id)
-    .maybeSingle();
+  const booking = row as {
+    id?: string;
+    manage_token?: string | null;
+    status?: string;
+    client_package_id?: string | null;
+    vendor_id?: string;
+    service_id?: string | null;
+    customer_email?: string | null;
+  };
   if (
-    packError ||
-    !pack ||
-    pack.vendor_id !== booking.vendor_id ||
-    pack.service_id !== booking.service_id ||
-    emailKey(pack.customer_email as string | null) !==
-      emailKey(booking.customer_email as string | null)
+    !booking.id ||
+    booking.status !== "confirmed" ||
+    !booking.client_package_id
   ) {
     return {
       ok: false as const,
-      error: "Client package identity mismatch.",
+      error: "Could not book that session.",
     };
   }
 
   return {
     ok: true as const,
-    bookingId,
-    packageId: booking.client_package_id as string,
-    manageToken: (booking.manage_token as string | null) ?? null,
+    bookingId: booking.id,
+    packageId: booking.client_package_id,
+    manageToken: booking.manage_token ?? null,
+    vendorId: booking.vendor_id ?? null,
+    serviceId: booking.service_id ?? null,
+    customerEmail: booking.customer_email ?? null,
+  };
+}
+
+export async function confirmManualBookingPayment(
+  admin: Admin,
+  bookingId: string,
+) {
+  const confirmed = await admin.rpc("confirm_manual_booking_payment", {
+    p_booking_id: bookingId,
+  });
+  if (confirmed.error || !confirmed.data) {
+    return {
+      ok: false as const,
+      error:
+        confirmed.error?.message || "Could not record the manual payment.",
+    };
+  }
+  return {
+    ok: true as const,
+    confirmedAt: String(confirmed.data),
   };
 }
 

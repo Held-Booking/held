@@ -18,33 +18,10 @@ alter table public.bookings
   add column if not exists manual_payment_confirmed_at timestamptz;
 
 comment on column public.bookings.manual_payment_confirmed_at is
-  'Set only when the vendor dashboard records that a manual booking deposit was paid.';
+  'Set only when a vendor or operator explicitly records that a manual booking deposit was paid.';
 
--- Historical manual paid bookings were confirmed with a deposit amount and no
--- payment row. Online holds keep a hold_token until payment is recorded.
--- This one-time backfill stores the trusted confirmation those earlier
--- dashboard bookings already represented. Later grants still require the
--- stored confirmation or a valid paid payment record.
-do $$
-begin
-  if exists (
-    select 1
-    from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'bookings'
-      and column_name = 'hold_token'
-  ) then
-    update public.bookings
-    set manual_payment_confirmed_at = coalesce(created_at, now())
-    where manual_payment_confirmed_at is null
-      and status = 'confirmed'
-      and coalesce(deposit_cents, 0) > 0
-      and hold_token is null
-      and not exists (
-        select 1 from public.payments p where p.booking_id = bookings.id
-      );
-  end if;
-end $$;
+-- Historical confirmed bookings with a deposit amount, no payment row, and no
+-- hold token are ambiguous. This migration does not mark them as paid.
 
 create or replace function public.grant_client_package_for_booking(
   p_booking_id uuid

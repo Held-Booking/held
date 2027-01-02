@@ -25,6 +25,7 @@ const migrations = [
   "042_client_package_booking_unique.sql",
   "043_client_package_session_reserve.sql",
   "044_atomic_package_session_booking.sql",
+  "045_idempotent_package_session_booking.sql",
 ].map((name) => join(root, "supabase/migrations", name));
 
 const PAYSTACK_SECRET = "sk_test_stage39_paystack_secret_key";
@@ -191,6 +192,13 @@ const bookingAtomicOrigin = randomUUID();
 const bookingVendorMismatch = randomUUID();
 const vendorOther = randomUUID();
 const packAtomic = randomUUID();
+const bookingHistoricalAmbiguous = randomUUID();
+const bookingHistoricalVerified = randomUUID();
+const bookingNewManualPaid = randomUUID();
+const packIdempotent = randomUUID();
+const bookingIdempotentOrigin = randomUUID();
+const packCapacityRace = randomUUID();
+const bookingCapacityOrigin = randomUUID();
 
 must(`
 insert into profiles (id, plan_status, plan_tier, plan_expires_at)
@@ -333,7 +341,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = SERVICE_KEY;
 process.env.PAYSTACK_SECRET_KEY = PAYSTACK_SECRET;
 
 const { createAdminSupabase } = await import("../src/lib/supabase/admin.ts");
-const { grantOnPaidBooking, balanceForBooking, reserveClientPackageForBooking, bookNextClientPackageSession } = await import("../src/lib/client-packages.ts");
+const { grantOnPaidBooking, balanceForBooking, reserveClientPackageForBooking, bookNextClientPackageSession, confirmManualBookingPayment } = await import("../src/lib/client-packages.ts");
 const { POST: paystackPost } = await import("../src/app/api/webhooks/paystack/route.ts");
 const admin = createAdminSupabase();
 
@@ -717,6 +725,73 @@ check(
   JSON.stringify(unpaidGrant),
 );
 
+must(`
+insert into bookings (
+  id, vendor_id, service_id, starts_at, ends_at, status, deposit_cents,
+  customer_email, customer_name, hold_token, created_at
+) values
+  ('${bookingHistoricalAmbiguous}', '${vendor}', '${serviceId}', '2028-04-20 10:00+00', '2028-04-20 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, '2026-06-01 09:00+00'),
+  ('${bookingHistoricalVerified}', '${vendor}', '${serviceId}', '2028-04-21 10:00+00', '2028-04-21 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, '2026-06-02 09:00+00'),
+  ('${bookingNewManualPaid}', '${vendor}', '${serviceId}', '2028-04-22 10:00+00', '2028-04-22 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, now());
+update bookings
+set manual_payment_confirmed_at = now()
+where id = '${bookingNewManualPaid}';
+`);
+const reapplied044 = psqlFile(join(root, "supabase/migrations/044_atomic_package_session_booking.sql"));
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const historicalReport = must(`
+select id || ' ' || vendor_id || ' ' || deposit_cents || ' ' || created_at::date || ' ' ||
+  status || ' ' || (hold_token is null) || ' ' || coalesce(manual_payment_confirmed_at::text, 'NULL') || ' ' ||
+  (select count(*) from payments p where p.booking_id = bookings.id)
+from bookings
+where id = '${bookingHistoricalAmbiguous}'
+  and status = 'confirmed'
+  and coalesce(deposit_cents, 0) > 0
+  and manual_payment_confirmed_at is null
+  and not exists (select 1 from payments p where p.booking_id = bookings.id)
+`);
+check(
+  "a historical ambiguous booking is not automatically certified",
+  reapplied044.status === 0 &&
+    must(`select coalesce(manual_payment_confirmed_at::text, 'NULL') from bookings where id = '${bookingHistoricalAmbiguous}'`) === "NULL" &&
+    historicalReport.startsWith(`${bookingHistoricalAmbiguous} ${vendor} ${DEPOSIT_CENTS} 2026-06-01`) &&
+    packageCountForBooking(bookingHistoricalAmbiguous) === "0",
+  `${reapplied044.stderr} ${historicalReport}`,
+);
+const historicalGrant = await grantOnPaidBooking(admin, bookingHistoricalAmbiguous);
+check(
+  "an unverified historical booking cannot receive a package from the old pattern",
+  historicalGrant.ok === true &&
+    historicalGrant.skipped === true &&
+    bookingPackage(bookingHistoricalAmbiguous) === "NULL" &&
+    packageCountForBooking(bookingHistoricalAmbiguous) === "0",
+  JSON.stringify(historicalGrant),
+);
+
+const verifiedConfirm = await confirmManualBookingPayment(admin, bookingHistoricalVerified);
+const verifiedGrant = await grantOnPaidBooking(admin, bookingHistoricalVerified);
+check(
+  "an explicitly verified historical manual payment can be recorded",
+  verifiedConfirm.ok === true &&
+    Boolean(verifiedConfirm.confirmedAt) &&
+    must(`select coalesce(manual_payment_confirmed_at::text, 'NULL') from bookings where id = '${bookingHistoricalVerified}'`) !== "NULL" &&
+    verifiedGrant.ok === true &&
+    Boolean(verifiedGrant.packageId) &&
+    packageCountForBooking(bookingHistoricalVerified) === "1",
+  `${JSON.stringify(verifiedConfirm)} ${JSON.stringify(verifiedGrant)}`,
+);
+
+const newManualGrant = await grantOnPaidBooking(admin, bookingNewManualPaid);
+check(
+  "a new manual paid booking still receives its confirmation",
+  must(`select coalesce(manual_payment_confirmed_at::text, 'NULL') from bookings where id = '${bookingNewManualPaid}'`) !== "NULL" &&
+    newManualGrant.ok === true &&
+    Boolean(newManualGrant.packageId) &&
+    packageCountForBooking(bookingNewManualPaid) === "1",
+  JSON.stringify(newManualGrant),
+);
+
 const manualGrant = await grantOnPaidBooking(admin, bookingManualPaid);
 check(
   "a manually paid booking remains eligible for a package",
@@ -753,6 +828,7 @@ const atomicBook = await bookNextClientPackageSession(
   bookingAtomicOrigin,
   "2028-04-05T10:00:00.000Z",
   "2028-04-05T11:00:00.000Z",
+  "stage39-atomic-success",
 );
 check(
   "a later session booking succeeds and stores the origin package",
@@ -769,18 +845,21 @@ const vendorMismatchBook = await bookNextClientPackageSession(
   bookingVendorMismatch,
   "2028-04-06T10:00:00.000Z",
   "2028-04-06T11:00:00.000Z",
+  "stage39-vendor-mismatch",
 );
 const serviceMismatchBook = await bookNextClientPackageSession(
   admin,
   bookingServiceMismatchLinked,
   "2028-04-07T10:00:00.000Z",
   "2028-04-07T11:00:00.000Z",
+  "stage39-service-mismatch",
 );
 const customerMismatchBook = await bookNextClientPackageSession(
   admin,
   bookingCustomerMismatchLinked,
   "2028-04-08T10:00:00.000Z",
   "2028-04-08T11:00:00.000Z",
+  "stage39-customer-mismatch",
 );
 check(
   "later session booking requires matching vendor, service, and customer identity",
@@ -802,6 +881,7 @@ const overlapBook = await bookNextClientPackageSession(
   bookingAtomicOrigin,
   "2028-04-03T10:00:00.000Z",
   "2028-04-03T11:00:00.000Z",
+  "stage39-overlap",
 );
 check(
   "existing overlap protection still rejects a taken slot",
@@ -832,6 +912,7 @@ const insertFailBook = await bookNextClientPackageSession(
   bookingAtomicOrigin,
   "2028-04-09T10:00:00.000Z",
   "2028-04-09T11:00:00.000Z",
+  "stage39-insert-fail",
 );
 check(
   "a database failure during booking creation leaves no confirmed booking",
@@ -853,6 +934,7 @@ const reserveFailBook = await bookNextClientPackageSession(
   bookingAtomicOrigin,
   "2028-04-10T10:00:00.000Z",
   "2028-04-10T11:00:00.000Z",
+  "stage39-reserve-fail",
 );
 check(
   "a failed package reservation leaves no confirmed booking",
@@ -863,7 +945,7 @@ check(
 );
 must(`update client_packages set status = 'active' where id = '${packAtomic}'`);
 
-must(`revoke execute on function public.book_next_client_package_session(uuid, timestamptz, timestamptz) from service_role`);
+must(`revoke execute on function public.book_next_client_package_session(uuid, timestamptz, timestamptz, text) from service_role`);
 reloadSchema();
 await new Promise((resolve) => setTimeout(resolve, 300));
 const rpcFailBefore = confirmedCount(packAtomic);
@@ -872,6 +954,7 @@ const rpcFailBook = await bookNextClientPackageSession(
   bookingAtomicOrigin,
   "2028-04-11T10:00:00.000Z",
   "2028-04-11T11:00:00.000Z",
+  "stage39-rpc-fail",
 );
 check(
   "a failed booking transaction does not report success or leave a confirmed booking",
@@ -881,7 +964,7 @@ check(
     confirmedAt("2028-04-11 10:00:00+00") === "0",
   JSON.stringify(rpcFailBook),
 );
-must(`grant execute on function public.book_next_client_package_session(uuid, timestamptz, timestamptz) to service_role`);
+must(`grant execute on function public.book_next_client_package_session(uuid, timestamptz, timestamptz, text) to service_role`);
 reloadSchema();
 await new Promise((resolve) => setTimeout(resolve, 300));
 
@@ -898,12 +981,14 @@ const finalSessionRace = await Promise.all([
     bookingAtomicOrigin,
     "2028-04-12T10:00:00.000Z",
     "2028-04-12T11:00:00.000Z",
+    "stage39-final-a",
   ),
   bookNextClientPackageSession(
     admin,
     bookingAtomicOrigin,
     "2028-04-13T10:00:00.000Z",
     "2028-04-13T11:00:00.000Z",
+    "stage39-final-b",
   ),
 ]);
 const raceWins = finalSessionRace.filter((result) => result.ok === true);
@@ -923,6 +1008,7 @@ const exhaustedBook = await bookNextClientPackageSession(
   bookingAtomicOrigin,
   "2028-04-14T10:00:00.000Z",
   "2028-04-14T11:00:00.000Z",
+  "stage39-exhausted",
 );
 check(
   "package capacity exhaustion refuses another later session",
@@ -931,6 +1017,156 @@ check(
     confirmedCount(packAtomic) === exhaustedBefore &&
     confirmedAt("2028-04-14 10:00:00+00") === "0",
   `${JSON.stringify(exhaustedBook)} ${confirmedCount(packAtomic)}`,
+);
+
+must(`
+insert into client_packages (
+  id, vendor_id, service_id, customer_email, customer_name, total_sessions, used_sessions, status, source_booking_id
+) values
+  ('${packIdempotent}', '${vendor}', '${serviceId}', 'ada@example.com', 'Ada', 6, 0, 'active', null),
+  ('${packCapacityRace}', '${vendor}', '${serviceId}', 'ada@example.com', 'Ada', 2, 0, 'active', null);
+insert into bookings (
+  id, vendor_id, service_id, starts_at, ends_at, status, deposit_cents,
+  customer_email, customer_name, client_package_id
+) values
+  ('${bookingIdempotentOrigin}', '${vendor}', '${serviceId}', '2028-05-01 10:00+00', '2028-05-01 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', '${packIdempotent}'),
+  ('${bookingCapacityOrigin}', '${vendor}', '${serviceId}', '2028-05-02 10:00+00', '2028-05-02 11:00+00', 'confirmed', 0, 'ada@example.com', 'Ada', '${packCapacityRace}');
+`);
+
+const idemBefore = confirmedCount(packIdempotent);
+const firstIdem = await bookNextClientPackageSession(
+  admin,
+  bookingIdempotentOrigin,
+  "2028-05-03T10:00:00.000Z",
+  "2028-05-03T11:00:00.000Z",
+  "stage39-same-key",
+);
+const retryIdem = await bookNextClientPackageSession(
+  admin,
+  bookingIdempotentOrigin,
+  "2028-05-03T10:00:00.000Z",
+  "2028-05-03T11:00:00.000Z",
+  "stage39-same-key",
+);
+check(
+  "the same idempotency key creates exactly one later booking",
+  firstIdem.ok === true &&
+    retryIdem.ok === true &&
+    firstIdem.bookingId === retryIdem.bookingId &&
+    confirmedCount(packIdempotent) === String(Number(idemBefore) + 1) &&
+    confirmedAt("2028-05-03 10:00:00+00") === "1",
+  `${JSON.stringify(firstIdem)} ${JSON.stringify(retryIdem)} ${confirmedCount(packIdempotent)}`,
+);
+
+const concurrentIdem = await Promise.all([
+  bookNextClientPackageSession(
+    admin,
+    bookingIdempotentOrigin,
+    "2028-05-04T10:00:00.000Z",
+    "2028-05-04T11:00:00.000Z",
+    "stage39-concurrent-key",
+  ),
+  bookNextClientPackageSession(
+    admin,
+    bookingIdempotentOrigin,
+    "2028-05-04T10:00:00.000Z",
+    "2028-05-04T11:00:00.000Z",
+    "stage39-concurrent-key",
+  ),
+]);
+check(
+  "concurrent requests with the same key return the same booking",
+  concurrentIdem[0].ok === true &&
+    concurrentIdem[1].ok === true &&
+    concurrentIdem[0].bookingId === concurrentIdem[1].bookingId &&
+    confirmedAt("2028-05-04 10:00:00+00") === "1",
+  JSON.stringify(concurrentIdem),
+);
+
+const differentKeys = await Promise.all([
+  bookNextClientPackageSession(
+    admin,
+    bookingIdempotentOrigin,
+    "2028-05-05T10:00:00.000Z",
+    "2028-05-05T11:00:00.000Z",
+    "stage39-key-a",
+  ),
+  bookNextClientPackageSession(
+    admin,
+    bookingIdempotentOrigin,
+    "2028-05-06T10:00:00.000Z",
+    "2028-05-06T11:00:00.000Z",
+    "stage39-key-b",
+  ),
+]);
+check(
+  "different keys can create separate legitimate sessions when capacity permits",
+  differentKeys[0].ok === true &&
+    differentKeys[1].ok === true &&
+    differentKeys[0].bookingId !== differentKeys[1].bookingId &&
+    confirmedAt("2028-05-05 10:00:00+00") === "1" &&
+    confirmedAt("2028-05-06 10:00:00+00") === "1",
+  JSON.stringify(differentKeys),
+);
+
+const committed = await bookNextClientPackageSession(
+  admin,
+  bookingIdempotentOrigin,
+  "2028-05-07T10:00:00.000Z",
+  "2028-05-07T11:00:00.000Z",
+  "stage39-post-commit",
+);
+must(`revoke select on public.bookings from service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const failedRead = await admin
+  .from("bookings")
+  .select("id, manage_token, status")
+  .eq("id", committed.bookingId)
+  .maybeSingle();
+must(`grant select on public.bookings to service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const retryAfterReadFail = await bookNextClientPackageSession(
+  admin,
+  bookingIdempotentOrigin,
+  "2028-05-07T10:00:00.000Z",
+  "2028-05-07T11:00:00.000Z",
+  "stage39-post-commit",
+);
+check(
+  "a post-commit read failure followed by retry does not create another booking",
+  committed.ok === true &&
+    Boolean(failedRead.error) &&
+    retryAfterReadFail.ok === true &&
+    retryAfterReadFail.bookingId === committed.bookingId &&
+    confirmedAt("2028-05-07 10:00:00+00") === "1",
+  `${JSON.stringify(committed)} ${JSON.stringify(failedRead.error)} ${JSON.stringify(retryAfterReadFail)}`,
+);
+
+const capacityRace = await Promise.all([
+  bookNextClientPackageSession(
+    admin,
+    bookingCapacityOrigin,
+    "2028-05-08T10:00:00.000Z",
+    "2028-05-08T11:00:00.000Z",
+    "stage39-capacity-a",
+  ),
+  bookNextClientPackageSession(
+    admin,
+    bookingCapacityOrigin,
+    "2028-05-09T10:00:00.000Z",
+    "2028-05-09T11:00:00.000Z",
+    "stage39-capacity-b",
+  ),
+]);
+check(
+  "capacity exhaustion still works under concurrent requests",
+  capacityRace.filter((result) => result.ok === true).length === 1 &&
+    capacityRace.filter((result) => result.ok === false).length === 1 &&
+    confirmedCount(packCapacityRace) === "2" &&
+    Number(confirmedAt("2028-05-08 10:00:00+00")) + Number(confirmedAt("2028-05-09 10:00:00+00")) === 1,
+  `${JSON.stringify(capacityRace)} ${confirmedCount(packCapacityRace)}`,
 );
 
 check(

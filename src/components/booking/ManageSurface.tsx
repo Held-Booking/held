@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookBar } from "@/components/booking/BookBar";
 import { moneyLabel, type ClientQuote } from "@/lib/fx";
 import type { TimeSlot } from "@/lib/slots";
@@ -76,6 +76,8 @@ export function ManageSurface({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [quote, setQuote] = useState<ClientQuote | null>(null);
+  const nextRequestKey = useRef<string | null>(null);
+  const nextRequestSlot = useRef("");
 
   useEffect(() => {
     let live = true;
@@ -217,6 +219,11 @@ export function ManageSurface({
     setError(null);
     setNote(null);
     setBusy(true);
+    const slotKey = `${nextDay}|${nextSlot}`;
+    if (!nextRequestKey.current || nextRequestSlot.current !== slotKey) {
+      nextRequestKey.current = crypto.randomUUID();
+      nextRequestSlot.current = slotKey;
+    }
     try {
       const res = await fetch("/api/booking/next", {
         method: "POST",
@@ -225,6 +232,7 @@ export function ManageSurface({
           token,
           date: nextDay,
           start: nextSlot,
+          idempotencyKey: nextRequestKey.current,
         }),
       });
       const data = (await res.json()) as {
