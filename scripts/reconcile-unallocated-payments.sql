@@ -19,7 +19,7 @@
 --   refunded_at,
 --   reconciliation_note
 -- from public.payments
--- where fulfillment_status in ('unallocated', 'refund_pending')
+-- where fulfillment_status in ('unallocated', 'cancelled', 'refund_pending')
 -- order by created_at;
 --
 -- 2. After asking the provider to refund, mark the request only.

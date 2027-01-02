@@ -1,6 +1,7 @@
 export const FULFILLMENT_STATUSES = [
   "allocated",
   "unallocated",
+  "cancelled",
   "refund_pending",
   "refunded",
   "resolved",
@@ -37,6 +38,23 @@ export function isTerminalFulfillmentStatus(
   );
 }
 
+/** A verified payment outcome that has been written to payments.fulfillment_status. */
+export function isRecordedFulfillmentStatus(
+  value: string | null | undefined,
+): value is FulfillmentStatus {
+  return isFulfillmentStatus(value);
+}
+
+export function webhookMayAcknowledge(result: {
+  ok?: boolean;
+  retryable?: boolean;
+  fulfillmentStatus?: string | null;
+}) {
+  if (result.retryable) return false;
+  if (result.ok) return true;
+  return isRecordedFulfillmentStatus(result.fulfillmentStatus);
+}
+
 export function paymentLooksRefunded(input: {
   fulfillmentStatus?: string | null;
   refundReference?: string | null;
@@ -50,7 +68,7 @@ export function paymentLooksRefunded(input: {
 }
 
 export function missingFulfillmentMarker(message: string | null | undefined) {
-  return /fulfillment_status|allocate_paid_bookings|record_unallocated_payment|refund_reference|refunded_at/i.test(
+  return /fulfillment_status|allocate_paid_bookings|record_unallocated_payment|record_closed_payment|refund_reference|refunded_at/i.test(
     String(message ?? ""),
   );
 }
