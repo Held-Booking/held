@@ -18,6 +18,7 @@ const migration036 = join(root, "supabase/migrations/036_cancellation_safety.sql
 const migration037 = join(root, "supabase/migrations/037_closed_payment_record.sql");
 const migration038 = join(root, "supabase/migrations/038_orphan_payment_identity.sql");
 const migration039 = join(root, "supabase/migrations/039_global_payment_reference.sql");
+const migration040 = join(root, "supabase/migrations/040_immutable_payment_amount.sql");
 
 const PAYSTACK_SECRET = "sk_test_stage33_paystack_secret_key";
 const STRIPE_SECRET = "sk_test_stage33_stripe_secret_key";
@@ -143,6 +144,8 @@ check("037 applies", psqlFile(migration037).status === 0, psqlFile(migration037)
 check("038 applies", psqlFile(migration038).status === 0, psqlFile(migration038).stderr);
 check("039 applies", psqlFile(migration039).status === 0, psqlFile(migration039).stderr);
 check("039 can be applied again", psqlFile(migration039).status === 0, psqlFile(migration039).stderr);
+check("040 applies", psqlFile(migration040).status === 0, psqlFile(migration040).stderr);
+check("040 can be applied again", psqlFile(migration040).status === 0, psqlFile(migration040).stderr);
 
 must(`
 grant select, insert, update on public.bookings to service_role;
@@ -354,10 +357,10 @@ check(
 );
 
 const matchingOrphan = must(`
-  select public.record_orphan_payment('paystack', 'held_orphan_ref', 1, '${bookingA}'::uuid, '{"reason":"retry"}'::jsonb)
+  select public.record_orphan_payment('paystack', 'held_orphan_ref', 4200, '${bookingA}'::uuid, '{"reason":"retry"}'::jsonb)
 `);
 const matchingPayment = must(`
-  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_allocated', 1, 'paystack', '${bookingC}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_allocated', 3000, 'paystack', '${bookingC}'::uuid)
 `);
 check(
   "matching retries preserve the original amount, provider, booking ID, and status",
@@ -373,22 +376,22 @@ const refundedOrphanRetry = psql(`
   select public.record_orphan_payment('stripe', 'held_orphan_refunded', 1, '${bookingB}'::uuid, null)
 `);
 const resolvedOrphanRetry = must(`
-  select public.record_orphan_payment('stripe', 'held_orphan_resolved', 1, null, null)
+  select public.record_orphan_payment('stripe', 'held_orphan_resolved', 4400, null, null)
 `);
 const allocatedRetry = must(`
-  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_allocated', 1, 'paystack', '${bookingC}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_allocated', 3000, 'paystack', '${bookingC}'::uuid)
 `);
 const refundPendingRetry = must(`
-  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_refund_pending', 1, 'paystack', '${bookingC}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_refund_pending', 3000, 'paystack', '${bookingC}'::uuid)
 `);
 const refundedRetry = must(`
-  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_refunded', 1, 'paystack', '${bookingC}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_refunded', 3000, 'paystack', '${bookingC}'::uuid)
 `);
 const resolvedRetry = must(`
-  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_resolved', 1, 'paystack', '${bookingC}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingC}'::uuid], 'held_keep_resolved', 3000, 'paystack', '${bookingC}'::uuid)
 `);
 const cancelledRetry = must(`
-  select public.record_closed_payment('${bookingA}'::uuid, 'held_normal_ref', 1, 'paystack')
+  select public.record_closed_payment('${bookingA}'::uuid, 'held_normal_ref', 3100, 'paystack')
 `);
 check(
   "allocated, cancelled, refund_pending, refunded, and resolved states stay unchanged",
@@ -661,7 +664,7 @@ const webhookOrphanRetry = await readJson(
       event: "charge.success",
       data: {
         status: "success",
-        amount: 1,
+        amount: 4500,
         reference: "held_orphan_retry",
         metadata: { booking_id: orphanRetryBooking },
       },
@@ -674,7 +677,7 @@ const webhookPaymentRetry = await readJson(
       event: "charge.success",
       data: {
         status: "success",
-        amount: 1,
+        amount: 3000,
         reference: "held_keep_allocated",
         metadata: { booking_id: bookingC },
       },

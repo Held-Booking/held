@@ -17,6 +17,8 @@ const migration035 = join(root, "supabase/migrations/035_paid_unallocated.sql");
 const migration036 = join(root, "supabase/migrations/036_cancellation_safety.sql");
 const migration037 = join(root, "supabase/migrations/037_closed_payment_record.sql");
 const migration038 = join(root, "supabase/migrations/038_orphan_payment_identity.sql");
+const migration039 = join(root, "supabase/migrations/039_global_payment_reference.sql");
+const migration040 = join(root, "supabase/migrations/040_immutable_payment_amount.sql");
 
 const PAYSTACK_SECRET = "sk_test_stage32_paystack_secret_key";
 const STRIPE_SECRET = "sk_test_stage32_stripe_secret_key";
@@ -115,6 +117,8 @@ check("036 applies", psqlFile(migration036).status === 0, psqlFile(migration036)
 check("037 applies", psqlFile(migration037).status === 0, psqlFile(migration037).stderr);
 check("038 applies", psqlFile(migration038).status === 0, psqlFile(migration038).stderr);
 check("038 can be applied again", psqlFile(migration038).status === 0, psqlFile(migration038).stderr);
+check("039 applies", psqlFile(migration039).status === 0, psqlFile(migration039).stderr);
+check("040 applies", psqlFile(migration040).status === 0, psqlFile(migration040).stderr);
 
 must(`
 grant select, insert, update on public.bookings to service_role;
@@ -193,16 +197,16 @@ check(
 );
 
 const allocatedRetry = must(`
-  select public.allocate_paid_bookings(array['${bookingA}'::uuid], 'held_keep_allocated', 1, 'paystack', '${bookingA}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingA}'::uuid], 'held_keep_allocated', 3000, 'paystack', '${bookingA}'::uuid)
 `);
 const refundPendingRetry = must(`
-  select public.allocate_paid_bookings(array['${bookingA}'::uuid], 'held_keep_refund_pending', 1, 'paystack', '${bookingA}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingA}'::uuid], 'held_keep_refund_pending', 3000, 'paystack', '${bookingA}'::uuid)
 `);
 const refundedRetry = must(`
-  select public.allocate_paid_bookings(array['${bookingA}'::uuid], 'held_keep_refunded', 1, 'paystack', '${bookingA}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingA}'::uuid], 'held_keep_refunded', 3000, 'paystack', '${bookingA}'::uuid)
 `);
 const resolvedRetry = must(`
-  select public.allocate_paid_bookings(array['${bookingA}'::uuid], 'held_keep_resolved', 1, 'paystack', '${bookingA}'::uuid)
+  select public.allocate_paid_bookings(array['${bookingA}'::uuid], 'held_keep_resolved', 3000, 'paystack', '${bookingA}'::uuid)
 `);
 check(
   "allocated, refund_pending, refunded, and resolved records remain unchanged",
@@ -416,7 +420,7 @@ const repeatSecond = await readJson(
   await paystackPost(
     paystackRequest({
       event: "charge.success",
-      data: { status: "success", amount: 1, reference: "pstk_repeat_orphan" },
+      data: { status: "success", amount: 4500, reference: "pstk_repeat_orphan" },
     }),
   ),
 );
