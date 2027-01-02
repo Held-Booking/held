@@ -85,6 +85,7 @@ declare
   booking_row public.bookings%rowtype;
   existing_id uuid;
   existing_vendor uuid;
+  existing_service uuid;
   existing_email text;
   existing_source uuid;
   session_total integer;
@@ -117,8 +118,8 @@ begin
   -- Matching retries reuse the package already granted for this booking.
   -- Eligibility gates below apply only when creating a new package.
   if booking_row.client_package_id is not null then
-    select id, vendor_id, customer_email, source_booking_id
-      into existing_id, existing_vendor, existing_email, existing_source
+    select id, vendor_id, service_id, customer_email, source_booking_id
+      into existing_id, existing_vendor, existing_service, existing_email, existing_source
     from public.client_packages
     where id = booking_row.client_package_id
     for update;
@@ -126,6 +127,7 @@ begin
       raise exception 'Could not grant the client package.';
     end if;
     if existing_vendor is distinct from booking_row.vendor_id
+       or existing_service is distinct from booking_row.service_id
        or lower(trim(existing_email)) is distinct from email_key then
       raise exception 'Client package identity mismatch.';
     end if;
@@ -135,14 +137,15 @@ begin
     return existing_id;
   end if;
 
-  select id, vendor_id, customer_email, source_booking_id
-    into existing_id, existing_vendor, existing_email, existing_source
+  select id, vendor_id, service_id, customer_email, source_booking_id
+    into existing_id, existing_vendor, existing_service, existing_email, existing_source
   from public.client_packages
   where source_booking_id = p_booking_id
   for update;
 
   if existing_id is not null then
     if existing_vendor is distinct from booking_row.vendor_id
+       or existing_service is distinct from booking_row.service_id
        or lower(trim(existing_email)) is distinct from email_key then
       raise exception 'Client package identity mismatch.';
     end if;
@@ -247,8 +250,8 @@ begin
     returning id into granted_id;
   exception
     when unique_violation then
-      select id, vendor_id, customer_email, source_booking_id
-        into existing_id, existing_vendor, existing_email, existing_source
+      select id, vendor_id, service_id, customer_email, source_booking_id
+        into existing_id, existing_vendor, existing_service, existing_email, existing_source
       from public.client_packages
       where source_booking_id = p_booking_id
       for update;
@@ -256,6 +259,7 @@ begin
         raise exception 'Could not grant the client package.';
       end if;
       if existing_vendor is distinct from booking_row.vendor_id
+         or existing_service is distinct from booking_row.service_id
          or lower(trim(existing_email)) is distinct from email_key
          or existing_source is distinct from p_booking_id then
         raise exception 'Client package identity mismatch.';

@@ -107,7 +107,7 @@ export async function grantOnPaidBooking(admin: Admin, bookingId: string) {
   const packageId = String(granted.data);
   const { data: pack, error: packError } = await admin
     .from("client_packages")
-    .select("id, vendor_id, customer_email, source_booking_id, status, total_sessions, used_sessions")
+    .select("id, vendor_id, service_id, customer_email, source_booking_id, status, total_sessions, used_sessions")
     .eq("id", packageId)
     .maybeSingle();
   if (packError || !pack) {
@@ -119,7 +119,7 @@ export async function grantOnPaidBooking(admin: Admin, bookingId: string) {
 
   const { data: booking, error: bookingError } = await admin
     .from("bookings")
-    .select("id, vendor_id, customer_email, client_package_id")
+    .select("id, vendor_id, service_id, customer_email, client_package_id")
     .eq("id", bookingId)
     .maybeSingle();
   if (bookingError || !booking) {
@@ -134,6 +134,7 @@ export async function grantOnPaidBooking(admin: Admin, bookingId: string) {
   if (
     booking.client_package_id !== packageId ||
     pack.vendor_id !== booking.vendor_id ||
+    pack.service_id !== booking.service_id ||
     packEmail !== bookingEmail ||
     (pack.source_booking_id && pack.source_booking_id !== bookingId)
   ) {

@@ -168,12 +168,21 @@ const bookingRefundPending = randomUUID();
 const bookingConcurrent = randomUUID();
 const bookingWebhook = randomUUID();
 const bookingFail = randomUUID();
+const serviceOther = randomUUID();
+const bookingServiceMismatchLinked = randomUUID();
+const bookingServiceMismatchSource = randomUUID();
+const bookingCustomerMismatchLinked = randomUUID();
+const packWrongService = randomUUID();
+const packWrongServiceSource = randomUUID();
+const packWrongCustomer = randomUUID();
 
 must(`
 insert into profiles (id, plan_status, plan_tier, plan_expires_at)
 values ('${vendor}', 'active', 'pro', '2099-12-31 00:00:00+00');
 insert into services (id, vendor_id, name, duration_min, price_cents, session_count)
-values ('${serviceId}', '${vendor}', 'Six sessions', 60, 10000, 6);
+values
+  ('${serviceId}', '${vendor}', 'Six sessions', 60, 10000, 6),
+  ('${serviceOther}', '${vendor}', 'Four sessions', 60, 8000, 4);
 insert into bookings (
   id, vendor_id, service_id, starts_at, ends_at, status, deposit_cents,
   customer_email, customer_name, hold_until, hold_token
@@ -186,7 +195,10 @@ insert into bookings (
   ('${bookingRefundPending}', '${vendor}', '${serviceId}', '2028-02-06 10:00+00', '2028-02-06 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, null),
   ('${bookingConcurrent}', '${vendor}', '${serviceId}', '2028-02-07 10:00+00', '2028-02-07 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, null),
   ('${bookingWebhook}', '${vendor}', '${serviceId}', '2028-02-08 10:00+00', '2028-02-08 11:00+00', 'pending', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', now() + interval '2 hours', 'hold-stage39'),
-  ('${bookingFail}', '${vendor}', '${serviceId}', '2028-02-09 10:00+00', '2028-02-09 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, null);
+  ('${bookingFail}', '${vendor}', '${serviceId}', '2028-02-09 10:00+00', '2028-02-09 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, null),
+  ('${bookingServiceMismatchLinked}', '${vendor}', '${serviceId}', '2028-02-10 10:00+00', '2028-02-10 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, null),
+  ('${bookingServiceMismatchSource}', '${vendor}', '${serviceId}', '2028-02-11 10:00+00', '2028-02-11 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, null),
+  ('${bookingCustomerMismatchLinked}', '${vendor}', '${serviceId}', '2028-02-12 10:00+00', '2028-02-12 11:00+00', 'confirmed', ${DEPOSIT_CENTS}, 'ada@example.com', 'Ada', null, null);
 insert into payments (booking_id, stripe_id, amount_cents, status, provider, fulfillment_status)
 values
   ('${bookingFirst}', 'held_stage39_first', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'allocated'),
@@ -196,7 +208,10 @@ values
   ('${bookingRefunded}', 'held_stage39_refunded', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'refunded'),
   ('${bookingRefundPending}', 'held_stage39_refund_pending', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'refund_pending'),
   ('${bookingConcurrent}', 'held_stage39_concurrent', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'allocated'),
-  ('${bookingFail}', 'held_stage39_fail', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'allocated');
+  ('${bookingFail}', 'held_stage39_fail', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'allocated'),
+  ('${bookingServiceMismatchLinked}', 'held_stage39_service_linked', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'allocated'),
+  ('${bookingServiceMismatchSource}', 'held_stage39_service_source', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'allocated'),
+  ('${bookingCustomerMismatchLinked}', 'held_stage39_customer_linked', ${DEPOSIT_CENTS}, 'paid', 'paystack', 'allocated');
 `);
 
 function packageCountForBooking(bookingId) {
@@ -402,6 +417,60 @@ check(
     bookingPackage(bookingRefunded) === "NULL" &&
     bookingPackage(bookingRefundPending) === "NULL",
   `${JSON.stringify(cancelled)} ${JSON.stringify(refunded)} ${JSON.stringify(refundPending)}`,
+);
+
+must(`
+insert into client_packages (
+  id, vendor_id, service_id, customer_email, customer_name, total_sessions, used_sessions, status, source_booking_id
+) values
+  ('${packWrongService}', '${vendor}', '${serviceOther}', 'ada@example.com', 'Ada', 4, 1, 'active', null),
+  ('${packWrongServiceSource}', '${vendor}', '${serviceOther}', 'ada@example.com', 'Ada', 4, 0, 'active', '${bookingServiceMismatchSource}'),
+  ('${packWrongCustomer}', '${vendor}', '${serviceId}', 'bea@example.com', 'Bea', 6, 3, 'completed', null);
+update bookings set client_package_id = '${packWrongService}' where id = '${bookingServiceMismatchLinked}';
+update bookings set client_package_id = '${packWrongCustomer}' where id = '${bookingCustomerMismatchLinked}';
+`);
+
+const serviceLinked = await grantOnPaidBooking(admin, bookingServiceMismatchLinked);
+const serviceSource = await grantOnPaidBooking(admin, bookingServiceMismatchSource);
+check(
+  "same vendor and customer with a different service cannot reuse a package",
+  serviceLinked.ok === false &&
+    serviceSource.ok === false &&
+    /identity mismatch/i.test(serviceLinked.error || "") &&
+    /identity mismatch/i.test(serviceSource.error || "") &&
+    bookingPackage(bookingServiceMismatchLinked) === packWrongService &&
+    bookingPackage(bookingServiceMismatchSource) === "NULL" &&
+    must(`select service_id || ' ' || used_sessions || ' ' || status from client_packages where id = '${packWrongService}'`) === `${serviceOther} 1 active` &&
+    must(`select service_id || ' ' || coalesce(source_booking_id::text, 'NULL') from client_packages where id = '${packWrongServiceSource}'`) === `${serviceOther} ${bookingServiceMismatchSource}`,
+  `${JSON.stringify(serviceLinked)} ${JSON.stringify(serviceSource)}`,
+);
+
+const customerLinked = await grantOnPaidBooking(admin, bookingCustomerMismatchLinked);
+check(
+  "same vendor and service with a different customer cannot reuse a package",
+  customerLinked.ok === false &&
+    /identity mismatch/i.test(customerLinked.error || "") &&
+    bookingPackage(bookingCustomerMismatchLinked) === packWrongCustomer &&
+    must(`select customer_email || ' ' || used_sessions || ' ' || status from client_packages where id = '${packWrongCustomer}'`) === "bea@example.com 3 completed",
+  JSON.stringify(customerLinked),
+);
+
+check(
+  "an existing package linked to a booking but belonging to another service is rejected",
+  serviceLinked.ok === false &&
+    bookingPackage(bookingServiceMismatchLinked) === packWrongService &&
+    must(`select service_id from client_packages where id = '${packWrongService}'`) === serviceOther,
+  `${JSON.stringify(serviceLinked)} ${bookingPackage(bookingServiceMismatchLinked)}`,
+);
+
+const matchingRetry = await grantOnPaidBooking(admin, bookingFirst);
+check(
+  "same vendor, customer, service, and matching booking reuse the existing package",
+  matchingRetry.ok === true &&
+    matchingRetry.packageId === firstPackage &&
+    packageCountForBooking(bookingFirst) === "1" &&
+    must(`select used_sessions || ' ' || status || ' ' || customer_name from client_packages where id = '${firstPackage}'`) === "2 active Ada Lovelace",
+  JSON.stringify(matchingRetry),
 );
 
 const concurrent = await Promise.all([
