@@ -10,7 +10,6 @@ import {
   verifyPaystack,
 } from "@/lib/paystack";
 import {
-  findVendorIdByPaystack,
   loadProfileSecrets,
   patchProfileSecrets,
 } from "@/lib/profile-secrets";
@@ -22,10 +21,30 @@ import {
   type PlanInterval,
   type PlanTier,
 } from "@/lib/plan";
+import type { PaymentProvider } from "@/lib/gateways";
+import {
+  assertStoredPaymentAmount,
+  PAYMENT_IDENTITY_ERROR,
+} from "@/lib/orphan-payment";
+import {
+  assertPlanReferenceAvailable,
+  loadHeldPlanPayment,
+  markHeldPlanPaymentActivated,
+  PLAN_PAYMENT_RECORD_ERROR,
+  recordHeldPlanPayment,
+} from "@/lib/plan-payment";
+import { isTerminalFulfillmentStatus } from "@/lib/unallocated-payment";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function refresh() {
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/billing");
+  try {
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/billing");
+  } catch {
+    // Plan activation still stands if cache refresh is unavailable.
+  }
 }
 
 function intervalFromCharge(input: {
@@ -52,56 +71,187 @@ function tierFromCharge(input: {
   return matched.tier;
 }
 
-export async function fulfillHeldPlan(input: {
-  vendorId?: string | null;
-  customerCode?: string | null;
-  interval?: string;
-  tier?: string;
-  amountCents: number;
+function asUuid(value: string | null | undefined) {
+  const trimmed = String(value ?? "").trim();
+  return UUID_RE.test(trimmed) ? trimmed.toLowerCase() : null;
+}
+
+function intendedExpiry(input: {
+  interval: PlanInterval;
   nextPaymentDate?: string | null;
 }) {
+  if (input.nextPaymentDate) {
+    const parsed = new Date(input.nextPaymentDate);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return planPeriodEnd(input.interval);
+}
+
+async function lookupVendorByPaystackCode(
+  admin: ReturnType<typeof createAdminSupabase>,
+  input: { customerCode?: string | null; subscriptionCode?: string | null },
+) {
+  if (!input.subscriptionCode && !input.customerCode) {
+    return { ok: true as const, vendorId: null as string | null };
+  }
+
+  let secrets = admin.from("profile_secrets").select("vendor_id");
+  if (input.subscriptionCode) {
+    secrets = secrets.eq("paystack_subscription_code", input.subscriptionCode);
+  } else {
+    secrets = secrets.eq("paystack_customer_code", input.customerCode);
+  }
+  const secretRow = await secrets.maybeSingle();
+  if (secretRow.error && !/profile_secrets|schema cache|does not exist/i.test(secretRow.error.message)) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PLAN_PAYMENT_RECORD_ERROR,
+    };
+  }
+  if (secretRow.data?.vendor_id) {
+    return { ok: true as const, vendorId: String(secretRow.data.vendor_id) };
+  }
+
+  let legacy = admin.from("profiles").select("id");
+  if (input.subscriptionCode) {
+    legacy = legacy.eq("paystack_subscription_code", input.subscriptionCode);
+  } else {
+    legacy = legacy.eq("paystack_customer_code", input.customerCode);
+  }
+  const profileRow = await legacy.maybeSingle();
+  if (profileRow.error && !/paystack_customer_code|paystack_subscription_code|schema cache|does not exist/i.test(profileRow.error.message)) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PLAN_PAYMENT_RECORD_ERROR,
+    };
+  }
+  return {
+    ok: true as const,
+    vendorId: (profileRow.data?.id as string | undefined) ?? null,
+  };
+}
+
+async function resolvePlanVendor(input: {
+  vendorId?: string | null;
+  customerCode?: string | null;
+}) {
   const admin = createAdminSupabase();
-  let vendorId = input.vendorId ?? null;
-
-  if (!vendorId && input.customerCode) {
-    vendorId = await findVendorIdByPaystack({
-      customerCode: input.customerCode,
-    });
+  const metadataVendor = asUuid(input.vendorId);
+  if (input.vendorId && !metadataVendor) {
+    return {
+      ok: true as const,
+      vendorId: null as string | null,
+      intendedVendorId: null as string | null,
+      reason: "invalid_vendor_id",
+    };
   }
 
-  if (!vendorId) return { ok: true as const };
+  const customerLookup = await lookupVendorByPaystackCode(admin, {
+    customerCode: input.customerCode,
+  });
+  if (!customerLookup.ok) return customerLookup;
 
-  if (!planFromAmount(input.amountCents)) {
-    return { ok: false as const, error: "That payment does not match a Held plan." };
+  if (
+    metadataVendor &&
+    customerLookup.vendorId &&
+    metadataVendor !== customerLookup.vendorId
+  ) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PAYMENT_IDENTITY_ERROR,
+    };
   }
 
-  const interval = intervalFromCharge(input);
-  const tier = tierFromCharge(input);
-  const expiresAt = input.nextPaymentDate
-    ? new Date(input.nextPaymentDate)
-    : planPeriodEnd(interval);
+  const intendedVendorId = metadataVendor ?? customerLookup.vendorId;
+  if (!intendedVendorId) {
+    return {
+      ok: true as const,
+      vendorId: null as string | null,
+      intendedVendorId: null as string | null,
+      reason: "missing_vendor",
+    };
+  }
 
-  const current = await loadProfileSecrets(vendorId);
+  const profile = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", intendedVendorId)
+    .maybeSingle();
+  if (profile.error) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PLAN_PAYMENT_RECORD_ERROR,
+    };
+  }
+  if (!profile.data?.id) {
+    return {
+      ok: true as const,
+      vendorId: null as string | null,
+      intendedVendorId,
+      reason: "unknown_vendor",
+    };
+  }
 
+  return {
+    ok: true as const,
+    vendorId: intendedVendorId,
+    intendedVendorId,
+    reason: null as string | null,
+  };
+}
+
+function planPaymentMetadata(input: {
+  vendorId?: string | null;
+  intendedVendorId?: string | null;
+  interval?: string | null;
+  tier?: string | null;
+  customerCode?: string | null;
+  reason?: string | null;
+}) {
+  return {
+    kind: "held_plan",
+    vendor_id: input.intendedVendorId ?? input.vendorId ?? null,
+    interval: input.interval ?? null,
+    tier: input.tier ?? null,
+    customer_code: input.customerCode ?? null,
+    reason: input.reason ?? null,
+  };
+}
+
+async function activateVendorPlan(input: {
+  vendorId: string;
+  customerCode?: string | null;
+  interval: PlanInterval;
+  tier: PlanTier;
+  expiresAt: Date;
+}) {
+  const admin = createAdminSupabase();
+  const current = await loadProfileSecrets(input.vendorId);
   const sub = input.customerCode
     ? await findPaystackSubscription(input.customerCode).catch(() => null)
     : null;
 
   const patch: Record<string, unknown> = {
     plan_status: "active",
-    plan_interval: interval,
-    plan_tier: tier,
-    plan_expires_at: expiresAt.toISOString(),
+    plan_interval: input.interval,
+    plan_tier: input.tier,
+    plan_expires_at: input.expiresAt.toISOString(),
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await admin.from("profiles").update(patch).eq("id", vendorId);
+  const { error } = await admin.from("profiles").update(patch).eq("id", input.vendorId);
   if (error && /plan_tier/i.test(error.message)) {
     delete patch.plan_tier;
-    const retry = await admin.from("profiles").update(patch).eq("id", vendorId);
-    if (retry.error) return { ok: false as const, error: retry.error.message };
+    const retry = await admin.from("profiles").update(patch).eq("id", input.vendorId);
+    if (retry.error) {
+      return { ok: false as const, retryable: true as const, error: retry.error.message };
+    }
   } else if (error) {
-    return { ok: false as const, error: error.message };
+    return { ok: false as const, retryable: true as const, error: error.message };
   }
 
   const secretPatch: {
@@ -115,7 +265,7 @@ export async function fulfillHeldPlan(input: {
   }
   if (sub?.email_token) secretPatch.paystack_email_token = sub.email_token;
   if (Object.keys(secretPatch).length > 0) {
-    await patchProfileSecrets(vendorId, secretPatch);
+    await patchProfileSecrets(input.vendorId, secretPatch);
   }
 
   const oldCode = current.paystack_subscription_code;
@@ -130,17 +280,213 @@ export async function fulfillHeldPlan(input: {
   }
 
   try {
-    await askHeldReview(vendorId);
+    await askHeldReview(input.vendorId);
   } catch {
     // Asking for a review must never undo a paid plan.
   }
   try {
     const { applyHeldFeeToSubaccount } = await import("@/lib/held-fee");
-    await applyHeldFeeToSubaccount(vendorId);
+    await applyHeldFeeToSubaccount(input.vendorId);
   } catch {
     // Plan is active even if subaccount fee sync lags.
   }
   refresh();
+  return { ok: true as const };
+}
+
+export async function fulfillHeldPlan(input: {
+  vendorId?: string | null;
+  customerCode?: string | null;
+  interval?: string;
+  tier?: string;
+  amountCents: number;
+  nextPaymentDate?: string | null;
+  reference?: string | null;
+  provider?: PaymentProvider;
+}) {
+  const reference = String(input.reference ?? "").trim();
+  const provider = input.provider ?? "paystack";
+  if (!reference) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: "Successful plan charge is missing a payment reference.",
+    };
+  }
+
+  const admin = createAdminSupabase();
+  const available = await assertPlanReferenceAvailable(admin, reference);
+  if (!available.ok) return available;
+  const amountCheck = await assertStoredPaymentAmount(
+    admin,
+    reference,
+    input.amountCents,
+  );
+  if (!amountCheck.ok) return amountCheck;
+
+  const existing = await loadHeldPlanPayment(admin, reference);
+  if (!existing.ok) return existing;
+
+  if (existing.row) {
+    if (existing.row.provider !== provider) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: PAYMENT_IDENTITY_ERROR,
+      };
+    }
+    if (existing.row.amount_cents !== Math.max(0, Math.round(input.amountCents))) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: PAYMENT_IDENTITY_ERROR,
+      };
+    }
+    const incomingVendor = asUuid(input.vendorId);
+    if (
+      incomingVendor &&
+      existing.row.vendor_id &&
+      incomingVendor !== existing.row.vendor_id
+    ) {
+      return {
+        ok: false as const,
+        retryable: true as const,
+        error: PAYMENT_IDENTITY_ERROR,
+      };
+    }
+    if (isTerminalFulfillmentStatus(existing.row.reconciliation_status)) {
+      if (
+        existing.row.outcome === "activated" &&
+        existing.row.reconciliation_status === "resolved"
+      ) {
+        return { ok: true as const };
+      }
+      return {
+        ok: false as const,
+        unchanged: true as const,
+        fulfillmentStatus: existing.row.reconciliation_status,
+        error: "Plan payment is already in a protected state.",
+      };
+    }
+    if (existing.row.outcome === "unresolved") {
+      return {
+        ok: false as const,
+        unresolvedRecorded: true as const,
+        reconciliationStatus: existing.row.reconciliation_status,
+        error: "Plan payment is recorded for reconciliation.",
+      };
+    }
+  }
+
+  const matchedPlan = planFromAmount(input.amountCents);
+  const resolved = await resolvePlanVendor({
+    vendorId: input.vendorId,
+    customerCode: input.customerCode,
+  });
+  if (!resolved.ok) return resolved;
+
+  if (existing.row?.vendor_id && resolved.intendedVendorId && existing.row.vendor_id !== resolved.intendedVendorId) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PAYMENT_IDENTITY_ERROR,
+    };
+  }
+
+  const interval = matchedPlan ? intervalFromCharge(input) : null;
+  const tier = matchedPlan ? tierFromCharge(input) : null;
+  const expiresAt =
+    existing.row?.intended_expires_at
+      ? new Date(existing.row.intended_expires_at)
+      : interval
+        ? intendedExpiry({ interval, nextPaymentDate: input.nextPaymentDate })
+        : null;
+
+  const canActivate = Boolean(matchedPlan && resolved.vendorId && interval && tier && expiresAt);
+  const recorded = await recordHeldPlanPayment({
+    provider,
+    reference,
+    amountCents: input.amountCents,
+    vendorId: existing.row?.vendor_id ?? resolved.intendedVendorId,
+    interval: interval ?? input.interval ?? null,
+    tier: tier ?? input.tier ?? null,
+    intendedExpiresAt: expiresAt ? expiresAt.toISOString() : null,
+    outcome: canActivate ? "pending" : "unresolved",
+    metadata: planPaymentMetadata({
+      vendorId: resolved.vendorId,
+      intendedVendorId: resolved.intendedVendorId,
+      interval: interval ?? input.interval ?? null,
+      tier: tier ?? input.tier ?? null,
+      customerCode: input.customerCode,
+      reason: !matchedPlan
+        ? "amount_does_not_match_plan"
+        : resolved.reason,
+    }),
+  });
+  if (!recorded.ok) return recorded;
+
+  if (isTerminalFulfillmentStatus(recorded.row.reconciliation_status)) {
+    if (
+      recorded.row.outcome === "activated" &&
+      recorded.row.reconciliation_status === "resolved"
+    ) {
+      return { ok: true as const };
+    }
+    return {
+      ok: false as const,
+      unchanged: true as const,
+      fulfillmentStatus: recorded.row.reconciliation_status,
+      error: "Plan payment is already in a protected state.",
+    };
+  }
+
+  if (recorded.row.outcome === "unresolved") {
+    return {
+      ok: false as const,
+      unresolvedRecorded: true as const,
+      reconciliationStatus: recorded.row.reconciliation_status,
+      error: "Plan payment is recorded for reconciliation.",
+    };
+  }
+
+  if (recorded.row.outcome === "activated") {
+    return { ok: true as const };
+  }
+
+  if (!resolved.vendorId || !interval || !tier) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PLAN_PAYMENT_RECORD_ERROR,
+    };
+  }
+
+  const storedExpiry = recorded.row.intended_expires_at
+    ? new Date(recorded.row.intended_expires_at)
+    : expiresAt;
+  if (!storedExpiry || Number.isNaN(storedExpiry.getTime())) {
+    return {
+      ok: false as const,
+      retryable: true as const,
+      error: PLAN_PAYMENT_RECORD_ERROR,
+    };
+  }
+
+  const activated = await activateVendorPlan({
+    vendorId: resolved.vendorId,
+    customerCode: input.customerCode,
+    interval: (recorded.row.plan_interval as PlanInterval) || interval,
+    tier: (recorded.row.plan_tier as PlanTier) || tier,
+    expiresAt: storedExpiry,
+  });
+  if (!activated.ok) return activated;
+
+  const marked = await markHeldPlanPaymentActivated({
+    reference,
+    vendorId: resolved.vendorId,
+    amountCents: input.amountCents,
+  });
+  if (!marked.ok) return marked;
   return { ok: true as const };
 }
 
@@ -164,6 +510,8 @@ export async function fulfillHeldPlanReference(reference: string) {
     interval: tx.metadata?.interval,
     tier: tx.metadata?.tier,
     amountCents: tx.amount,
+    reference: tx.reference || reference,
+    provider: "paystack",
   });
 }
 
@@ -171,13 +519,15 @@ export async function markPlanPastDue(input: {
   subscriptionCode?: string | null;
   customerCode?: string | null;
 }) {
-  const vendorId = await findVendorIdByPaystack({
+  const admin = createAdminSupabase();
+  const lookup = await lookupVendorByPaystackCode(admin, {
     subscriptionCode: input.subscriptionCode,
     customerCode: input.customerCode,
   });
+  if (!lookup.ok) return lookup;
+  const vendorId = lookup.vendorId;
   if (!vendorId) return { ok: true as const };
 
-  const admin = createAdminSupabase();
   const { error } = await admin
     .from("profiles")
     .update({
