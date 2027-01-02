@@ -171,7 +171,10 @@ export async function POST(request: NextRequest) {
             fulfillment: result.fulfillmentStatus,
           });
         }
-        return NextResponse.json({ error: result.error }, { status: 500 });
+        return NextResponse.json(
+          { error: "Plan fulfillment failed." },
+          { status: 500 },
+        );
       }
     } else {
       // A verified successful charge with no booking id is not a plan payment.

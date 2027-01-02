@@ -174,16 +174,20 @@ grant usage on schema public to service_role;
 const vendor = randomUUID();
 const otherVendor = randomUUID();
 const unknownVendor = randomUUID();
+const legacyVendor = randomUUID();
 const bookingStripe = randomUUID();
 const serviceId = randomUUID();
 
 must(`
-insert into profiles (id, display_name, plan_status, plan_tier, plan_interval, plan_expires_at)
+insert into profiles (id, display_name, plan_status, plan_tier, plan_interval, plan_expires_at, paystack_customer_code)
 values
-  ('${vendor}', 'Vendor', 'active', 'free', null, '2099-12-31 00:00:00+00'),
-  ('${otherVendor}', 'Other', 'active', 'free', null, '2099-12-31 00:00:00+00');
+  ('${vendor}', 'Vendor', 'active', 'free', null, '2099-12-31 00:00:00+00', null),
+  ('${otherVendor}', 'Other', 'active', 'free', null, '2099-12-31 00:00:00+00', null),
+  ('${legacyVendor}', 'Legacy', 'active', 'free', null, '2099-12-31 00:00:00+00', 'CUS_legacy_vendor');
 insert into profile_secrets (vendor_id, paystack_customer_code)
-values ('${otherVendor}', 'CUS_other_vendor');
+values
+  ('${vendor}', 'CUS_vendor'),
+  ('${otherVendor}', 'CUS_other_vendor');
 insert into services (id, vendor_id, name, duration_min, price_cents)
 values ('${serviceId}', '${vendor}', 'Cut', 60, 10000);
 insert into bookings (id, vendor_id, service_id, starts_at, ends_at, status, deposit_cents)
@@ -206,6 +210,15 @@ function planPaymentState(reference) {
 }
 function planPaymentCount(reference) {
   return must(`select count(*) from held_plan_payments where provider_reference = '${reference}'`);
+}
+function planPaymentMeta(reference) {
+  return must(`
+    select coalesce(metadata->>'original_vendor_id', 'NULL') || ' ' ||
+           coalesce(metadata->>'original_interval', 'NULL') || ' ' ||
+           coalesce(metadata->>'original_tier', 'NULL') || ' ' ||
+           coalesce(metadata->>'reason', 'NULL')
+    from held_plan_payments where provider_reference = '${reference}'
+  `);
 }
 function identityState(reference) {
   return must(`
@@ -331,12 +344,15 @@ async function paystackPlan({
   tier = "pro",
   customerCode,
   includePlanMeta = true,
+  omitIntervalTier = false,
 }) {
   const metadata = { kind: "held_plan" };
   if (includePlanMeta) {
     if (vendorId) metadata.vendor_id = vendorId;
-    if (interval) metadata.interval = interval;
-    if (tier) metadata.tier = tier;
+    if (!omitIntervalTier) {
+      if (interval) metadata.interval = interval;
+      if (tier) metadata.tier = tier;
+    }
   }
   return readJson(
     await paystackPost(
@@ -503,6 +519,172 @@ check(
     planState(otherVendor) === otherBefore,
   `${missingMeta.status} ${JSON.stringify(missingMeta.body)} ${planPaymentState("hp_stage38_missing_meta")}`,
 );
+
+const missingIntervalTier = await paystackPlan({
+  reference: "hp_stage38_missing_interval_tier",
+  vendorId: vendor,
+  omitIntervalTier: true,
+});
+check(
+  "missing interval and tier metadata records unresolved and leaves the vendor plan unchanged",
+  missingIntervalTier.status === 200 &&
+    missingIntervalTier.body?.unresolved === true &&
+    planPaymentState("hp_stage38_missing_interval_tier") === `paystack ${vendor} ${PLAN_CENTS} unresolved open` &&
+    planPaymentMeta("hp_stage38_missing_interval_tier") === `${vendor} NULL NULL missing_plan_metadata` &&
+    planState(vendor) === successExpiry &&
+    planState(otherVendor) === otherBefore,
+  `${missingIntervalTier.status} ${JSON.stringify(missingIntervalTier.body)} ${planPaymentMeta("hp_stage38_missing_interval_tier")} ${planState(vendor)}`,
+);
+
+const invalidInterval = await paystackPlan({
+  reference: "hp_stage38_invalid_interval",
+  vendorId: vendor,
+  interval: "weekly",
+  tier: "pro",
+});
+const invalidTier = await paystackPlan({
+  reference: "hp_stage38_invalid_tier",
+  vendorId: vendor,
+  interval: "monthly",
+  tier: "enterprise",
+});
+const inconsistentMeta = await paystackPlan({
+  reference: "hp_stage38_inconsistent_meta",
+  vendorId: vendor,
+  interval: "yearly",
+  tier: "pro",
+});
+check(
+  "invalid or inconsistent interval and tier metadata records unresolved and does not activate the plan",
+  invalidInterval.status === 200 &&
+    invalidTier.status === 200 &&
+    inconsistentMeta.status === 200 &&
+    invalidInterval.body?.unresolved === true &&
+    invalidTier.body?.unresolved === true &&
+    inconsistentMeta.body?.unresolved === true &&
+    planPaymentState("hp_stage38_invalid_interval") === `paystack ${vendor} ${PLAN_CENTS} unresolved open` &&
+    planPaymentState("hp_stage38_invalid_tier") === `paystack ${vendor} ${PLAN_CENTS} unresolved open` &&
+    planPaymentState("hp_stage38_inconsistent_meta") === `paystack ${vendor} ${PLAN_CENTS} unresolved open` &&
+    planPaymentMeta("hp_stage38_invalid_interval") === `${vendor} weekly pro invalid_plan_metadata` &&
+    planPaymentMeta("hp_stage38_invalid_tier") === `${vendor} monthly enterprise invalid_plan_metadata` &&
+    planPaymentMeta("hp_stage38_inconsistent_meta") === `${vendor} yearly pro inconsistent_plan_metadata` &&
+    planState(vendor) === successExpiry,
+  `${invalidInterval.status} ${invalidTier.status} ${inconsistentMeta.status} ${planPaymentMeta("hp_stage38_invalid_interval")} ${planPaymentMeta("hp_stage38_invalid_tier")} ${planPaymentMeta("hp_stage38_inconsistent_meta")}`,
+);
+
+const customerConflict = await paystackPlan({
+  reference: "hp_stage38_customer_conflict",
+  vendorId: vendor,
+  customerCode: "CUS_other_vendor",
+});
+check(
+  "metadata vendor conflicting with the stored customer-code vendor is rejected",
+  customerConflict.status === 500 &&
+    !acknowledged(customerConflict) &&
+    planPaymentCount("hp_stage38_customer_conflict") === "0" &&
+    planState(vendor) === successExpiry &&
+    planState(otherVendor) === otherBefore,
+  `${customerConflict.status} ${JSON.stringify(customerConflict.body)} ${planState(otherVendor)}`,
+);
+
+must(`revoke select on public.profile_secrets from service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const secretsDenied = await paystackPlan({
+  reference: "hp_stage38_secrets_denied",
+  vendorId: vendor,
+  customerCode: "CUS_vendor",
+});
+check(
+  "permission denied on profile_secrets returns HTTP 500 and does not activate a plan",
+  secretsDenied.status === 500 &&
+    !acknowledged(secretsDenied) &&
+    planPaymentCount("hp_stage38_secrets_denied") === "0" &&
+    planState(vendor) === successExpiry &&
+    planState(otherVendor) === otherBefore,
+  `${secretsDenied.status} ${JSON.stringify(secretsDenied.body)} ${planPaymentCount("hp_stage38_secrets_denied")}`,
+);
+must(`grant select on public.profile_secrets to service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+
+must(`drop table public.profile_secrets`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const legacyFallback = await paystackPlan({
+  reference: "hp_stage38_legacy_fallback",
+  vendorId: legacyVendor,
+  customerCode: "CUS_legacy_vendor",
+});
+check(
+  "genuine missing profile_secrets table uses the supported legacy fallback",
+  legacyFallback.status === 200 &&
+    legacyFallback.body?.ok === true &&
+    planState(legacyVendor).startsWith("active pro monthly") &&
+    planPaymentState("hp_stage38_legacy_fallback") === `paystack ${legacyVendor} ${PLAN_CENTS} activated resolved` &&
+    planState(vendor) === successExpiry &&
+    planState(otherVendor) === otherBefore,
+  `${legacyFallback.status} ${JSON.stringify(legacyFallback.body)} ${planState(legacyVendor)} ${planPaymentState("hp_stage38_legacy_fallback")}`,
+);
+
+must(`revoke select on public.profiles from service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const legacyDenied = await paystackPlan({
+  reference: "hp_stage38_legacy_denied",
+  vendorId: vendor,
+  customerCode: "CUS_legacy_vendor",
+});
+check(
+  "permission denied on legacy profile lookup returns HTTP 500 and does not activate a plan",
+  legacyDenied.status === 500 &&
+    !acknowledged(legacyDenied) &&
+    planPaymentCount("hp_stage38_legacy_denied") === "0" &&
+    planState(vendor) === successExpiry &&
+    planState(otherVendor) === otherBefore &&
+    planState(legacyVendor).startsWith("active pro monthly"),
+  `${legacyDenied.status} ${JSON.stringify(legacyDenied.body)} ${planPaymentCount("hp_stage38_legacy_denied")}`,
+);
+must(`grant select on public.profiles to service_role`);
+must(`
+create table public.profile_secrets (
+  vendor_id uuid primary key references public.profiles (id),
+  google_refresh_token text,
+  zoom_refresh_token text,
+  paystack_customer_code text,
+  paystack_subscription_code text,
+  paystack_email_token text,
+  updated_at timestamptz not null default now()
+);
+grant select, insert, update on public.profile_secrets to service_role;
+insert into profile_secrets (vendor_id, paystack_customer_code)
+values
+  ('${vendor}', 'CUS_vendor'),
+  ('${otherVendor}', 'CUS_other_vendor');
+`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+
+must(`revoke select on public.profile_secrets from service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
+const lookupUnavailable = await paystackPlan({
+  reference: "hp_stage38_lookup_unavailable",
+  vendorId: vendor,
+  customerCode: "CUS_vendor",
+});
+check(
+  "database lookup unavailable must not activate any plan",
+  lookupUnavailable.status === 500 &&
+    !acknowledged(lookupUnavailable) &&
+    planPaymentCount("hp_stage38_lookup_unavailable") === "0" &&
+    planState(vendor) === successExpiry &&
+    planState(otherVendor) === otherBefore,
+  `${lookupUnavailable.status} ${JSON.stringify(lookupUnavailable.body)} ${planPaymentCount("hp_stage38_lookup_unavailable")}`,
+);
+must(`grant select on public.profile_secrets to service_role`);
+reloadSchema();
+await new Promise((resolve) => setTimeout(resolve, 300));
 
 must(`revoke execute on function public.record_held_plan_payment(text, text, integer, uuid, text, text, timestamptz, text, jsonb) from service_role`);
 reloadSchema();

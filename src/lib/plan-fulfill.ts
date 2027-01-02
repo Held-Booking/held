@@ -47,28 +47,77 @@ function refresh() {
   }
 }
 
-function intervalFromCharge(input: {
+function requiredPlanMetadata(input: {
   interval?: string;
-  amountCents: number;
-}): PlanInterval {
-  const matched = planFromAmount(input.amountCents);
-  if (!matched) return "monthly";
-  if (isPlanInterval(input.interval ?? "") && input.interval === matched.interval) {
-    return input.interval as PlanInterval;
-  }
-  return matched.interval;
-}
-
-function tierFromCharge(input: {
   tier?: string;
   amountCents: number;
-}): PlanTier {
+}):
+  | { ok: true; interval: PlanInterval; tier: PlanTier }
+  | { ok: false; reason: string } {
   const matched = planFromAmount(input.amountCents);
-  if (!matched) return "free";
-  if (isPlanTier(input.tier ?? "") && input.tier === matched.tier) {
-    return input.tier as PlanTier;
+  if (!matched) return { ok: false, reason: "amount_does_not_match_plan" };
+
+  const interval = String(input.interval ?? "").trim();
+  const tier = String(input.tier ?? "").trim();
+  if (!interval || !tier) {
+    return { ok: false, reason: "missing_plan_metadata" };
   }
-  return matched.tier;
+  if (!isPlanInterval(interval) || !isPlanTier(tier) || tier === "free") {
+    return { ok: false, reason: "invalid_plan_metadata" };
+  }
+  if (interval !== matched.interval || tier !== matched.tier) {
+    return { ok: false, reason: "inconsistent_plan_metadata" };
+  }
+  return { ok: true, interval, tier };
+}
+
+function lookupErrorText(error: { message?: string; code?: string } | null) {
+  return `${error?.code ?? ""} ${error?.message ?? ""}`.toLowerCase();
+}
+
+function isLookupPermissionOrTransient(
+  error: { message?: string; code?: string } | null,
+) {
+  if (!error) return false;
+  const text = lookupErrorText(error);
+  return (
+    error.code === "42501" ||
+    /permission denied|not authorized|jwt|timeout|timed out|connection|econnrefused|network|fetch failed/.test(
+      text,
+    )
+  );
+}
+
+function isMissingTableError(
+  error: { message?: string; code?: string } | null,
+  table: string,
+) {
+  if (!error || isLookupPermissionOrTransient(error)) return false;
+  const text = lookupErrorText(error);
+  const named = text.includes(table.toLowerCase());
+  if (error.code === "42P01" || error.code === "PGRST205") return true;
+  return (
+    named &&
+    (text.includes("does not exist") ||
+      text.includes("could not find the table") ||
+      text.includes("schema cache"))
+  );
+}
+
+function isMissingColumnError(
+  error: { message?: string; code?: string } | null,
+  column: string,
+) {
+  if (!error || isLookupPermissionOrTransient(error)) return false;
+  const text = lookupErrorText(error);
+  const named = text.includes(column.toLowerCase());
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  return (
+    named &&
+    (text.includes("does not exist") ||
+      text.includes("could not find") ||
+      text.includes("schema cache"))
+  );
 }
 
 function asUuid(value: string | null | undefined) {
@@ -102,14 +151,18 @@ async function lookupVendorByPaystackCode(
     secrets = secrets.eq("paystack_customer_code", input.customerCode);
   }
   const secretRow = await secrets.maybeSingle();
-  if (secretRow.error && !/profile_secrets|schema cache|does not exist/i.test(secretRow.error.message)) {
+  const secretsTableMissing = isMissingTableError(secretRow.error, "profile_secrets");
+  const secretsColumnMissing =
+    isMissingColumnError(secretRow.error, "paystack_customer_code") ||
+    isMissingColumnError(secretRow.error, "paystack_subscription_code");
+  if (secretRow.error && !secretsTableMissing && !secretsColumnMissing) {
     return {
       ok: false as const,
       retryable: true as const,
       error: PLAN_PAYMENT_RECORD_ERROR,
     };
   }
-  if (secretRow.data?.vendor_id) {
+  if (!secretRow.error && secretRow.data?.vendor_id) {
     return { ok: true as const, vendorId: String(secretRow.data.vendor_id) };
   }
 
@@ -120,7 +173,9 @@ async function lookupVendorByPaystackCode(
     legacy = legacy.eq("paystack_customer_code", input.customerCode);
   }
   const profileRow = await legacy.maybeSingle();
-  if (profileRow.error && !/paystack_customer_code|paystack_subscription_code|schema cache|does not exist/i.test(profileRow.error.message)) {
+  const legacyColumn =
+    input.subscriptionCode ? "paystack_subscription_code" : "paystack_customer_code";
+  if (profileRow.error && !isMissingColumnError(profileRow.error, legacyColumn)) {
     return {
       ok: false as const,
       retryable: true as const,
@@ -129,7 +184,9 @@ async function lookupVendorByPaystackCode(
   }
   return {
     ok: true as const,
-    vendorId: (profileRow.data?.id as string | undefined) ?? null,
+    vendorId: profileRow.error
+      ? null
+      : ((profileRow.data?.id as string | undefined) ?? null),
   };
 }
 
@@ -209,16 +266,21 @@ function planPaymentMetadata(input: {
   intendedVendorId?: string | null;
   interval?: string | null;
   tier?: string | null;
+  originalInterval?: string | null;
+  originalTier?: string | null;
   customerCode?: string | null;
   reason?: string | null;
 }) {
   return {
     kind: "held_plan",
     vendor_id: input.intendedVendorId ?? input.vendorId ?? null,
-    interval: input.interval ?? null,
-    tier: input.tier ?? null,
+    interval: input.originalInterval ?? input.interval ?? null,
+    tier: input.originalTier ?? input.tier ?? null,
     customer_code: input.customerCode ?? null,
     reason: input.reason ?? null,
+    original_vendor_id: input.vendorId ?? null,
+    original_interval: input.originalInterval ?? input.interval ?? null,
+    original_tier: input.originalTier ?? input.tier ?? null,
   };
 }
 
@@ -378,7 +440,7 @@ export async function fulfillHeldPlan(input: {
     }
   }
 
-  const matchedPlan = planFromAmount(input.amountCents);
+  const planMeta = requiredPlanMetadata(input);
   const resolved = await resolvePlanVendor({
     vendorId: input.vendorId,
     customerCode: input.customerCode,
@@ -393,8 +455,8 @@ export async function fulfillHeldPlan(input: {
     };
   }
 
-  const interval = matchedPlan ? intervalFromCharge(input) : null;
-  const tier = matchedPlan ? tierFromCharge(input) : null;
+  const interval = planMeta.ok ? planMeta.interval : null;
+  const tier = planMeta.ok ? planMeta.tier : null;
   const expiresAt =
     existing.row?.intended_expires_at
       ? new Date(existing.row.intended_expires_at)
@@ -402,25 +464,25 @@ export async function fulfillHeldPlan(input: {
         ? intendedExpiry({ interval, nextPaymentDate: input.nextPaymentDate })
         : null;
 
-  const canActivate = Boolean(matchedPlan && resolved.vendorId && interval && tier && expiresAt);
+  const canActivate = Boolean(planMeta.ok && resolved.vendorId && interval && tier && expiresAt);
   const recorded = await recordHeldPlanPayment({
     provider,
     reference,
     amountCents: input.amountCents,
     vendorId: existing.row?.vendor_id ?? resolved.intendedVendorId,
-    interval: interval ?? input.interval ?? null,
-    tier: tier ?? input.tier ?? null,
+    interval: input.interval ?? null,
+    tier: input.tier ?? null,
     intendedExpiresAt: expiresAt ? expiresAt.toISOString() : null,
     outcome: canActivate ? "pending" : "unresolved",
     metadata: planPaymentMetadata({
-      vendorId: resolved.vendorId,
+      vendorId: input.vendorId,
       intendedVendorId: resolved.intendedVendorId,
-      interval: interval ?? input.interval ?? null,
-      tier: tier ?? input.tier ?? null,
+      interval: input.interval ?? null,
+      tier: input.tier ?? null,
+      originalInterval: input.interval ?? null,
+      originalTier: input.tier ?? null,
       customerCode: input.customerCode,
-      reason: !matchedPlan
-        ? "amount_does_not_match_plan"
-        : resolved.reason,
+      reason: !planMeta.ok ? planMeta.reason : resolved.reason,
     }),
   });
   if (!recorded.ok) return recorded;
